@@ -197,59 +197,7 @@ public class Character {
                         }
                     }
                 }
-            }else{  //------------------------Quand SE FAIRE ATTAQUE----------------------------
-                Player attaquant = plt.getOtherPlayer(p);
-                if(app.atk){
-                    if (attaquant.checkCost(attaquant.getFront().getAtkCost())) {
-
-                        // 🌟 ON APPELLE LE SELECTEUR DE DÉS !
-                        app.displayDiceSelector(attaquant, attaquant.getFront().getData().getCostAtk(), true, () -> {
-                            // L'action à faire quand les bons dés sont payés :
-                            attaquant.getFront().lancerAttaque(this, p, plt, app);
-                        });
-                        cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, gold, 3, 1.0, 0, 0);");
-                    }else {
-                        System.out.println("Il n'y a pas assez de Dé");
-                        plt.resetActionVariables(app);
-                    }
-                }else if(app.skill){
-                    if (attaquant.checkCost(attaquant.getFront().getSkillCost())) {
-                        app.displayDiceSelector(attaquant, attaquant.getFront().getData().getCostSkill(), true, () -> {
-                            // L'action à faire quand les bons dés sont payés :
-                            attaquant.getFront().lancerCompetence(this, p, plt, app);
-                        });
-                        cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, gold, 3, 1.0, 0, 0);");
-                    }else {
-                        System.out.println("Il n'y a pas assez de Dé");
-                        plt.resetActionVariables(app);
-                    }
-                }else if(app.ult){
-                    int energyRequise = 0;
-                    for (Cost c : attaquant.getFront().getData().getCostUlt()) {
-                        if (c.getElement() == Element.ENERGY) {
-                            energyRequise = c.getQte();
-                        }
-                    }
-
-                    // 2. On vérifie UNIQUEMENT l'énergie (on supprime le checkCost des dés)
-                    if (attaquant.getFront().getData().getStackUlt() >= energyRequise) {
-
-                        // On ouvre directement le sélecteur de dés !
-                        // Le bouton "Valider" de cette fenêtre se chargera de vérifier si les dés choisis sont bons.
-                        app.displayDiceSelector(attaquant, attaquant.getFront().getData().getCostUlt(), true, () -> {
-                            attaquant.getFront().lancerUltimate(this, p, plt, app);
-                        });
-                        cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, gold, 3, 1.0, 0, 0);");
-
-                    } else {
-                        System.out.println("Il n'y a pas assez d'Énergie pour lancer l'Ultime !");
-                        plt.resetActionVariables(app);
-                    }
-                }
             }
-             //
-             //
-             //
         });
 
         // Effet visuel au survol (facultatif mais recommandé pour le feedback)
@@ -328,100 +276,78 @@ public class Character {
         if (p.getFront() == null) return;
 
         if (p.skillState == 1) {
-            // design ATK
+            // CIBLE AUTOMATIQUE : Le personnage actif de l'adversaire
+            Player adversaire = plt.getOtherPlayer(p);
+
+            // 1. BOUTON ATTAQUE NORMALE
             VBox atkPane = getAtkDisplay(app);
             atkPane.setCursor(Cursor.HAND);
             atkPane.setOnMouseClicked(event -> {
-                if (p.playing) {
-                    // On update les carte si elle sont cliqués
-                    if (plt.cardClicked) {
-                        plt.cardClicked = false;
-                        plt.updateMainP(app, p);
-                    }
+                if (p.playing && adversaire.getFront() != null) {
+                    plt.resetActionVariables(app); // Nettoie l'interface
 
-                    // On gère uniquement la logique des variables
-                    if (app.skill) {
-                        app.skill = false;
-                        app.atk = true;
-                    } else if (app.ult) {
-                        app.ult = false;
-                        app.atk = true;
-                    } else if (app.atk) {
-                        app.atk = false;
-                    } else {
-                        app.atk = true;
-                    }
-
-                    // ON REGENERE TOUT : la méthode s'occupera de mettre la bonne couleur
-                    plt.updateMainP(app, p);
-                    plt.removeIndicSummons();
-                    plt.removeIndic3000(p);
-                    displaySkillCharac(p, plt, app);
+                    // On demande à payer les dés
+                    app.displayDiceSelector(p, this.getData().getCostAtk(), true, () -> {
+                        // 🌟 CORRECTION 1 (SYSTÉMIQUE) : On résout la cible ICI, juste avant de tirer !
+                        Player targetPlayer = plt.getOtherPlayer(p);
+                        Character targetCharacter = targetPlayer.getFront();
+                        if (targetCharacter != null) {
+                            // ⚔️ L'attaque part toute seule sur la cible !
+                            this.lancerAttaque(targetCharacter, p, plt, app);
+                        } else {
+                            System.err.println("Error: No active character to attack.");
+                        }
+                    });
                 }
             });
 
-            //design de SKILL
+            // 2. BOUTON COMPÉTENCE (SKILL)
             VBox skillPane = getSkillDisplay(app);
             skillPane.setCursor(Cursor.HAND);
             skillPane.setOnMouseClicked(event -> {
-                // On update les cartes si elles sont cliqués
-                if (plt.cardClicked) {
-                    plt.cardClicked = false;
-                    plt.updateMainP(app, p);
-                }
-                if (p.playing) {
-                    // On gère uniquement la logique des variables
-                    if (app.atk) {
-                        app.atk = false;
-                        app.skill = true;
-                    } else if (app.ult) {
-                        app.ult = false;
-                        app.skill = true;
-                    } else if (app.skill) {
-                        app.skill = false;
-                    } else {
-                        app.skill = true;
-                    }
+                if (p.playing && adversaire.getFront() != null) {
+                    plt.resetActionVariables(app);
 
-                    // ON REGENERE TOUT : la méthode s'occupera de mettre la bonne couleur
-                    plt.updateMainP(app, p);
-                    plt.removeIndicSummons();
-                    plt.removeIndic3000(p);
-                    displaySkillCharac(p, plt, app);
+                    app.displayDiceSelector(p, this.getData().getCostSkill(), true, () -> {
+                        // 🌟 CORRECTION ICI AUSSI : Cible résolue au dernier moment !
+                        Player targetPlayer = plt.getOtherPlayer(p);
+                        Character targetCharacter = targetPlayer.getFront();
+                        if (targetCharacter != null) {
+                            this.lancerCompetence(targetCharacter, p, plt, app);
+                        }
+                    });
                 }
             });
 
-            //design de l'ULT
+            // 3. BOUTON DÉCHAÎNEMENT ÉLÉMENTAIRE (ULTIME)
             VBox ultPane = getUltDisplay(app);
             ultPane.setCursor(Cursor.HAND);
             ultPane.setOnMouseClicked(event -> {
-                // On update les cartes si elles sont cliqués
-                if (plt.cardClicked) {
-                    plt.cardClicked = false;
-                    plt.updateMainP(app, p);
-                }
-                if (p.playing) {
-                    // On gère uniquement la logique des variables
-                    if (app.atk) {
-                        app.atk = false;
-                        app.ult = true;
-                    } else if (app.skill) {
-                        app.skill = false;
-                        app.ult = true;
-                    } else if (app.ult) {
-                        app.ult = false;
-                    } else {
-                        app.ult = true;
+                if (p.playing && adversaire.getFront() != null) {
+                    plt.resetActionVariables(app);
+
+                    // On vérifie d'abord l'énergie
+                    int energyRequise = 0;
+                    for (Cost c : this.getData().getCostUlt()) {
+                        if (c.getElement() == Element.ENERGY) energyRequise = c.getQte();
                     }
 
-                    // ON REGENERE TOUT : la méthode s'occupera de mettre la bonne couleur
-                    plt.updateMainP(app, p);
-                    plt.removeIndicSummons();
-                    plt.removeIndic3000(p);
-                    displaySkillCharac(p, plt, app);
+                    if (this.getData().getStackUlt() >= energyRequise) {
+                        app.displayDiceSelector(p, this.getData().getCostUlt(), true, () -> {
+                            // 🌟 CORRECTION ICI AUSSI : Cible résolue au dernier moment !
+                            Player targetPlayer = plt.getOtherPlayer(p);
+                            Character targetCharacter = targetPlayer.getFront();
+                            if (targetCharacter != null) {
+                                this.lancerUltimate(targetCharacter, p, plt, app);
+                            }
+                        });
+                    } else {
+                        System.out.println("Pas assez d'énergie pour l'ultime !");
+                    }
                 }
             });
 
+            // Assemblage et affichage
             HBox skillsBox = new HBox(5);
             skillsBox.getChildren().addAll(atkPane, skillPane, ultPane);
             skillsBox.setAlignment(Pos.BOTTOM_CENTER);
@@ -487,7 +413,10 @@ public class Character {
     //                  Reaction
     //----------------------------------------------
 
-    public int calculerReaction(Player p, Plateau plt, App app){
+    public int calculerReaction(Player attaquant, Plateau plt, App app){
+        // 🌟 On définit clairement qui est qui !
+        Player defenseur = plt.getOtherPlayer(attaquant);
+
         // Melt
         if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.PYRO)){
             data.retirerElement(Element.CRYO);
@@ -504,19 +433,30 @@ public class Character {
         if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.ELECTRO)){
             data.retirerElement(Element.ELECTRO);
             data.retirerElement(Element.PYRO);
-            if(this == p.getFront()) p.switchNextCarac(plt, app);
+            // 🌟 C'est le DÉFENSEUR qui est forcé de changer de personnage
+            if(this == defenseur.getFront()) defenseur.switchNextCarac(plt, app);
             return 2;
         }
         // SuperConduct
         if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.ELECTRO)){
-            for(Character c: p.getCharac()) c.setCurrentHp(getCurrentHp() - this.calculDmgReceived(1, DgtType.PIERCING, p, plt, app));
+            // 🌟 Dégâts perforants sur le banc du DÉFENSEUR
+            for(Character c: defenseur.getCharac()) {
+                if (c != this && c.isAlive()) {
+                    c.setCurrentHp(c.getCurrentHp() - 1);
+                }
+            }
             data.retirerElement(Element.ELECTRO);
             data.retirerElement(Element.CRYO);
             return 1;
         }
         // Electro-Charged
         if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.ELECTRO)){
-            for(Character c: p.getCharac()) c.setCurrentHp(getCurrentHp() - this.calculDmgReceived(1, DgtType.PIERCING, p, plt, app));
+            // 🌟 Dégâts perforants sur le banc du DÉFENSEUR
+            for(Character c: defenseur.getCharac()) {
+                if (c != this && c.isAlive()) {
+                    c.setCurrentHp(c.getCurrentHp() - 1);
+                }
+            }
             data.retirerElement(Element.ELECTRO);
             data.retirerElement(Element.HYDRO);
             return 1;
@@ -536,12 +476,12 @@ public class Character {
             else if(data.elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
             else if(data.elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
             else ele = Element.CRYO;
-            for(Character c: p.getCharac())
-            {
-                if(c != this)
-                {
+
+            // 🌟 Applique l'élément et 1 dégât au banc du DÉFENSEUR
+            for(Character c: defenseur.getCharac()) {
+                if(c != this && c.isAlive()) {
                     c.getData().elementApplied.add(ele);
-                    c.setCurrentHp(getCurrentHp() - c.calculDmgReceived(1, DgtType.convertElementToDgtType(ele), p, plt, app));
+                    c.setCurrentHp(c.getCurrentHp() - 1);
                 }
             }
             data.retirerElement(ele);
@@ -557,7 +497,10 @@ public class Character {
             else if(data.elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
             else ele = Element.CRYO;
 
-            plt.getOtherPlayer(p).getFront().addShieldCrystallize(p);
+            // 🌟 C'est l'ATTAQUANT qui gagne le bouclier
+            if (attaquant.getFront() != null) {
+                attaquant.getFront().addShieldCrystallize(attaquant);
+            }
 
             data.retirerElement(ele);
             data.retirerElement(Element.GEO);
@@ -565,26 +508,25 @@ public class Character {
         }
         // Burning
         if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.DENDRO)){
-            Player pla = plt.getOtherPlayer(p);
-            if (pla.getSum().size() < 4){
-
-                pla.useCard(new Summons(app.getCardByID(5001), 1, 1, DgtType.PYRO), plt, app, null); // On crée un noyau Dendro chez l'attaquant
-
+            // 🌟 C'est l'ATTAQUANT qui reçoit l'invocation
+            if (attaquant.getSum().size() < 4){
+                attaquant.useCard(new Summons(app.getCardByID(5001), 1, 1, DgtType.PYRO), plt, app, null);
             }
-
             data.retirerElement(Element.PYRO);
             data.retirerElement(Element.DENDRO);
             return 1;
         }
         // Bloom
         if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.DENDRO)){
-            Player pla = plt.getOtherPlayer(p);
-            if (!pla.checkEffect(EffectType.DENDRO_CORE_BUFF)) {
-                for (Character c : pla.getCharac())
-                    c.getData().listEffect.add(new Effect(EffectType.DENDRO_CORE_BUFF, 2, 1, EffectTag.BUFF));
-
-                if (pla.getSum().size() < 4) {
-                    pla.useCard(new Summons(app.getCardByID(5000), 1, 2, DgtType.DENDRO), plt, app, null); // On crée un noyau Dendro chez l'attaquant
+            // 🌟 C'est l'ATTAQUANT qui reçoit le buff et l'invocation
+            if (!attaquant.checkEffect(EffectType.DENDRO_CORE_BUFF)) {
+                for (Character c : attaquant.getCharac()) {
+                    if (c != null && c.getData() != null) {
+                        c.getData().listEffect.add(new Effect(EffectType.DENDRO_CORE_BUFF, 2, 1, EffectTag.BUFF));
+                    }
+                }
+                if (attaquant.getSum().size() < 4) {
+                    attaquant.useCard(new Summons(app.getCardByID(5000), 1, 2, DgtType.DENDRO), plt, app, null);
                 }
             }
             data.retirerElement(Element.HYDRO);
@@ -593,10 +535,13 @@ public class Character {
         }
         // Quicken
         if (data.elementApplied.contains(Element.ELECTRO) && data.elementApplied.contains(Element.DENDRO)){
-            Player pla = plt.getOtherPlayer(p);
-            if (!pla.checkEffect(EffectType.Catalyzing_Field_Buff)) {
-                for (Character c : pla.getCharac())
-                    c.getData().listEffect.add(new Effect(EffectType.Catalyzing_Field_Buff, 1, 2, EffectTag.BUFF));
+            // 🌟 C'est l'ATTAQUANT qui gagne le buff
+            if (!attaquant.checkEffect(EffectType.Catalyzing_Field_Buff)) {
+                for (Character c : attaquant.getCharac()) {
+                    if (c != null && c.getData() != null) {
+                        c.getData().listEffect.add(new Effect(EffectType.Catalyzing_Field_Buff, 1, 2, EffectTag.BUFF));
+                    }
+                }
             }
             data.retirerElement(Element.ELECTRO);
             data.retirerElement(Element.DENDRO);
@@ -615,15 +560,13 @@ public class Character {
     //                  DEGATS
     //----------------------------------------------
 
-    public int calculDmgBuff(DgtType dgtType, Player p, Plateau plt, App app){
+    public int calculDmgBuff(DgtType dgtType, Player attaquant, Plateau plt, App app){
         int dmgBuff = 0;
 
-        Player pAttaquant = plt.getOtherPlayer(p);
-        // Variables pour mémoriser les déclenchements
         boolean dendroCoreDeclenche = false;
         boolean quickenDeclenche = false;
 
-        // 1. PHASE DE LECTURE (Sécurisée)
+        // 1. LECTURE (Sécurisée)
         for (Effect e: getData().listEffect){
             // DendroCore
             if(e.getType() == EffectType.DENDRO_CORE_BUFF && EnumSet.of(DgtType.ELECTRO, DgtType.PYRO).contains(dgtType)){
@@ -643,19 +586,23 @@ public class Character {
             }
         }
 
-        // 2. PHASE DE NETTOYAGE (Après la boucle, donc sans danger !)
+        // 2. NETTOYAGE : C'est sur l'ATTAQUANT qu'on enlève les buffs, pas sur le défenseur !
         if (dendroCoreDeclenche) {
-            for (Character c: pAttaquant.getCharac()) {
-                c.getData().listEffect.removeIf(effect -> effect.getType() == EffectType.DENDRO_CORE_BUFF);
+            for (Character c: attaquant.getCharac()) {
+                if (c != null && c.getData() != null) {
+                    c.getData().listEffect.removeIf(effect -> effect.getType() == EffectType.DENDRO_CORE_BUFF);
+                }
             }
         }
 
         if (quickenDeclenche) {
-            for (Character c: pAttaquant.getCharac()){
-                for (Effect ef: c.getData().listEffect) {
-                    if (ef.getType() == EffectType.Catalyzing_Field_Buff) ef.triggerEffect();
+            for (Character c: attaquant.getCharac()){
+                if (c != null && c.getData() != null) {
+                    for (Effect ef: c.getData().listEffect) {
+                        if (ef.getType() == EffectType.Catalyzing_Field_Buff) ef.triggerEffect();
+                    }
+                    c.getData().listEffect.removeIf(effect -> effect.getDuration() <= 0);
                 }
-                c.getData().listEffect.removeIf(effect -> effect.getDuration() <= 0);
             }
         }
 
@@ -729,30 +676,30 @@ public class Character {
         TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), affichageInGame);
         ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
 
-        scale1.setToX(2);
-        scale1.setToY(2);
+        scale1.setToX(1.5);
+        scale1.setToY(1.5);
 
-        double d = 2;
+        double d = 4;
 
         if (plt.isPlayer1(p)){
-            translate1.setToY(-dY/d);
-            translate1.setToX(-dX/d);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
-        }else {
             translate1.setToY(dY/d);
             translate1.setToX(dX/d);
             rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
+        }else {
+            translate1.setToY(-dY/d);
+            translate1.setToX(-dX/d);
+            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
         }
 
         scale2.setToY(1);
         scale2.setToX(1);
 
         if (plt.isPlayer1(p)){
-            translate2.setToY(+dY*((d+1)/d));
-            translate2.setToX(+dX*((d+1)/d));
-        }else {
             translate2.setToY(-dY*((d+1)/d));
             translate2.setToX(-dX*((d+1)/d));
+        }else {
+            translate2.setToY(dY*((d+1)/d));
+            translate2.setToX(dX*((d+1)/d));
         }
 
         translate3.setToX(0);
@@ -802,23 +749,23 @@ public class Character {
         scale1.setToY(1.5);
 
         if (plt.isPlayer1(p)){
-            translate1.setToY(-dY/4);
-            translate1.setToX(-dX/4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
-        }else {
             translate1.setToY(dY/4);
             translate1.setToX(dX/4);
             rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
+        }else {
+            translate1.setToY(-dY/4);
+            translate1.setToX(-dX/4);
+            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
         }
 
         scale2.setToY(1);
         scale2.setToX(1);
         if (plt.isPlayer1(p)){
-            translate2.setToY(+dY*(5/4));
-            translate2.setToX(+dX*(5/4));
-        }else {
             translate2.setToY(-dY*(5/4));
             translate2.setToX(-dX*(5/4));
+        }else {
+            translate2.setToY(dY*(5/4));
+            translate2.setToX(dX*(5/4));
         }
 
         translate3.setToX(0);
@@ -870,23 +817,23 @@ public class Character {
         scale1.setToY(1.5);
 
         if (plt.isPlayer1(p)){
-            translate1.setToY(-dY/4);
-            translate1.setToX(-dX/4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
-        }else {
             translate1.setToY(dY/4);
             translate1.setToX(dX/4);
             rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
+        }else {
+            translate1.setToY(-dY/4);
+            translate1.setToX(-dX/4);
+            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
         }
 
         scale2.setToY(1);
         scale2.setToX(1);
         if (plt.isPlayer1(p)){
-            translate2.setToY(+dY*(5/4));
-            translate2.setToX(+dX*(5/4));
-        }else {
             translate2.setToY(-dY*(5/4));
             translate2.setToX(-dX*(5/4));
+        }else {
+            translate2.setToY(dY*(5/4));
+            translate2.setToX(dX*(5/4));
         }
 
         translate3.setToX(0);
@@ -963,7 +910,6 @@ public class Character {
         res.setAlignment(Pos.BOTTOM_CENTER);
         return res;
     }
-
     public VBox getSkillDisplay(App app){
         String BorderColor = app.skill ? "#ffe235" : "#c88c56";
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/skill/" + this.getId() + "_skill_1.png"));
@@ -981,7 +927,6 @@ public class Character {
         res.setAlignment(Pos.BOTTOM_CENTER);
         return res;
     }
-
     public VBox getUltDisplay(App app){
         String BorderColor = app.ult ? "#ffe235" : "#c88c56";
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/ult/" + this.getId() + "_ult_1.png"));
@@ -999,7 +944,6 @@ public class Character {
         res.setAlignment(Pos.BOTTOM_CENTER);
         return res;
     }
-
     public HBox getCostDisplay(List<Cost> cost){
         HBox res = new HBox(1);
         for(Cost c: cost){
@@ -1008,7 +952,6 @@ public class Character {
         res.setAlignment(Pos.CENTER);
         return res;
     }
-
     public double[] getPos(){
         Bounds positionGlobale = affichageInGame.localToScene(affichageInGame.getBoundsInLocal());
 

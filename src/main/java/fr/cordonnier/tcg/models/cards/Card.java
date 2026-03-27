@@ -80,7 +80,11 @@ public abstract class Card {
             p.useCard(this, plt, app, null);
             plt.updateMainP(app, p);
 
-            activation(p, plt, app, null);
+            // 🌟 CORRECTION 4 : L'invocation n'active pas son effet (attaque) quand on la pose !
+            // Elle le fera uniquement à la fin du tour.
+            if (!(this instanceof Summons)) {
+                activation(p, plt, app, null);
+            }
         };
 
         // 2. La logique de coût et d'activation

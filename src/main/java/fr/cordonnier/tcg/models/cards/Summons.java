@@ -105,25 +105,42 @@ public class Summons extends Card{
             p.getSupportCard(4004).nouveauTour(p, app);
         }
 
-        final double startX = this.getPos()[0];
-        final double startY = this.getPos()[1];
-
-        javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.millis(50));
+        // 🌟 On laisse 100ms à JavaFX pour dessiner la carte avant de chercher ses coordonnées !
+        javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.millis(100));
 
         pause.setOnFinished(e -> {
 
             plt.grid.applyCss();
             plt.grid.layout();
 
-            // 🌟 2. On récupère la cible SEULEMENT MAINTENANT !
-            // JavaFX a eu le temps de dessiner le personnage, ses coordonnées sont parfaites.
-            double endX = plt.getOtherPlayer(p).getFront().getPos()[0];
-            double endY = plt.getOtherPlayer(p).getFront().getPos()[1];
-            System.out.println("Pos start : " + startX + " - " + startY + " Pos end : " + endX + " - " + endY);
+            Character cible = plt.getOtherPlayer(p).getFront();
 
-            switch (getId()){
-                case 5000 -> app.particleSystem.explosion(startX, startY, Color.LIGHTGREEN, 100, 20);
-                case 5001 -> app.particleSystem.shot(startX, startY, endX, endY);
+            if (cible != null) {
+                // 🌟 1. LES VRAIES COORDONNÉES SONT ICI (Terminé le tir depuis 0,0 !)
+                final double startX = this.getPos()[0];
+                final double startY = this.getPos()[1];
+                double endX = cible.getPos()[0];
+                double endY = cible.getPos()[1];
+
+                // System.out.println("Tir de : " + startX + " - " + startY + " vers " + endX + " - " + endY);
+
+                // 🌟 2. L'ANIMATION VISUELLE
+                switch (getId()){
+                    case 5000 -> app.particleSystem.explosion(startX, startY, Color.LIGHTGREEN, 100, 20);
+                    case 5001 -> app.particleSystem.shot(startX, startY, endX, endY);
+                    default -> app.particleSystem.shot(startX, startY, endX, endY); // Sécurité
+                }
+
+                // 🌟 3. LES VRAIS DÉGÂTS (C'est ça qui te manquait !)
+                // 1. Calculate final damage (after buffs, shields, etc.)
+                int degatsFinaux = cible.calculDmgReceived(this.damage, this.element, p, plt, app);
+
+                // 2. Set new HP
+                cible.setCurrentHp(cible.getCurrentHp() - degatsFinaux);
+
+                // 🌟 4. Mise à jour de l'affichage des PV et vérification des morts
+                plt.updateCharac(app);
+                app.testFin(plt);
             }
         });
         pause.play();

@@ -180,6 +180,7 @@ public class Player {
     }
 
     public void useSupportCard(SupportCard c, Plateau plt, App app){
+        this.sup.add(c);
         main.remove(c);
         plt.updateSupp(app, this);
     }
