@@ -1,0 +1,46 @@
+[
+  {
+    "id" : 4001,
+    "name" : "\"Collective of Plenty\"",
+    "duration" : -1,
+    "description" : "When your character prepares a Skill: This character gains 3 Workout.\nAfter your character switches to become the active character: This character gains 2 Workout.\n(When Workout stacks reach 3, heal the corresponding character for 1 HP. When Workout stacks reach 5, the corresponding character deals +1 DMG)",
+    "type" : "LOCATION",
+    "cost" : [{
+      "element": "UNALIGNED",
+      "qte": 3
+    }]
+  },
+  {
+    "id" : 4002,
+    "name" : "Flower-Feather Clan",
+    "duration" : -1,
+    "description" : "After you Discard 2 cards: Your next off-field character gains 1 stack of \"The next time this character switches to become your active character, recover 1 Elemental Die of the corresponding color.\" (Can stack. Triggers 1 stack each time.)",
+    "type" : "LOCATION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 0
+    }]
+  },
+  {
+    "id" : 4003,
+    "name" : "Masters of the Night-Wind",
+    "duration" : -1,
+    "description" : "This card begins with 4 Spiritspeaking.\nAfter you Select: Spiritspeaking -1.\nAt the start of the Action Phase: If Spiritspeaking is 0, this card is removed, and you can Select one of 3 random 2-cost Support Cards to be created.",
+    "type" : "LOCATION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 0
+    }]
+  },
+  {
+    "id" : 4004,
+    "name" : "People of the Springs",
+    "duration" : -1,
+    "description" : "When your Summon enters play: its Usage(s) +1.",
+    "type" : "LOCATION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 2
+    }]
+  }
+]

@@ -1,0 +1,155 @@
+[
+  {
+    "id": "EXEMPLE",
+    "name": "0",
+    "element": "PYRO",
+    "arme" : "sword",
+    "maxHp": 0,
+    "data" : {
+      "stackUlt": 0,
+      "currentHp": 0,
+      "atkDgtType" : "PHYSICAL",
+      "skillDgtType" : "PYRO",
+      "ultDgtType" : "PYRO",
+      "costAtk" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "PYRO", "qte" : 3}],
+      "costUlt" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  },
+  {
+    "id": "DILUC",
+    "name": "Diluc",
+    "element": "PYRO",
+    "arme" : "claymore",
+    "maxHp": 10,
+    "data" : {
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "atkDgtType" : "PHYSICAL",
+      "skillDgtType" : "PYRO",
+      "ultDgtType" : "PYRO",
+      "costAtk" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "PYRO", "qte" : 3}],
+      "costUlt" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  },
+  {
+    "id": "XINGQIU",
+    "name": "Xingqiu",
+    "element": "HYDRO",
+    "arme" : "sword",
+    "maxHp": 10,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "atkDgtType" : "PHYSICAL",
+      "skillDgtType" : "HYDRO",
+      "ultDgtType" : "HYDRO",
+      "costAtk" : [{"element" : "HYDRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "HYDRO", "qte" : 3}],
+      "costUlt" : [{"element" : "HYDRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  },
+  {
+    "id": "BENNETT",
+    "name": "Bennett",
+    "element": "PYRO",
+    "arme" : "sword",
+    "maxHp": 10,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "atkDgtType" : "PHYSICAL",
+      "skillDgtType" : "PYRO",
+      "ultDgtType" : "PYRO",
+      "costAtk" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "PYRO", "qte" : 3}],
+      "costUlt" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  },
+  {
+    "id": "KAEYA",
+    "name": "Kaeya",
+    "element": "CRYO",
+    "arme" : "sword",
+    "maxHp": 10,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "atkDgtType" : "PHYSICAL",
+      "skillDgtType" : "CRYO",
+      "ultDgtType" : "CRYO",
+      "costAtk" : [{"element" : "CRYO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "CRYO", "qte" : 3}],
+      "costUlt" : [{"element" : "CRYO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  },
+  {
+    "id": "CYNO",
+    "name": "Cyno",
+    "element": "ELECTRO",
+    "arme" : "polearm",
+    "maxHp": 10,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "atkDgtType" : "PHYSICAL",
+      "skillDgtType" : "ELECTRO",
+      "ultDgtType" : "ELECTRO",
+      "costAtk" : [{"element" : "ELECTRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "ELECTRO", "qte" : 3}],
+      "costUlt" : [{"element" : "ELECTRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  },
+  {
+    "id": "ALHAITHAM",
+    "name": "Alhaitham",
+    "element": "DENDRO",
+    "arme" : "sword",
+    "maxHp": 10,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "atkDgtType" : "PHYSICAL",
+      "skillDgtType" : "DENDRO",
+      "ultDgtType" : "DENDRO",
+      "costAtk" : [{"element" : "DENDRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "DENDRO", "qte" : 3}],
+      "costUlt" : [{"element" : "DENDRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  },
+  {
+    "id": "NOELLE",
+    "name": "Noelle",
+    "element": "GEO",
+    "arme" : "claymore",
+    "maxHp": 12,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 12,
+      "atkDgtType" : "PHYSICAL",
+      "skillDgtType" : "GEO",
+      "ultDgtType" : "GEO",
+      "costAtk" : [{"element" : "GEO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "GEO", "qte" : 3}],
+      "costUlt" : [{"element" : "GEO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  },
+  {
+    "id": "SUCROSE",
+    "name": "Sucrose",
+    "element": "ANEMO",
+    "arme" : "catalyst",
+    "maxHp": 10,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "atkDgtType" : "ANEMO",
+      "skillDgtType" : "ANEMO",
+      "ultDgtType" : "ANEMO",
+      "costAtk" : [{"element" : "ANEMO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+      "costSkill" :  [{"element" : "ANEMO", "qte" : 3}],
+      "costUlt" : [{"element" : "ANEMO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+    }
+  }
+]

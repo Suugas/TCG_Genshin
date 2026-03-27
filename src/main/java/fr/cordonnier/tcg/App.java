@@ -1,0 +1,1084 @@
+package fr.cordonnier.tcg;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import fr.cordonnier.tcg.loader.LoadCard;
+import fr.cordonnier.tcg.loader.LoadCharacter;
+import fr.cordonnier.tcg.models.*;
+import fr.cordonnier.tcg.models.Character;
+import fr.cordonnier.tcg.models.cards.Card;
+import fr.cordonnier.tcg.models.cards.Summons;
+
+import fr.cordonnier.tcg.models.cards.Summons;
+import javafx.application.Application;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Label;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
+import javafx.scene.control.Button;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.geometry.Side;
+import javafx.geometry.Insets;
+import javafx.scene.control.ScrollPane;
+import javax.swing.event.ListDataEvent;
+import javafx.scene.Node;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.paint.Color;
+import javafx.stage.Modality;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.Cursor;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.util.Duration;
+import javafx.scene.text.Text;
+import org.jetbrains.annotations.NotNull;
+
+public class App extends Application{
+    private Stage primaryStage;
+    private Scene menuScene, gameScene, deckScene, selectDeck;
+    public Plateau plt;
+    public StackPane gameWindow;
+
+    public List<Card>[] listCards;
+    public List<Character> listCharacs;
+    public List<Deck> listDecks;
+
+    // Attribut de Customisation
+    private VBox deckVbox = new VBox();
+    private HBox caracHbox = new HBox(50);
+    private HBox cardHbox = new HBox(10);
+    private VBox cardVbox = new VBox(10);
+    private Label nomDeck = new Label();
+
+    // Attribut de SelectDeck
+    private VBox vBSelectDeck1, vBSelectDeck2;
+    private Player p1, p2;
+
+    // Attribut de Game
+    private int gameState;
+    public boolean atk, skill, ult; // Ces 3 variables servent à savoir si une compétence est en cours d'utilisation
+    public Player nextPlayer;
+    public ParticleSystem particleSystem;
+    public Region fog = new Region();
+
+    // Créer un bouton avec une image intégré
+    private Button createImageButton(String texte, String imagePath) {
+        Button btn = new Button(texte);
+
+        // Charger l'image de fond du bouton
+        Image img = new Image(getClass().getResourceAsStream(imagePath));
+        BackgroundImage bImg = new BackgroundImage(img,
+                BackgroundRepeat.NO_REPEAT, BackgroundRepeat.NO_REPEAT,
+                BackgroundPosition.CENTER,
+                new BackgroundSize(100, 100, true, true, false, true)); // Mode "Cover"
+        btn.setBackground(new Background(bImg));
+
+        // Style du texte
+        btn.setStyle("-fx-font-size: 40px; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
+
+        return btn;
+    }
+
+    @Override
+    public void start(Stage primaryStage) throws Exception {
+        this.primaryStage = primaryStage;
+
+        LoadCard loader = new LoadCard();
+        LoadCharacter loaderCarac = new LoadCharacter();
+
+        List<Card>[] listeDeCarte = loader.createCards();
+        List<Character> catalogueCarac = loaderCarac.loadCharac();
+        //
+        List<Deck> listDeck = loader.loadDecks(catalogueCarac, listeDeCarte);
+
+        this.listCards = listeDeCarte;
+        this.listCharacs = catalogueCarac;
+        this.listDecks = listDeck;
+
+        showMenu();
+    }
+
+    // Montre le menu de lancement
+    public void showMenu(){
+        GridPane root = new GridPane();
+        root.setAlignment(Pos.CENTER);
+
+        // ajout des boutons Jouer est Customisation
+        Button playButton = createImageButton("PLAY", "/images/backgrounds/Genshin-Impact-Genius-Invokation-TCG.jpg");
+        Button custButton = createImageButton("CUSTOMISATION", "/images/backgrounds/engine_background.jpg");
+        Button collButton = createImageButton("COLLECTION", "/images/backgrounds/coll_background.jpg");
+
+        playButton.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        custButton.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        collButton.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+
+        ColumnConstraints col1 = new ColumnConstraints();
+        col1.setPercentWidth(50); // 50% de la largeur totale
+
+
+        ColumnConstraints col2 = new ColumnConstraints();
+        col2.setPercentWidth(50); // 50% de la largeur totale
+
+        root.getColumnConstraints().addAll(col1, col2);
+
+        // On crée une règle pour la première ligne (index 0)
+        RowConstraints row0 = new RowConstraints();
+        row0.setPercentHeight(50); // Prendra 100% de la hauteur du GridPane
+        RowConstraints row1 = new RowConstraints();
+        row1.setPercentHeight(50);
+
+        // On applique ces règles au GridPane
+        root.getRowConstraints().addAll(row0, row1);
+
+
+        // effet de survole de custom
+        custButton.setOnMouseEntered(e -> {
+            custButton.setStyle("-fx-font-size: 60px; -fx-text-fill: gold; -fx-font-weight: bold;");
+            col1.setPercentWidth(52);
+            col2.setPercentWidth(48);
+            row0.setPercentHeight(52);
+            row1.setPercentHeight(48);
+        });
+        custButton.setOnMouseExited(e -> {
+            custButton.setStyle("-fx-font-size: 40px; -fx-text-fill: white; -fx-font-weight: bold;");
+            col1.setPercentWidth(50);
+            col2.setPercentWidth(50);
+            row0.setPercentHeight(50);
+            row1.setPercentHeight(50);
+        });
+
+        // effet de survole de play
+        playButton.setOnMouseEntered(e -> {
+            playButton.setStyle("-fx-font-size: 100px; -fx-text-fill: gold; -fx-font-weight: bold;");
+            col1.setPercentWidth(48);
+            col2.setPercentWidth(52);
+        });
+        playButton.setOnMouseExited(e -> {
+            playButton.setStyle("-fx-font-size: 40px; -fx-text-fill: white; -fx-font-weight: bold;");
+            col1.setPercentWidth(50);
+            col2.setPercentWidth(50);
+
+        });
+
+        // effet de survole de coll
+        collButton.setOnMouseEntered(e -> {
+            collButton.setStyle("-fx-font-size: 60px; -fx-text-fill: gold; -fx-font-weight: bold;");
+            col1.setPercentWidth(52);
+            col2.setPercentWidth(48);
+            row0.setPercentHeight(48);
+            row1.setPercentHeight(52);
+        });
+        collButton.setOnMouseExited(e -> {
+            collButton.setStyle("-fx-font-size: 40px; -fx-text-fill: white; -fx-font-weight: bold;");
+            col1.setPercentWidth(50);
+            col2.setPercentWidth(50);
+            row0.setPercentHeight(50);
+            row1.setPercentHeight(50);
+        });
+
+
+        // ajout des action pour les bouton
+        playButton.setOnAction(actionEvent -> showSelectDeck());
+        custButton.setOnAction(actionEvent -> showCust());
+        collButton.setOnAction(actionEvent -> showColl());
+
+        /*
+        // On lie la largeur des boutons à la taille de la case
+        custButton.prefWidthProperty().bind(root.widthProperty().divide(2));
+        playButton.prefWidthProperty().bind(root.widthProperty().divide(2));
+        collButton.prefWidthProperty().bind(root.widthProperty().divide(2));
+        */
+
+        root.add(custButton, 0, 0);
+        root.add(playButton, 1, 0, 1, 2);
+        root.add(collButton, 0, 1);
+        Scene menuScene = new Scene(root, 1200, 800);
+
+        primaryStage.setScene(menuScene);
+        primaryStage.show();
+    }
+
+    public void showSelectDeck(){
+        Deck deck1 = listDecks.getFirst().clonerPourJoueur();
+        Deck deck2 = listDecks.getFirst().clonerPourJoueur();
+        this.p1 = new Player("Joueur 1", 8, deck1);
+        this.p2 = new Player("Joueur 2", 8, deck2);
+
+        GridPane grid = new GridPane();
+        Region left = new Region();
+        left.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        left.setStyle("-fx-background-color: blue;");
+        Region right = new Region();
+        right.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        right.setStyle("-fx-background-color: red;");
+
+        grid.add(left, 0, 0, 1, 3);
+        grid.add(right, 1, 0, 1, 3);
+
+        ColumnConstraints col1 = new ColumnConstraints();
+        ColumnConstraints col2 = new ColumnConstraints();
+        col1.setPercentWidth(50);
+        col2.setPercentWidth(50);
+
+        RowConstraints row1 = new RowConstraints();
+        RowConstraints row2 = new RowConstraints();
+        RowConstraints row3 = new RowConstraints();
+        row1.setPercentHeight(10);
+        row2.setPercentHeight(70);
+        row3.setPercentHeight(20);
+
+        grid.getColumnConstraints().addAll(col1, col2);
+        grid.getRowConstraints().addAll(row1, row2, row3);
+
+        Label titre = new Label("Sélection des Decks");
+        Label p1Name = new Label(p1.getName());
+        Label p2Name = new Label(p2.getName());
+        titre.setStyle("-fx-font-size: 100px; -fx-text-fill: White;");
+        p1Name.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
+        p2Name.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
+
+        Button b1 = new Button("Selectionnez un deck");
+        Button b2 = new Button("Selectionnez un deck");
+        Button play = new Button("LANCER");
+
+        vBSelectDeck1 = new VBox(20);
+        vBSelectDeck2 = new VBox(20);
+
+        b1.setOnAction(e -> {
+            setSelectDeck(p1, b1);
+        });
+        b2.setOnAction(e -> {
+            setSelectDeck(p2, b2);
+        });
+        play.setOnAction(e -> {
+            showGame(p1, p2);
+        });
+
+        this.vBSelectDeck1.getChildren().addAll(p1Name, p1.getDeck().affichageDeck(), b1);
+        this.vBSelectDeck2.getChildren().addAll(p2Name, p2.getDeck().affichageDeck(), b2);
+        System.out.println(p1.getDeck());
+        System.out.println(p2.getDeck());
+        grid.add(titre, 0, 0, 2, 1);
+        grid.add(this.vBSelectDeck1, 0, 1);
+        grid.add(this.vBSelectDeck2, 1, 1);
+        grid.add(play, 0, 2, 2, 1);
+
+        this.selectDeck = new Scene(grid, 1200, 800);
+        primaryStage.setScene(selectDeck);
+    }
+
+    public void setSelectDeck(Player p, Button b){
+        Stage popup = new Stage();
+        popup.initOwner(primaryStage);
+        popup.initModality(Modality.APPLICATION_MODAL);
+        popup.setTitle("Sélection du deck pour " + p.getName());
+
+        FlowPane catalogue = new FlowPane(200, 15);
+        catalogue.setPadding(new Insets(20));
+        catalogue.setPrefWrapLength(800);
+        catalogue.setAlignment(Pos.CENTER);
+
+        for (Deck d : this.listDecks) {
+            VBox item = new VBox(5);
+            item.setAlignment(Pos.CENTER);
+            item.setCursor(Cursor.HAND);
+
+            Node view = d.affichageDeck();
+            Label lab1 = new Label(p1.getName());
+            Label lab2 = new Label(p2.getName());
+            lab1.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
+            lab2.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
+
+            item.setOnMouseClicked(e -> {
+                Deck deckCopie = d.clonerPourJoueur();
+                p.setDeck(deckCopie);
+                p.creerPioche();
+                if(p == p1) {
+                    System.out.println(d + "\n" + p1.getDeck() + "\n###########################################");
+                    this.vBSelectDeck1.getChildren().clear();
+                    this.vBSelectDeck1.getChildren().addAll(lab1, p.getDeck().affichageDeck(), b);
+                    popup.close();
+                }else {
+                    this.vBSelectDeck2.getChildren().clear();
+                    this.vBSelectDeck2.getChildren().addAll(lab2, p.getDeck().affichageDeck(), b);
+                    popup.close();
+                }
+            });
+
+            item.getChildren().addAll(view, new Label(d.getName()));
+            catalogue.getChildren().add(item);
+        }
+
+        ScrollPane scroll = new ScrollPane(catalogue);
+        popup.setScene(new Scene(scroll, 850, 600));
+        popup.show();
+    }
+
+    public void showGame(Player p1, Player p2){
+        atk = false;
+        skill = false;
+        ult = false;
+        nextPlayer = null;
+        boolean condiNonFinJeu;
+        fog.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        fog.setStyle("-fx-background-color: rgba(0,0,0,0.5)");
+        fog.setVisible(false);
+
+        if (p1.teamIsAlive() && p2.teamIsAlive()){
+            condiNonFinJeu = true;
+        }
+        p1.creerPioche();
+        p2.creerPioche();
+
+        this.plt = new Plateau(p1, p2, this);
+
+        Pane particleLayer = new Pane();
+        // TRÈS IMPORTANT : Rend le calque "fantôme" pour que la souris puisse cliquer au travers !
+        particleLayer.setMouseTransparent(true);
+
+        int[] resolution = {1080, 607};
+        this.particleSystem = new ParticleSystem(particleLayer, resolution[0], resolution[1]);
+        StackPane root = new StackPane(plt.grid, particleLayer, this.fog);
+        this.gameWindow = root;
+        plt.grid.setGridLinesVisible(true);
+        root.setBackground(setBackgroundGame("/images/backgrounds/background.jpg"));
+
+        plt.grid.minWidthProperty().bind(root.widthProperty());
+        plt.grid.maxWidthProperty().bind(root.widthProperty());
+        plt.grid.minHeightProperty().bind(root.heightProperty());
+        plt.grid.maxHeightProperty().bind(root.heightProperty());
+
+        this.gameScene = new Scene(root, resolution[0], resolution[1]);
+
+        // #####################################
+
+        this.p1.playing = true;
+
+        // On pioche les cartes pour chaque joueur
+        for (Player pl: plt.listPlayers){
+            pl.piocherCard(5, plt, this);
+        }
+        // On met a jour le visuel des mains
+        plt.updateMainP(this, plt.listPlayers[0]);
+        plt.updateMainP(this, plt.listPlayers[1]);
+
+        // #####################################
+        primaryStage.setScene(gameScene);
+        primaryStage.setFullScreen(true);
+        primaryStage.show();
+    }
+
+    public void animerLancerDes(Player p) {
+        Stage popup = new Stage();
+        popup.initOwner(primaryStage);
+        popup.initModality(Modality.APPLICATION_MODAL);
+        popup.setTitle("Lancer de dés - " + p.getName());
+
+        FlowPane dicePane = new FlowPane(20, 20);
+        dicePane.setAlignment(Pos.CENTER);
+        dicePane.setPadding(new Insets(30));
+        dicePane.setStyle("-fx-background-color: #1a1a1a;"); // Fond sombre
+
+        // On récupère le nombre de dés (par exemple 8)
+        int nbDes = 8;
+        ImageView[] views = new ImageView[nbDes];
+
+        // Initialisation des ImageView avec une face par défaut
+        for (int i = 0; i < nbDes; i++) {
+            views[i] = new ImageView();
+            views[i].setFitWidth(80);
+            views[i].setPreserveRatio(true);
+            views[i].setCursor(Cursor.HAND);
+            dicePane.getChildren().add(views[i]);
+        }
+        DicePool dP = new DicePool(nbDes);
+
+        // --- LA LOGIQUE DE L'ANIMATION ---
+        int nombreDeChangements = 5; // Combien de fois le dé change de face
+
+        Timeline timeline = new Timeline();
+
+        for (int i = 0; i < nombreDeChangements; i++) {
+            // On crée une image (KeyFrame) toutes les 0.5 secondes
+            KeyFrame frame = new KeyFrame(Duration.seconds(i * 0.5), event -> {
+                dP.lancerDices();
+                for(int j=0; j<views.length; j++){
+                    // On choisit une face aléatoire (1 à 8 pour tes dés)
+                    views[j].setImage(dP.getPool().get(j).affichageDice().getImage());
+                }
+            });
+            timeline.getKeyFrames().add(frame);
+        }
+
+        // Action à la fin de l'animation
+        timeline.setOnFinished(e -> {
+            // Ici, on pourrait appeler la vraie méthode de ton modèle
+            // p.lancerPool();
+
+            Button btnOk = new Button("Accepter");
+            btnOk.setOnAction(a -> {
+                popup.close();
+                if (p == this.p1){
+                    p1.setPool(dP.getPool());
+                    // 🌟 ON LAISSE LE PLATEAU FAIRE SON TRAVAIL !
+                    plt.updatePool(p1, App.this);
+                    animerLancerDes(this.p2);
+                }else{
+                    p2.setPool(dP.getPool());
+                    // 🌟 PAREIL ICI
+                    plt.updatePool(p2, App.this);
+                }
+            });
+            dicePane.getChildren().add(btnOk);
+        });
+        if (p == plt.listPlayers[0]) dicePane.setRotate(180);
+        Scene scene = new Scene(dicePane, 500, 400);
+        popup.setScene(scene);
+        popup.show();
+
+        timeline.play(); // On lance l'animation
+    }
+
+    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action){
+        plt.removeIndicEquipement(p);
+        plt.removeIndic3000(p);
+        // cache les interfaces
+        p.skillState = 0;
+        p.selectedDices.clear(); // On vide la sélection
+        plt.disablePlat(this);
+        DicePool.resetDices(p.getPool().getPool());
+
+        double largeur = 216;                                               // largeur de la fenêtre
+        FlowPane dices = p.getPool().displayPoolForSelector(p, largeur, costs);    // l'affichage des dés
+
+        // Bouton de fermeture
+        Label outButtom = new Label(">");
+        outButtom.setStyle("-fx-background-color: yellow; -fx-border-color: black; -fx-font-size: 15px");
+        outButtom.setCursor(Cursor.HAND);
+        StackPane.setAlignment(outButtom, Pos.CENTER_LEFT);
+        outButtom.setOnMouseClicked(event -> {
+            p.skillState = 1;
+            this.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
+            fog.setVisible(false);
+            plt.updatePlat(this); // Pour réafficher les skills si besoin
+        });
+
+        // Bouton Valider
+        Button validerBtn = new Button("Valider ma sélection");
+        StackPane.setAlignment(validerBtn, Pos.BOTTOM_CENTER);
+        validerBtn.setOnAction(e -> {
+            // 1. Ici, tu pourras appeler ta méthode pour vérifier si p.selectedDices correspond à coutAttendu
+            // Pour l'exemple, on va dire que c'est toujours valide si le joueur a sélectionné le bon nombre de dés
+
+            if (DicePool.rechercherDices(costs, p.selectedDices, p) != null) { // Remplace par ta vraie fonction de vérification
+
+                // 2. C'est valide ! On retire les dés sélectionnés de la vraie Pool du joueur
+                if (conso) p.getPool().getPool().removeAll(p.selectedDices);
+                else p.convertirDiceVoulu(plt, p.selectedDices, this);
+                p.selectedDices.clear();
+
+                // 3. On ferme la fenêtre
+                p.skillState = 1;
+                this.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
+                fog.setVisible(false);
+                plt.updatePlat(this);
+                // 4. LA MAGIE EST ICI : On lance l'action qui était en attente !
+                action.run();
+
+            } else {
+                System.out.println("Sélection invalide !"); // Tu pourras faire trembler la fenêtre en rouge ici
+            }
+        });
+
+        // définition du PlaceHolder
+        Region placeholder = new Region();
+        placeholder.setMaxSize(largeur, Double.MAX_VALUE);
+        placeholder.setPrefSize(largeur, Double.MAX_VALUE);
+        placeholder.setStyle("-fx-background-color: rgba(200, 140, 86, 0.75);");
+
+        StackPane window = new StackPane(placeholder, dices, outButtom, validerBtn);
+        dices.setAlignment(Pos.CENTER);
+        window.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        window.setMaxWidth(largeur);
+        window.setId("selectDice");
+        StackPane.setMargin(window, new Insets(plt.grid.getMaxHeight()/5, 0, plt.grid.getMinHeight()/5, 0));
+        StackPane.setAlignment(window, Pos.CENTER_RIGHT);
+        this.gameWindow.getChildren().add( window);
+        fog.setVisible(true);
+    }
+
+    public void displayCardSelector(Player p, List<Card> cartes, int nbCads){
+        plt.disablePlat(this);
+        plt.disableCharac(this);
+
+        List<Card> cardclicked = new ArrayList<>();
+        StackPane res = new StackPane();
+
+        // 1.DESCRIPTION
+        // texte
+        Text title = new Text();
+        Text texte = new Text();
+        title.setStyle(
+                "-fx-fill: lightgray;" +
+                "-fx-font-size: 30;");
+        texte.setStyle(
+                "-fx-fill: white;" +
+                "-fx-font-size: 20;");
+        title.setWrappingWidth(270);
+        texte.setWrappingWidth(270);
+        // box
+        VBox description = new VBox(5, title, texte);
+        description.setAlignment(Pos.CENTER);
+        description.setMaxSize(280, Region.USE_PREF_SIZE);
+        description.setPadding(new Insets(10, 10, 10, 10));
+        StackPane.setAlignment(description, Pos.TOP_LEFT);
+        StackPane.setMargin(description, new Insets(80, 0, 20, 40));
+        description.setStyle(
+                "-fx-background-color: rgba(42, 51, 58.6, 0.95);" +
+                        "-fx-background-radius: 5%;" +
+                        "-fx-border-color: gray; " +
+                        "-fx-border-width: 1px; " +
+                        "-fx-border-radius: 5%;");
+        description.setVisible(false);
+
+        // 2.TETE
+        Label text = new Label("Choose a card");
+        text.setStyle(
+                "-fx-font-size: 100;" +
+                "-fx-text-fill: white;");
+
+        // 3.BOUTON DE CONFIRMATION
+        Button valid = new Button("Confirmer");
+        valid.setOnAction(e -> {
+            p.getMain().addAll(cardclicked);
+            gameWindow.getChildren().remove(res);
+            fog.setVisible(false);
+
+            if (p.getSupportCard(4003) != null) {
+                p.getSupportCard(4003).nouveauTour(p, this);
+            }
+
+            plt.updatePlat(this);
+            plt.updateCharac(this);
+        });
+
+        // 4.CARTES
+        HBox cartesBox = new HBox((plt.grid.getWidth() - cartes.size()*cartes.getFirst().affichageInGame.getWidth() - plt.grid.getWidth()*2/5)/(cartes.size()+2));
+        VBox boxPrincipal = new VBox(80, text, cartesBox, valid);
+        boxPrincipal.setAlignment(Pos.CENTER);
+        cartesBox.setAlignment(Pos.CENTER);
+        StackPane.setAlignment(boxPrincipal, Pos.CENTER);
+        for(Card c : cartes){
+            StackPane card = new StackPane(c.copier().affichageCard());
+            card.setOnMouseClicked(event -> {
+                if (!cardclicked.contains(c) && cardclicked.size()<nbCads) {
+                    card.setStyle("-fx-effect: dropshadow(three-pass-box, gold, 3, 1.0, 0, 0);");
+                    cardclicked.add(c);
+                }else {
+                    card.setStyle("");
+                    cardclicked.remove(c);
+                }
+                // Description de la carte
+                title.setText(c.getName());
+                texte.setText(c.description);
+                description.setVisible(true);
+            });
+            cartesBox.getChildren().add(card);
+        }
+
+        res.getChildren().addAll(boxPrincipal, description);
+        res.setAlignment(Pos.CENTER);
+        res.prefWidthProperty().bind(gameWindow.widthProperty());
+        res.prefHeightProperty().bind(gameWindow.heightProperty());
+        res.setId("cardSelector");
+        if (p == p1) res.setRotate(180);
+
+        gameWindow.getChildren().add(res);
+        fog.setVisible(true);
+    }
+
+    public void lancerPhaseFin(Plateau plt) {
+        if (testFin(plt)) return;
+
+        // On fait piocher les joueurs
+        for(Player pl: plt.listPlayers){
+            int i = 10 - pl.getMain().size();
+            if (i>2) i = 2;
+            pl.piocherCard(i, plt, this); // J'utilise ta nouvelle méthode animée !
+        }
+
+        // 🌟 L'ENCHAÎNEMENT MAGIQUE :
+        p1.finManche(plt, this, () -> {
+
+            p2.finManche(plt, this, () -> {
+
+                // --- Tout le reste de ton code original se trouve ici ! ---
+                plt.updateSumm(this, p1);
+                plt.updateSupp(this, p1);
+                plt.updateSumm(this, p2);
+                plt.updateSupp(this, p2);
+
+                if (p1 == nextPlayer){
+                    p1.playing = true;
+                    p1.skillState = 1;
+                    p2.playing = false;
+                    p2.skillState = 0;
+                } else {
+                    p1.playing = false;
+                    p1.skillState = 0;
+                    p2.playing = true;
+                    p2.skillState = 1;
+                }
+
+                p1.setPool(new DicePool(0).getPool());
+                p2.setPool(new DicePool(0).getPool());
+                plt.updatePool(p1, this);
+                plt.updatePool(p2, this);
+
+                p1.setFinTour(false);
+                p2.setFinTour(false);
+                nextPlayer = null;
+                plt.gameState = 1;
+
+                // Et enfin, les dés s'ouvrent !
+                animerLancerDes(p1);
+                plt.updatePlat(this);
+            });
+        });
+    }
+
+    public boolean testFin(Plateau plt){
+        if (!p1.teamIsAlive()) {
+            lancerEcranFin(plt);
+            return true;
+        }else if (!p2.teamIsAlive()){
+            lancerEcranFin(plt);
+            return true;
+        }
+        return false;
+    }
+
+    public void lancerEcranFin(Plateau plt){
+        Label fin = new Label("FIN");
+        fin.setAlignment(Pos.CENTER);
+        fin.setStyle("-fx-text-fill: Red;" +
+                "-fx-font-weight: bold;" +
+                "-fx-font-size: 500px;");
+
+        plt.grid.add(fin,0,0, 5, 4);
+        Timeline timeline = new Timeline();
+        KeyFrame frame = new KeyFrame(Duration.seconds(2), event -> {
+        });
+        timeline.getKeyFrames().add(frame);
+        timeline.setOnFinished(e -> {
+            showMenu();
+        });
+        timeline.play();
+    }
+
+    public Background setBackgroundGame(String path){
+        // Dans ta méthode showGame ou showCust
+        Image bgImage = new Image(getClass().getResourceAsStream(path));
+
+        BackgroundImage bImg = new BackgroundImage(
+                bgImage,
+                BackgroundRepeat.NO_REPEAT,
+                BackgroundRepeat.NO_REPEAT,
+                BackgroundPosition.CENTER,
+                new BackgroundSize(100, 100, true, true, true, true) // Mode "Cover" (remplit tout)
+        );
+        return(new Background(bImg));
+    }
+
+    //############################ Customisation ##############################
+    public void showCust() {
+        GridPane grid = new GridPane();
+        grid.setBackground(setBackgroundGame("/images/backgrounds/Fungus_Mechanicus_Board.png"));
+
+        // 1. On définit les colonnes (25% / 75%)
+        ColumnConstraints col0 = new ColumnConstraints();
+        col0.setPercentWidth(25);
+        ColumnConstraints col1 = new ColumnConstraints();
+        col1.setPercentWidth(75);
+        grid.getColumnConstraints().addAll(col0, col1);
+
+        // 2. Préparation du ScrollPane (Centre droit)
+        // On met cardVbox dedans UNE SEULE FOIS
+        ScrollPane scroll = new ScrollPane(this.cardVbox);
+        scroll.setFitToWidth(true);
+        scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+
+        // 3. Bouton Retour (Haut gauche)
+        Button back = new Button("Retour");
+        back.setOnAction(e -> {
+            for(Deck d: this.listDecks) d.saveDeck();
+            this.cardVbox.getChildren().clear();
+            this.caracHbox.getChildren().clear();
+            this.nomDeck = new Label();
+
+            showMenu();
+        });
+        back.setStyle("-fx-font-size: 15px; -fx-text-fill: black");
+        back.setOnMouseEntered(mouseEvent -> back.setStyle("-fx-font-size: 20px; -fx-text-fill: gold"));
+        back.setOnMouseExited(mouseEvent -> back.setStyle("-fx-font-size: 15px; -fx-text-fill: black"));
+
+        // 4. Titre (Haut droit)
+        Label titre = new Label("DECKS");
+        titre.setStyle("-fx-font-size: 30px; -fx-text-fill: black;");
+
+        // 5. Mise à jour de la liste des decks à gauche
+        updateDeckList(this.deckVbox);
+
+        // 6. ON AJOUTE TOUT AU GRID (Une seule fois par élément !)
+        grid.add(back, 0, 0);           // Col 0, Row 0
+        grid.add(this.deckVbox, 0, 1);  // Col 0, Row 1
+
+        grid.add(titre, 1, 0);          // Col 1, Row 0
+        grid.add(this.nomDeck, 1, 1);
+        grid.add(this.caracHbox, 1, 2); // Col 1, Row 1 (Tes 3 persos)
+        grid.add(scroll, 1, 3);         // Col 1, Row 2 (Le reste des cartes via Scroll)
+
+        Scene deckScene = new Scene(grid, 1200, 800);
+        primaryStage.setScene(deckScene);
+        primaryStage.show();
+    }
+
+    /**
+     * Création du menu de sélection des decks
+     * @param container
+     */
+    public void updateDeckList(VBox container) {
+        container.getChildren().clear(); // On vide la liste actuelle
+
+        for (Deck d : this.listDecks) {
+            // Création du bouton avec le nom du deck
+            Button deckBtn = new Button(d.getName());
+            deckBtn.setMaxWidth(Double.MAX_VALUE);
+
+            // --- L'ACTION DU BOUTON ---
+            deckBtn.setOnAction(e -> {
+                rafraichirInterfaceDeck(d); // Méthode qui affiche les cartes du deck cliqué
+            });
+
+            container.getChildren().add(deckBtn);
+        }
+    }
+
+    private Node creerVuePersonnage(Character p, int index, Deck deckActu) {
+        VBox container = new VBox(5);
+        container.setAlignment(Pos.CENTER);
+        container.setCursor(Cursor.HAND); // On indique que c'est cliquable
+
+        String path = "/images/cards/characters/" + p.getId() + "_character_card.png";
+        var stream = getClass().getResourceAsStream(path);
+
+        if (stream == null) {
+            Region placeholder = new Region();
+            placeholder.setPrefSize(150, 200);
+            placeholder.setStyle("-fx-background-color: gray; -fx-border-color: red;");
+            container.getChildren().add(placeholder);
+        } else {
+            ImageView iv = new ImageView(new Image(stream));
+            iv.setFitWidth(150);
+            iv.setPreserveRatio(true);
+            container.getChildren().add(iv);
+        }
+
+        Label labelNom = new Label(p.getName());
+        labelNom.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
+        container.getChildren().add(labelNom);
+
+        // ACTION : Au clic, on ouvre les détails du personnage
+        container.setOnMouseClicked(e -> {
+            afficherDetailsPersonnage(p, index, deckActu);
+        });
+
+        return container;
+    }
+
+    // On ajoute 'int index' et 'Deck deckActu' en paramètres
+    private Node creerVueCarte(Card c, int index, Deck deckActu) {
+        String path = "/images/cards/cards/" + c.getId() + "_Card.jpg";
+        var stream = getClass().getResourceAsStream(path);
+
+        if (stream == null) {
+            System.err.println("Fichier manquant : " + path);
+            return new Label("[Image " + c.getId() + "]");
+        }
+
+        Image img = new Image(stream); // On définit l'image ici
+        ImageView iv = new ImageView(img);
+        iv.setFitWidth(100);
+        iv.setPreserveRatio(true);
+        iv.setCursor(Cursor.HAND);
+
+        iv.setOnMouseClicked(e -> {
+            // Ces variables sont maintenant accessibles
+            afficherDetailsCarte(c, index, deckActu);
+        });
+
+        return iv;
+    }
+
+    private void afficherDetailsPersonnage(Character p, int index, Deck deckActu) {
+        Stage popup = new Stage();
+        popup.initOwner(primaryStage);
+        popup.initModality(Modality.APPLICATION_MODAL);
+        popup.setTitle("Détails : " + p.getName());
+
+        VBox layout = new VBox(20);
+        layout.setAlignment(Pos.CENTER);
+        layout.setPadding(new Insets(20));
+        layout.setStyle("-fx-background-color: #2c3e50;"); // Un fond sombre pour faire ressortir l'image
+
+        // 1. L'IMAGE EN GROS
+        String path = "/images/cards/characters/" + p.getId() + "_character_card.png";
+        Image img = new Image(getClass().getResourceAsStream(path));
+        ImageView bigView = new ImageView(img);
+        bigView.setFitWidth(350); // Taille augmentée
+        bigView.setPreserveRatio(true);
+
+        // 2. LES INFOS
+        Label info = new Label(p.getName() + " - " + p.getElement());
+        info.setStyle("-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;");
+
+        Label stats = new Label("PV Max : " + p.getMaxHp() + " | Arme : " + p.getArme());
+        stats.setStyle("-fx-text-fill: #ecf0f1; -fx-font-size: 16px;");
+
+        // 3. LE BOUTON CHANGER
+        Button btnChanger = new Button("Changer ce personnage");
+        btnChanger.setPrefWidth(200);
+        btnChanger.setOnAction(e -> {
+            popup.close();
+            ouvrirSelectionNouveauPerso(index, deckActu);
+        });
+
+        layout.getChildren().addAll(p.affichageCard(), info, stats, btnChanger);
+
+        Scene scene = new Scene(layout);
+        popup.setScene(scene);
+        popup.show();
+    }
+
+    private void afficherDetailsCarte(Card c, int index, Deck deckActu) {
+        Stage popup = new Stage();
+        popup.initOwner(primaryStage);
+        popup.initModality(Modality.APPLICATION_MODAL);
+        popup.setTitle("Détails : " + c.getName());
+
+        VBox layout = new VBox(20);
+        layout.setAlignment(Pos.CENTER);
+        layout.setPadding(new Insets(20));
+        layout.setStyle("-fx-background-color: #2c3e50;");
+
+        // L'IMAGE EN GROS
+        String path = "/images/cards/cards/" + c.getId() + "_Card.jpg";
+        Image img = new Image(getClass().getResourceAsStream(path));
+        ImageView bigView = new ImageView(img);
+        bigView.setFitWidth(300);
+        bigView.setPreserveRatio(true);
+
+        Label nameLabel = new Label(c.getName());
+        nameLabel.setStyle("-fx-text-fill: white; -fx-font-size: 22px; -fx-font-weight: bold;");
+
+        Button btnChanger = new Button("Remplacer la carte");
+        btnChanger.setOnAction(e -> {
+            popup.close();
+            ouvrirSelectionNouvelleCarte(index, deckActu);
+        });
+
+        layout.getChildren().addAll(bigView, nameLabel, btnChanger);
+        popup.setScene(new Scene(layout));
+        popup.show();
+    }
+
+    private void ouvrirSelectionNouvelleCarte(int indexDansDeck, Deck deckActu) {
+        Stage selectionStage = new Stage();
+        selectionStage.initModality(Modality.APPLICATION_MODAL);
+
+        ScrollPane scroll = new ScrollPane();
+        FlowPane catalogue = new FlowPane(10, 10);
+        catalogue.setPadding(new Insets(15));
+        catalogue.setPrefWrapLength(600);
+
+        // On parcourt toutes les cartes chargées au démarrage (listCards)
+        for (List<Card> categorie : listCards) {
+            for (Card nouvelleCarte : categorie) {
+                    var stream = getClass().getResourceAsStream("/images/cards/cards/" + nouvelleCarte.getId() + "_Card.jpg");
+
+                    if (stream != null){
+                        ImageView view = new ImageView(new Image(stream));
+                        view.setFitWidth(100);
+                        view.setPreserveRatio(true);
+                        view.setCursor(Cursor.HAND);
+
+                        view.setOnMouseClicked(e -> {
+                                    // VERIFICATION : La carte est-elle déjà présente ?
+                                    if (deckContientCarte(deckActu, nouvelleCarte.getId()) && nouvelleCarte.getId() != 0) {
+                                        System.out.println("Carte déjà présente dans le deck !");
+                                        // Optionnel : afficher un message d'alerte ici
+                                    } else {
+                                        // REMPLACEMENT
+                                        deckActu.ajouterCard(nouvelleCarte.getId(), indexDansDeck, listCards);
+                                        selectionStage.close();
+                                        rafraichirInterfaceDeck(deckActu); // On met à jour la scène Cust
+                                    }
+                                }
+                        );
+                        catalogue.getChildren().add(view);
+                    }
+            }
+        }
+
+        Button btnRetour = new Button("Retour");
+        btnRetour.setOnAction(e -> selectionStage.close());
+
+        VBox mainLayout = new VBox(10, catalogue, btnRetour);
+        scroll.setContent(mainLayout);
+
+        selectionStage.setScene(new Scene(scroll, 650, 500));
+        selectionStage.show();
+    }
+
+    private void ouvrirSelectionNouveauPerso(int indexDansDeck, Deck deckActu) {
+        Stage selectionStage = new Stage();
+        selectionStage.initModality(Modality.APPLICATION_MODAL);
+
+        FlowPane catalogue = new FlowPane(15, 15);
+        catalogue.setPadding(new Insets(20));
+        catalogue.setPrefWrapLength(800);
+
+        for (Character nouveauPerso : this.listCharacs) {
+                VBox item = new VBox(5);
+                item.setAlignment(Pos.CENTER);
+                item.setCursor(Cursor.HAND);
+
+                ImageView view = new ImageView(new Image(getClass().getResourceAsStream("/images/cards/characters/" + nouveauPerso.getId() + "_character_card.png")));
+                view.setFitWidth(120);
+                view.setPreserveRatio(true);
+
+                item.setOnMouseClicked(e -> {
+                    // VERIFICATION : Le perso est-il déjà dans le deck ?
+                    if (deckContientPerso(deckActu, nouveauPerso.getId()) && !(nouveauPerso.getId() == CharacterList.EXEMPLE)) {
+                        System.out.println("Personnage déjà présent !");
+                    } else {
+                        // REMPLACEMENT (Ta méthode ajouterCharacter de Deck.java)
+                        deckActu.ajouterCharacter(nouveauPerso.getId(), indexDansDeck, this.listCharacs);
+                        deckActu.saveDeck(); // Sauvegarde automatique
+                        selectionStage.close();
+                        rafraichirInterfaceDeck(deckActu);
+                    }
+                });
+
+                item.getChildren().addAll(view, new Label(nouveauPerso.getName()));
+                catalogue.getChildren().add(item);
+        }
+
+        ScrollPane scroll = new ScrollPane(catalogue);
+        selectionStage.setScene(new Scene(scroll, 850, 600));
+        selectionStage.show();
+    }
+
+    // Vérifier si le perso est déjà là
+    private boolean deckContientPerso(Deck deck, CharacterList id) {
+        for (Character c : deck.getCarac()) {
+            if (c != null && c.getId() == id) return true;
+        }
+        return false;
+    }
+
+    // Méthode utilitaire pour vérifier l'unicité
+    private boolean deckContientCarte(Deck deck, int cardId) {
+        for (Card c : deck.getCards()) {
+            if (c != null && c.getId() == cardId) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Affichage des cartes du deck
+     * @param deckActu
+     */
+    private void rafraichirInterfaceDeck(Deck deckActu) {
+        if (deckActu == null) return;
+
+        // 1. Nettoyage des zones
+        caracHbox.getChildren().clear();
+        cardVbox.getChildren().clear();
+
+        // 2. Remplissage des Personnages (caracHbox)
+        // On utilise une boucle for classique pour avoir l'index 'i'
+        Character[] persosDuDeck = deckActu.getCarac();
+        for (int i = 0; i < persosDuDeck.length; i++) {
+            if (persosDuDeck[i] != null) {
+                // On passe i et deckActu à creerVuePersonnage
+                Node vuePerso = creerVuePersonnage(persosDuDeck[i], i, deckActu);
+                caracHbox.getChildren().add(vuePerso);
+            }
+        }
+
+        // 3. Remplissage des Cartes d'action
+        HBox ligneActuelle = new HBox(10);
+        cardVbox.getChildren().add(ligneActuelle);
+
+        Card[] cartes = deckActu.getCards();
+        for (int i = 0; i < cartes.length; i++) {
+            if (cartes[i] != null) {
+                if (i > 0 && i % 5 == 0) {
+                    ligneActuelle = new HBox(10);
+                    cardVbox.getChildren().add(ligneActuelle);
+                }
+                // On passe aussi i et deckActu ici pour les cartes
+                Node vueCarte = creerVueCarte(cartes[i], i, deckActu);
+                ligneActuelle.getChildren().add(vueCarte);
+            }
+        }
+        this.nomDeck = new Label(deckActu.getName());
+    }
+    //#########################################################################
+
+    public void showColl(){
+
+    }
+
+    public int trouverPlayerJouant(Player[] p){
+        for(int i=0; i<p.length; i++){
+            if (p[i].isPlaying()) return i;
+        }
+        return -1;
+    }
+
+    public Card getCardByID(int id){
+        for(List<Card> lC: listCards){
+            for (Card c: lC){
+                if(c.getId() == id) return c;
+            }
+        }
+        return null;
+    }
+
+    public static void main(String[] args) throws Exception {
+
+        launch(args);
+
+        // Character
+        LoadCharacter loaderCarac = new LoadCharacter();
+        List<Character> listeCarac = loaderCarac.loadCharac();
+
+        // Cartes
+        LoadCard loaderCard = new LoadCard();
+        List<Card>[] listeCartes = loaderCard.createCards();
+
+
+        App part = new App();
+    }
+}
+
+
+
+

@@ -1,0 +1,22 @@
+[
+  {
+    "id" : 5000,
+    "name" : "Bountiful Core",
+    "element" : "DENDRO",
+    "description" : "",
+    "cost" : [{
+      "element": "PYRO  ",
+      "qte": 1
+    }]
+  },
+  {
+    "id" : 5001,
+    "name" : "test1",
+    "element" : "PYRO",
+    "description" : "",
+    "cost" : [{
+      "element": "PYRO",
+      "qte": 1
+    }]
+  }
+]

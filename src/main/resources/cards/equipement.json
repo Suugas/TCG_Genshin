@@ -1,0 +1,42 @@
+[
+  {
+    "id" : 0,
+    "name" : "0",
+    "type" : "WEAPON",
+    "description" : "",
+    "cost" : [{
+      "element": "PYRO  ",
+      "qte": 1
+    }]
+  },
+  {
+    "id" : 2001,
+    "name" : "\"Hear Me — Let Us Raise the Chalice of Love!\"",
+    "type" : "TALENT",
+    "description" : "",
+    "cost" : [{
+      "element": "HYDRO  ",
+      "qte": 3
+    }]
+  },
+  {
+    "id" : 2002,
+    "name" : "\"Humanity's Name\" Unfettered",
+    "type" : "TALENT",
+    "description" : "",
+    "cost" : [{
+      "element": "PYRO  ",
+      "qte": 1
+    }]
+  },
+  {
+    "id" : 2003,
+    "name" : "\"Once Stood Against the Tide of Dark Waters Like Bedrock...\"",
+    "type" : "TALENT",
+    "description" : "",
+    "cost" : [{
+      "element": "GEO  ",
+      "qte": 1
+    }]
+  }
+]

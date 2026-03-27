@@ -1,0 +1,13 @@
+package fr.cordonnier.tcg.models;
+
+public enum CharacterList {
+    EXEMPLE,
+    DILUC,
+    XINGQIU,
+    BENNETT,
+    KAEYA,
+    CYNO,
+    ALHAITHAM,
+    NOELLE,
+    SUCROSE
+}
