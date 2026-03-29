@@ -3,6 +3,7 @@ package fr.cordonnier.tcg.models;
 import fr.cordonnier.tcg.models.cards.*;
 import fr.cordonnier.tcg.App;
 
+import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -19,6 +20,7 @@ import javafx.util.Duration;
 import java.sql.SQLOutput;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 
 public class Plateau {
@@ -87,8 +89,9 @@ public class Plateau {
         this.grid.add(getCharacPlat(listPlayers[1],app), 2, 2);
         this.grid.add(getSupport(listPlayers[1], app), 1, 2);
 
-        ImageView piocheJ1 = new ImageView(new Image(getClass().getResourceAsStream("/images/cards/verso_card.png")));
-        ImageView piocheJ2 = new ImageView(new Image(getClass().getResourceAsStream("/images/cards/verso_card.png")));
+        Random rand = new Random();
+        ImageView piocheJ1 = new ImageView(ImageCache.getImage("/images/cards/pioche_" + rand.nextInt(1) + ".png"));
+        ImageView piocheJ2 = new ImageView(ImageCache.getImage("/images/cards/pioche_" + rand.nextInt(1) + ".png"));
         piocheJ1.setFitHeight(250);
         piocheJ1.setPreserveRatio(true);
         piocheJ2.setFitHeight(250);
@@ -309,7 +312,7 @@ public class Plateau {
 
         // On update les skills
         for(Player p: listPlayers) {
-            p.getFront().displaySkillCharac(p, this, app);
+            if (p.getFront() != null) p.getFront().displaySkillCharac(p, this, app);
             updateMainP(app, p);
             updateSupp(app, p);
             updateSumm(app, p);
@@ -389,7 +392,7 @@ public class Plateau {
             }
         }
         getPlayingPlayer().getFront().disableDisplaySkillCharac(getPlayingPlayer(), this, app); // PROBLEME
-        app.testFin(this);
+        app.testFin();
         switchPlayerJouant(app);
         getPlayingPlayer().skillState = 1;
         if (getPlayingPlayer().getFront() != null) getPlayingPlayer().getFront().displaySkillCharac(getPlayingPlayer(), this, app);
@@ -672,7 +675,7 @@ public class Plateau {
     }
 
     public HBox getMainPlat(Player p, App app) {
-        HBox hB = new HBox(-50);
+        HBox hB = new HBox(-100);
         hB.setAlignment(Pos.BOTTOM_CENTER);
         if (p == listPlayers[0]){
             hB.setTranslateY(-50);

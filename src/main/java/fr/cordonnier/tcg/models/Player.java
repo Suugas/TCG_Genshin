@@ -6,6 +6,7 @@ import java.util.List;
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.cards.*;
 import fr.cordonnier.tcg.utils.ActionManager;
+import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
@@ -87,8 +88,8 @@ public class Player {
         double[] posStart = plt.getPos(piocheVisuelle);
 
         // 2. Création de la fausse carte (Dos visible)
-        ImageView fausseCarte = new ImageView(new javafx.scene.image.Image(getClass().getResourceAsStream("/images/cards/verso_card.png")));
-        fausseCarte.setFitWidth(100);
+        ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
+        fausseCarte.setFitWidth(165.3);
         fausseCarte.setPreserveRatio(true);
         fausseCarte.setManaged(false); // Ignore la grille
         fausseCarte.setLayoutX(posStart[0] - 50);
@@ -102,13 +103,13 @@ public class Player {
         double screenHeight = plt.grid.getHeight();
 
         // --- Le Centre du Joueur ---
-        double spacing = 120; // Espace entre les cartes
+        double spacing = 180; // Espace entre les cartes
         double startOffsetX = (screenWidth / 2) - ((total - 1) * spacing / 2.0);
         double targetCenterX = startOffsetX + (index * spacing);
 
         // 🌟 NOUVEAU CALCUL DU CENTRE Y 🌟
         // Joueur 1 = 25% de l'écran (haut) / Joueur 2 = 75% de l'écran (bas)
-        double targetCenterY = (this == plt.listPlayers[0]) ? screenHeight * 0.25 : screenHeight * 0.75;
+        double targetCenterY = (this == plt.listPlayers[0]) ? screenHeight * 0.5 - 180 : screenHeight * 0.5 + 180;
 
         // --- La Main (Arrivée) ---
         double endX = screenWidth / 2;
@@ -181,7 +182,7 @@ public class Player {
 
         // 2. Création de la fausse carte
         ImageView fausseCarte = new ImageView(fr.cordonnier.tcg.utils.ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
-        fausseCarte.setFitWidth(100);
+        fausseCarte.setFitWidth(165.3);
         fausseCarte.setPreserveRatio(true);
         fausseCarte.setManaged(false);
 
@@ -201,7 +202,7 @@ public class Player {
         fausseCarte.setViewOrder(-10.0);
 
         // 3. Calculs des trajectoires
-        double spacing = 120;
+        double spacing = 180;
         double centerOffsetX = (screenWidth / 2) - ((total - 1) * spacing / 2.0);
         double targetCenterX = centerOffsetX + (index * spacing);
 

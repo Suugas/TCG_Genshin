@@ -21,6 +21,6 @@
 }, {
   "id" : 4,
   "name" : "Deck 5",
-  "characterIds" : [ "EXEMPLE", "EXEMPLE", "EXEMPLE" ],
+  "characterIds" : [ "XINGQIU", "EXEMPLE", "EXEMPLE" ],
   "cardIds" : [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
 } ]

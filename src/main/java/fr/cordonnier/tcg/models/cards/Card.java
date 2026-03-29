@@ -118,7 +118,7 @@ public abstract class Card {
     public StackPane affichageCardJeu(Player p, Plateau plt, App app){
 
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/" + this.getId() + "_Card.jpg"));
-        iv.setFitWidth(120);
+        iv.setFitWidth(165.3);
         iv.setPreserveRatio(true);
         iv.setCursor(Cursor.HAND);
 
@@ -157,14 +157,6 @@ public abstract class Card {
                     }else if(this instanceof EventCard){
                         System.out.println("CARTE DE EQUIPEMENT DETECTÉE !");
                         plt.displayIndic3000(p, app, (EventCard)this);
-                        /*
-                        switch (getId()) {
-                            case 3000 -> {
-                                System.out.println("CARTE DE EQUIPEMENT DETECTÉE !");
-                                plt.displayIndic3000(p, app, (EventCard)this);
-                            }
-                        }
-                         */
                     }
                     // (Astuce : tu pourras rajouter "|| this instanceof SupportCard" plus tard si besoin)
 
@@ -195,7 +187,7 @@ public abstract class Card {
         });        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
         cardLayout.setOnMouseEntered(e -> {
             cardLayout.setStyle("-fx-border-color: yellow; -fx-border-width: 2px; -fx-border-radius: 5%;");
-            cardLayout.setTranslateY(-50);
+            cardLayout.setTranslateY(-100);
             if (cardLayout.getParent() instanceof HBox) {
                 HBox mainBox = (HBox) cardLayout.getParent();
 
@@ -207,7 +199,7 @@ public abstract class Card {
                     Node autreCarte = mainBox.getChildren().get(i);
                     if (i > monIndex) {
                         // Les cartes qui sont après moi se décalent vers la droite
-                        autreCarte.setTranslateX(40);
+                        autreCarte.setTranslateX(90);
                     }
                 }
             }

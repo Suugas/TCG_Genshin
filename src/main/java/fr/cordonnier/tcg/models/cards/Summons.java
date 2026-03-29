@@ -140,7 +140,7 @@ public class Summons extends Card{
 
                 // 🌟 4. Mise à jour de l'affichage des PV et vérification des morts
                 plt.updateCharac(app);
-                app.testFin(plt);
+                app.testFin();
             }
         });
         pause.play();

@@ -2,6 +2,7 @@ package fr.cordonnier.tcg;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import fr.cordonnier.tcg.loader.LoadCard;
 import fr.cordonnier.tcg.loader.LoadCharacter;
@@ -11,7 +12,13 @@ import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.Summons;
 
 import fr.cordonnier.tcg.models.cards.Summons;
+import fr.cordonnier.tcg.utils.ActionManager;
+import fr.cordonnier.tcg.utils.GameAction;
+import fr.cordonnier.tcg.utils.ImageCache;
+import javafx.animation.PauseTransition;
+import javafx.animation.RotateTransition;
 import javafx.application.Application;
+import javafx.geometry.Point3D;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
@@ -360,16 +367,66 @@ public class App extends Application{
         primaryStage.setFullScreen(true);
         primaryStage.show();
 
-        javafx.animation.PauseTransition pauseDemarrage = new javafx.animation.PauseTransition(javafx.util.Duration.millis(500));
-        pauseDemarrage.setOnFinished(e -> {
-            this.p1.playing = true; // On initialise le tour du J1
-
-            // On lance les animations (la mise à jour des mains UI se fait toute seule à la fin de l'animation !)
-            for (Player pl: plt.listPlayers){
-                pl.piocherCard(5, plt, this);
-            }
+        ActionManager actionManager = new ActionManager();
+        actionManager.ajouterAction(fin -> {
+            setPlayerStart(fin);
         });
-        pauseDemarrage.play();
+        actionManager.jouerProchaineAction(() -> {
+            PauseTransition pauseDemarrage = new PauseTransition(Duration.millis(500));
+            pauseDemarrage.setOnFinished(e -> {
+                this.p1.playing = true; // On initialise le tour du J1
+
+                // On lance les animations (la mise à jour des mains UI se fait toute seule à la fin de l'animation !)
+                for (Player pl: plt.listPlayers){
+                    pl.piocherCard(5, plt, this);
+                }
+            });
+            pauseDemarrage.play();
+        });
+    }
+
+    public void setPlayerStart(Runnable fin){
+
+        ImageView bordpiece = new ImageView(ImageCache.getImage("/images/coin/bord.png"));
+        bordpiece.setId("Coin");
+        gameWindow.getChildren().add(bordpiece);
+        StackPane.setAlignment(bordpiece, Pos.CENTER);
+
+        plt.disableCharac(this);
+        this.fog.setVisible(true);
+
+        RotateTransition rotate1 = new RotateTransition(Duration.millis(300), bordpiece);
+        rotate1.setByAngle(180);
+
+        ActionManager pieceRotation = new ActionManager();
+        Random rd = new Random();
+        int nbDeTour = 2 + rd.nextInt(6);
+
+        for (int i=0; i< nbDeTour; i++){
+            pieceRotation.ajouterAction(event -> {
+                rotate1.play();
+                System.out.println("nbDeTour: " + nbDeTour);
+                PauseTransition pauseDemarrage = new PauseTransition(Duration.millis(300));
+                pauseDemarrage.setOnFinished(e -> {
+                    event.run();
+                });
+                pauseDemarrage.play();
+            });
+        }
+
+        pieceRotation.jouerProchaineAction(() -> {
+            int idPlayer = rd.nextInt(2);
+            bordpiece.setImage(ImageCache.getImage("/images/coin/coin_" + idPlayer + ".png"));
+            PauseTransition pauseDemarrage = new PauseTransition(Duration.millis(300*nbDeTour));
+            pauseDemarrage.setOnFinished(e -> {
+                this.nextPlayer = plt.listPlayers[idPlayer];
+                plt.updateCharac(this);
+                this.fog.setVisible(false);
+                gameWindow.getChildren().removeIf(node -> node.getId() == ("Coin"));
+                fin.run();
+            });
+            pauseDemarrage.play();
+        });
     }
 
     public void animerLancerDes(Player p) {
@@ -602,56 +659,74 @@ public class App extends Application{
     }
 
     public void lancerPhaseFin(Plateau plt) {
-        if (testFin(plt)) return;
+        if (testFin()) return;
 
-        // On fait piocher les joueurs
-        for(Player pl: plt.listPlayers){
-            int i = 10 - pl.getMain().size();
-            if (i>2) i = 2;
-            pl.piocherCard(i, plt, this); // J'utilise ta nouvelle méthode animée !
-        }
+        ActionManager manager = new ActionManager();
 
-        // 🌟 L'ENCHAÎNEMENT MAGIQUE :
-        p1.finManche(plt, this, () -> {
+        manager.ajouterAction(fin -> {
+            // 🌟 L'ENCHAÎNEMENT MAGIQUE :
+            p1.finManche(plt, this, () -> {
 
-            p2.finManche(plt, this, () -> {
+                p2.finManche(plt, this, () -> {
 
-                // --- Tout le reste de ton code original se trouve ici ! ---
-                plt.updateSumm(this, p1);
-                plt.updateSupp(this, p1);
-                plt.updateSumm(this, p2);
-                plt.updateSupp(this, p2);
+                    // --- Tout le reste de ton code original se trouve ici ! ---
+                    plt.updateSumm(this, p1);
+                    plt.updateSupp(this, p1);
+                    plt.updateSumm(this, p2);
+                    plt.updateSupp(this, p2);
 
-                if (p1 == nextPlayer){
-                    p1.playing = true;
-                    p1.skillState = 1;
-                    p2.playing = false;
-                    p2.skillState = 0;
-                } else {
-                    p1.playing = false;
-                    p1.skillState = 0;
-                    p2.playing = true;
-                    p2.skillState = 1;
-                }
+                    if (p1 == nextPlayer){
+                        p1.playing = true;
+                        p1.skillState = 1;
+                        p2.playing = false;
+                        p2.skillState = 0;
+                    } else {
+                        p1.playing = false;
+                        p1.skillState = 0;
+                        p2.playing = true;
+                        p2.skillState = 1;
+                    }
 
-                p1.setPool(new DicePool(0).getPool());
-                p2.setPool(new DicePool(0).getPool());
-                plt.updatePool(p1, this);
-                plt.updatePool(p2, this);
+                    p1.setPool(new DicePool(0).getPool());
+                    p2.setPool(new DicePool(0).getPool());
+                    plt.updatePool(p1, this);
+                    plt.updatePool(p2, this);
 
-                p1.setFinTour(false);
-                p2.setFinTour(false);
-                nextPlayer = null;
-                plt.gameState = 1;
-
-                // Et enfin, les dés s'ouvrent !
-                animerLancerDes(p1);
-                plt.updatePlat(this);
+                    fin.run();
+                });
             });
+        });
+
+        manager.ajouterAction(fin -> {
+            // On fait piocher les joueurs
+                ActionManager piochage = new ActionManager();
+                piochage.jouerProchaineAction(() -> {
+
+                    for(Player pl: plt.listPlayers) {
+                        int i = 10 - pl.getMain().size();
+                        if (i > 2) i = 2;
+                        pl.piocherCard(i, plt, this); // J'utilise ta nouvelle méthode animée !
+                    }
+
+                    PauseTransition attente = new PauseTransition(Duration.millis(1500));
+                    attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
+                    attente.play();
+                });
+        });
+
+        manager.jouerProchaineAction(() -> {
+            p1.setFinTour(false);
+            p2.setFinTour(false);
+            nextPlayer = null;
+            plt.gameState = 1;
+
+            // Et enfin, les dés s'ouvrent !
+            animerLancerDes(p1);
+            plt.updatePlat(this);
         });
     }
 
-    public boolean testFin(Plateau plt){
+    public boolean testFin(){
         if (!p1.teamIsAlive()) {
             lancerEcranFin(plt);
             return true;

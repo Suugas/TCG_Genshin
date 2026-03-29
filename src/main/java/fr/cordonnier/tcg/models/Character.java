@@ -68,7 +68,7 @@ public class Character {
         // 1. L'image de fond
         Image img = ImageCache.getImage(path);
         ImageView iv = new ImageView(img);
-        iv.setFitWidth(120);
+        iv.setFitWidth(165.3);
         iv.setPreserveRatio(true);
 
         // Les badges de pv et d'indications de stuff
@@ -275,90 +275,101 @@ public class Character {
 
         if (p.getFront() == null) return;
 
-        if (p.skillState == 1) {
-            // CIBLE AUTOMATIQUE : Le personnage actif de l'adversaire
-            Player adversaire = plt.getOtherPlayer(p);
+        switch (p.skillState){
+            case 0 -> {
+                return;
+            }
+            case 1 -> {
+                // CIBLE AUTOMATIQUE : Le personnage actif de l'adversaire
+                Player adversaire = plt.getOtherPlayer(p);
 
-            // 1. BOUTON ATTAQUE NORMALE
-            VBox atkPane = getAtkDisplay(app);
-            atkPane.setCursor(Cursor.HAND);
-            atkPane.setOnMouseClicked(event -> {
-                if (p.playing && adversaire.getFront() != null) {
-                    plt.resetActionVariables(app); // Nettoie l'interface
+                // 1. BOUTON ATTAQUE NORMALE
+                VBox atkPane = getAtkDisplay(app);
+                atkPane.setCursor(Cursor.HAND);
+                atkPane.setOnMouseClicked(event -> {
+                    if (p.playing && adversaire.getFront() != null) {
+                        plt.resetActionVariables(app); // Nettoie l'interface
 
-                    // On demande à payer les dés
-                    app.displayDiceSelector(p, this.getData().getCostAtk(), true, () -> {
-                        // 🌟 CORRECTION 1 (SYSTÉMIQUE) : On résout la cible ICI, juste avant de tirer !
-                        Player targetPlayer = plt.getOtherPlayer(p);
-                        Character targetCharacter = targetPlayer.getFront();
-                        if (targetCharacter != null) {
-                            // ⚔️ L'attaque part toute seule sur la cible !
-                            this.lancerAttaque(targetCharacter, p, plt, app);
-                        } else {
-                            System.err.println("Error: No active character to attack.");
-                        }
-                    });
-                }
-            });
-
-            // 2. BOUTON COMPÉTENCE (SKILL)
-            VBox skillPane = getSkillDisplay(app);
-            skillPane.setCursor(Cursor.HAND);
-            skillPane.setOnMouseClicked(event -> {
-                if (p.playing && adversaire.getFront() != null) {
-                    plt.resetActionVariables(app);
-
-                    app.displayDiceSelector(p, this.getData().getCostSkill(), true, () -> {
-                        // 🌟 CORRECTION ICI AUSSI : Cible résolue au dernier moment !
-                        Player targetPlayer = plt.getOtherPlayer(p);
-                        Character targetCharacter = targetPlayer.getFront();
-                        if (targetCharacter != null) {
-                            this.lancerCompetence(targetCharacter, p, plt, app);
-                        }
-                    });
-                }
-            });
-
-            // 3. BOUTON DÉCHAÎNEMENT ÉLÉMENTAIRE (ULTIME)
-            VBox ultPane = getUltDisplay(app);
-            ultPane.setCursor(Cursor.HAND);
-            ultPane.setOnMouseClicked(event -> {
-                if (p.playing && adversaire.getFront() != null) {
-                    plt.resetActionVariables(app);
-
-                    // On vérifie d'abord l'énergie
-                    int energyRequise = 0;
-                    for (Cost c : this.getData().getCostUlt()) {
-                        if (c.getElement() == Element.ENERGY) energyRequise = c.getQte();
+                        // On demande à payer les dés
+                        app.displayDiceSelector(p, this.getData().getCostAtk(), true, () -> {
+                            // 🌟 CORRECTION 1 (SYSTÉMIQUE) : On résout la cible ICI, juste avant de tirer !
+                            Player targetPlayer = plt.getOtherPlayer(p);
+                            Character targetCharacter = targetPlayer.getFront();
+                            if (targetCharacter != null) {
+                                // ⚔️ L'attaque part toute seule sur la cible !
+                                this.lancerAttaque(targetCharacter, p, plt, app);
+                            } else {
+                                System.err.println("Error: No active character to attack.");
+                            }
+                        });
                     }
+                });
 
-                    if (this.getData().getStackUlt() >= energyRequise) {
-                        app.displayDiceSelector(p, this.getData().getCostUlt(), true, () -> {
+                // 2. BOUTON COMPÉTENCE (SKILL)
+                VBox skillPane = getSkillDisplay(app);
+                skillPane.setCursor(Cursor.HAND);
+                skillPane.setOnMouseClicked(event -> {
+                    if (p.playing && adversaire.getFront() != null) {
+                        plt.resetActionVariables(app);
+
+                        app.displayDiceSelector(p, this.getData().getCostSkill(), true, () -> {
                             // 🌟 CORRECTION ICI AUSSI : Cible résolue au dernier moment !
                             Player targetPlayer = plt.getOtherPlayer(p);
                             Character targetCharacter = targetPlayer.getFront();
                             if (targetCharacter != null) {
-                                this.lancerUltimate(targetCharacter, p, plt, app);
+                                this.lancerCompetence(targetCharacter, p, plt, app);
                             }
                         });
-                    } else {
-                        System.out.println("Pas assez d'énergie pour l'ultime !");
                     }
+                });
+
+                // 3. BOUTON DÉCHAÎNEMENT ÉLÉMENTAIRE (ULTIME)
+                VBox ultPane = getUltDisplay(app);
+                ultPane.setCursor(Cursor.HAND);
+                ultPane.setOnMouseClicked(event -> {
+                    if (p.playing && adversaire.getFront() != null) {
+                        plt.resetActionVariables(app);
+
+                        // On vérifie d'abord l'énergie
+                        int energyRequise = 0;
+                        for (Cost c : this.getData().getCostUlt()) {
+                            if (c.getElement() == Element.ENERGY) energyRequise = c.getQte();
+                        }
+
+                        if (this.getData().getStackUlt() >= energyRequise) {
+                            app.displayDiceSelector(p, this.getData().getCostUlt(), true, () -> {
+                                // 🌟 CORRECTION ICI AUSSI : Cible résolue au dernier moment !
+                                Player targetPlayer = plt.getOtherPlayer(p);
+                                Character targetCharacter = targetPlayer.getFront();
+                                if (targetCharacter != null) {
+                                    this.lancerUltimate(targetCharacter, p, plt, app);
+                                }
+                            });
+                        } else {
+                            System.out.println("Pas assez d'énergie pour l'ultime !");
+                        }
+                    }
+                });
+
+                // Assemblage et affichage
+                HBox skillsBox = new HBox(5);
+                skillsBox.getChildren().addAll(atkPane, skillPane, ultPane);
+                skillsBox.setAlignment(Pos.BOTTOM_CENTER);
+
+                if (p == plt.listPlayers[0]) {
+                    plt.viderCase(3, 0);
+                    skillsBox.setRotate(180);
+                    plt.grid.add(skillsBox, 3, 0);
+                } else {
+                    plt.viderCase(3, 3);
+                    plt.grid.add(skillsBox, 3, 3);
                 }
-            });
+            }
+            case 2 -> {
+                VBox switchPan = new VBox(5);
 
-            // Assemblage et affichage
-            HBox skillsBox = new HBox(5);
-            skillsBox.getChildren().addAll(atkPane, skillPane, ultPane);
-            skillsBox.setAlignment(Pos.BOTTOM_CENTER);
-
-            if (p == plt.listPlayers[0]) {
-                plt.viderCase(3, 0);
-                skillsBox.setRotate(180);
-                plt.grid.add(skillsBox, 3, 0);
-            } else {
-                plt.viderCase(3, 3);
-                plt.grid.add(skillsBox, 3, 3);
+                ImageView switchIcon = new ImageView(ImageCache.getImage("/images/switch_charac.png"));
+                getCostDisplay(new ArrayList<>());
             }
         }
     }
@@ -663,10 +674,10 @@ public class Character {
         this.affichageInGame.getParent().setViewOrder(-1);
         PauseTransition pause = new PauseTransition(Duration.millis(500));
         // 1er Partie
-        ScaleTransition scale1 = new ScaleTransition(Duration.millis(300), affichageInGame);
+        ScaleTransition scale1 = new ScaleTransition(Duration.millis(500), affichageInGame);
         TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), affichageInGame);
         RotateTransition rotate1 = new RotateTransition(Duration.millis(300), affichageInGame);
-        ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1);
+        ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
         // 2e Partie
         ScaleTransition scale2 = new ScaleTransition(Duration.millis(200), affichageInGame);
         TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), affichageInGame);
@@ -679,27 +690,24 @@ public class Character {
         scale1.setToX(1.5);
         scale1.setToY(1.5);
 
-        double d = 4;
-
         if (plt.isPlayer1(p)){
-            translate1.setToY(dY/d);
-            translate1.setToX(dX/d);
+            translate1.setToY(dY/4);
+            translate1.setToX(dX/4);
             rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
         }else {
-            translate1.setToY(-dY/d);
-            translate1.setToX(-dX/d);
+            translate1.setToY(-dY/4);
+            translate1.setToX(-dX/4);
             rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
         }
 
         scale2.setToY(1);
         scale2.setToX(1);
-
         if (plt.isPlayer1(p)){
-            translate2.setToY(-dY*((d+1)/d));
-            translate2.setToX(-dX*((d+1)/d));
+            translate2.setToY(-dY*(5/4));
+            translate2.setToX(-dX*(5/4));
         }else {
-            translate2.setToY(dY*((d+1)/d));
-            translate2.setToX(dX*((d+1)/d));
+            translate2.setToY(dY*(5/4));
+            translate2.setToX(dX*(5/4));
         }
 
         translate3.setToX(0);
@@ -708,14 +716,16 @@ public class Character {
 
         parallel1.setOnFinished(actionEvent -> parallel2.play());
         parallel2.setOnFinished(actionEvent -> {
-            app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(data.getAtkDgtType()), 100, 10);
-            pause.play();
             parallel3.play();
+            app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(data.getSkillDgtType()), 100, 10);
         });
 
         parallel3.setOnFinished(event -> {
             // 2. Et ON PASSE LE TOUR seulement maintenant !
-            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, getData().getAtkDgtType(), p, plt, app));
+            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, getData().getSkillDgtType(), p, plt, app));
+
+            declencherEffetsApresAction(p, plt);
+
             plt.updateCharac(app);
             plt.finTour(app);
         });
