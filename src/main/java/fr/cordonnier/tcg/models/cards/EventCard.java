@@ -3,11 +3,16 @@ package fr.cordonnier.tcg.models.cards;
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.Character;
+import fr.cordonnier.tcg.utils.ActionManager;
+import fr.cordonnier.tcg.utils.GameAction;
+import javafx.animation.PauseTransition;
 import javafx.scene.control.skin.SliderSkin;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 
 public class EventCard extends Card{
 
@@ -92,13 +97,18 @@ public class EventCard extends Card{
                     List<Card> mainTriee = Deck.trierParCoutCrois(new ArrayList<>(p.getMain()));
                     for (int i = 1; i <= 2; i++) {
                         List<Card> listADefausse = new ArrayList<>();
-                        int x = 0;
                         listADefausse.add(mainTriee.getFirst());
                         if (mainTriee.size() >= 2) {
-                            listADefausse.add(mainTriee.get(2));
+                            listADefausse.add(mainTriee.get(1));
                         }
-                        p.defausser(listADefausse);
-                        p.piocherCard(x, plt, app);
+                        ActionManager effet3001 = new ActionManager();
+                        effet3001.ajouterAction(fin -> {
+                            p.defausser(listADefausse, plt, app);
+                            PauseTransition attente = new PauseTransition(Duration.millis(1500));
+                            attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
+                            attente.play();
+                        });
+                        effet3001.jouerProchaineAction(() -> {p.piocherCard(listADefausse.size(), plt, app);});
                     }
                 }
             }
