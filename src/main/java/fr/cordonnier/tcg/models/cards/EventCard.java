@@ -3,7 +3,10 @@ package fr.cordonnier.tcg.models.cards;
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.Character;
+import javafx.scene.control.skin.SliderSkin;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class EventCard extends Card{
@@ -55,6 +58,7 @@ public class EventCard extends Card{
 
     public void activation(Player p, Plateau plt, App app, Card ca) {
         switch (super.getId()){
+            // "A Blessing From 'M'""A Blessing From 'M'"
             case 3000 -> {
                 Summons card = (Summons)ca;
                 System.out.println("Carte 3000");
@@ -81,6 +85,22 @@ public class EventCard extends Card{
                 plt.updateSumm(app, p);
                 plt.updatePool(p, app);
                 plt.updateCharac(app);
+            }
+            // "An Adventure Through the Morning Mist"
+            case 3001 -> {
+                if (!p.getMain().isEmpty()) {
+                    List<Card> mainTriee = Deck.trierParCoutCrois(new ArrayList<>(p.getMain()));
+                    for (int i = 1; i <= 2; i++) {
+                        List<Card> listADefausse = new ArrayList<>();
+                        int x = 0;
+                        listADefausse.add(mainTriee.getFirst());
+                        if (mainTriee.size() >= 2) {
+                            listADefausse.add(mainTriee.get(2));
+                        }
+                        p.defausser(listADefausse);
+                        p.piocherCard(x, plt, app);
+                    }
+                }
             }
         }
     }

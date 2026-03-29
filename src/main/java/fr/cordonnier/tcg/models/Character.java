@@ -862,7 +862,7 @@ public class Character {
 
     public void declencherEffetsApresAction(Player p, Plateau plt) {
         // WORKOUT (Collective of Plenty)
-        if (plt.getOtherPlayer(p).getSupportCard(4001) != null) {
+        if (p.getSupportCard(4001) != null) {
             Effect workout = this.getData().getEffect(EffectType.WORKOUT);
 
             if (workout != null && workout.status != 2) {

@@ -11,7 +11,7 @@
   {
     "id" : 3001,
     "name" : "\"An Adventure Through the Morning Mist\"",
-    "description" : "",
+    "description" : "Put at most 2 cards with the lowest cost in your Hand at the bottom of your deck, then draw the same number of cards.\nAfter this card is Discarded: Adventure once.",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0

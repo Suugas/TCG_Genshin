@@ -3,6 +3,7 @@ package fr.cordonnier.tcg.models;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import javafx.geometry.Pos;
@@ -137,6 +138,12 @@ public class Deck {
         Character temp = persos[place1];
         persos[place1] = persos[place2];
         persos[place2] = temp;
+    }
+
+    public static List<Card> trierParCoutCrois(List<Card> listCard){
+        List<Card> cards = new ArrayList<>(listCard);
+        cards.sort(Comparator.comparingInt(c -> Cost.calculerQte(c.getCost())));
+        return cards;
     }
 
 

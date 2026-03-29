@@ -356,21 +356,20 @@ public class App extends Application{
         this.gameScene = new Scene(root, resolution[0], resolution[1]);
 
         // #####################################
-
-        this.p1.playing = true;
-
-        // On pioche les cartes pour chaque joueur
-        for (Player pl: plt.listPlayers){
-            pl.piocherCard(5, plt, this);
-        }
-        // On met a jour le visuel des mains
-        plt.updateMainP(this, plt.listPlayers[0]);
-        plt.updateMainP(this, plt.listPlayers[1]);
-
-        // #####################################
         primaryStage.setScene(gameScene);
         primaryStage.setFullScreen(true);
         primaryStage.show();
+
+        javafx.animation.PauseTransition pauseDemarrage = new javafx.animation.PauseTransition(javafx.util.Duration.millis(500));
+        pauseDemarrage.setOnFinished(e -> {
+            this.p1.playing = true; // On initialise le tour du J1
+
+            // On lance les animations (la mise à jour des mains UI se fait toute seule à la fin de l'animation !)
+            for (Player pl: plt.listPlayers){
+                pl.piocherCard(5, plt, this);
+            }
+        });
+        pauseDemarrage.play();
     }
 
     public void animerLancerDes(Player p) {
