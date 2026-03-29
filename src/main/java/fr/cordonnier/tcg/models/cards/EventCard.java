@@ -95,21 +95,19 @@ public class EventCard extends Card{
             case 3001 -> {
                 if (!p.getMain().isEmpty()) {
                     List<Card> mainTriee = Deck.trierParCoutCrois(new ArrayList<>(p.getMain()));
-                    for (int i = 1; i <= 2; i++) {
-                        List<Card> listADefausse = new ArrayList<>();
-                        listADefausse.add(mainTriee.getFirst());
-                        if (mainTriee.size() >= 2) {
-                            listADefausse.add(mainTriee.get(1));
-                        }
-                        ActionManager effet3001 = new ActionManager();
-                        effet3001.ajouterAction(fin -> {
-                            p.defausser(listADefausse, plt, app);
-                            PauseTransition attente = new PauseTransition(Duration.millis(1500));
-                            attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
-                            attente.play();
-                        });
-                        effet3001.jouerProchaineAction(() -> {p.piocherCard(listADefausse.size(), plt, app);});
+                    List<Card> listADefausse = new ArrayList<>();
+                    listADefausse.add(mainTriee.getFirst());
+                    if (mainTriee.size() >= 2) {
+                        listADefausse.add(mainTriee.get(1));
                     }
+                    ActionManager effet3001 = new ActionManager();
+                    effet3001.ajouterAction(fin -> {
+                        p.defausser(listADefausse, plt, app);
+                        PauseTransition attente = new PauseTransition(Duration.millis(1500));
+                        attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
+                        attente.play();
+                    });
+                    effet3001.jouerProchaineAction(() -> {p.piocherCard(listADefausse.size(), plt, app);});
                 }
             }
         }
