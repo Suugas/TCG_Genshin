@@ -118,12 +118,11 @@ public abstract class Card {
     public StackPane affichageCardJeu(Player p, Plateau plt, App app){
 
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/" + this.getId() + "_Card.jpg"));
-        iv.setFitWidth(165.3);
+        iv.setFitWidth(133);
         iv.setPreserveRatio(true);
         iv.setCursor(Cursor.HAND);
 
         StackPane costDisplay = getCostDisplay(getCost().getFirst());
-        StackPane.setAlignment(costDisplay, Pos.TOP_LEFT);
 
         // 3. LE CONTENEUR (Modifié pour coller à l'image)
         StackPane cardLayout = new StackPane(iv, costDisplay);
@@ -131,7 +130,7 @@ public abstract class Card {
         // On force le StackPane à ne pas être plus grand que l'ImageView
         cardLayout.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
-        // Alignement du badge par rapport au coin de l'image
+        StackPane.setAlignment(costDisplay, Pos.TOP_LEFT);
 
         // Décalage négatif pour l'effet "débordement" sur le coin
         StackPane.setMargin(costDisplay, new Insets(-5, 0, 0, -15));
@@ -336,6 +335,7 @@ public abstract class Card {
                 "-fx-font-size: 40px;" +
                 "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
         );
+        StackPane.setAlignment(c, Pos.CENTER);
         StackPane res = new StackPane(iv, c);
         res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return res;

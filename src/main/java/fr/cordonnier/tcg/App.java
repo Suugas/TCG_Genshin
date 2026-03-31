@@ -1,8 +1,10 @@
 package fr.cordonnier.tcg;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Random;
+import java.util.stream.IntStream;
 
 import fr.cordonnier.tcg.loader.LoadCard;
 import fr.cordonnier.tcg.loader.LoadCharacter;
@@ -13,13 +15,12 @@ import fr.cordonnier.tcg.models.cards.Summons;
 
 import fr.cordonnier.tcg.models.cards.Summons;
 import fr.cordonnier.tcg.utils.ActionManager;
+import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.GameAction;
 import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.animation.PauseTransition;
-import javafx.animation.RotateTransition;
+import javafx.animation.*;
 import javafx.application.Application;
-import javafx.geometry.Point3D;
-import javafx.geometry.Pos;
+import javafx.geometry.*;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Label;
@@ -29,8 +30,6 @@ import javafx.stage.Stage;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.geometry.Side;
-import javafx.geometry.Insets;
 import javafx.scene.control.ScrollPane;
 import javax.swing.event.ListDataEvent;
 import javafx.scene.Node;
@@ -39,8 +38,6 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.Cursor;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
 import javafx.util.Duration;
 import javafx.scene.text.Text;
 import org.jetbrains.annotations.NotNull;
@@ -67,11 +64,12 @@ public class App extends Application{
     private Player p1, p2;
 
     // Attribut de Game
-    private int gameState;
+    public int gameState;
     public boolean atk, skill, ult; // Ces 3 variables servent à savoir si une compétence est en cours d'utilisation
     public Player nextPlayer;
     public ParticleSystem particleSystem;
     public Region fog = new Region();
+    public int nbRound = 1;
 
     // Créer un bouton avec une image intégré
     private Button createImageButton(String texte, String imagePath) {
@@ -371,15 +369,239 @@ public class App extends Application{
         actionManager.ajouterAction(fin -> {
             setPlayerStart(fin);
         });
-        actionManager.jouerProchaineAction(() -> {
-            PauseTransition pauseDemarrage = new PauseTransition(Duration.millis(500));
-            pauseDemarrage.setOnFinished(e -> {
-                this.p1.playing = true; // On initialise le tour du J1
 
-                // On lance les animations (la mise à jour des mains UI se fait toute seule à la fin de l'animation !)
-                for (Player pl: plt.listPlayers){
-                    pl.piocherCard(5, plt, this);
+        actionManager.ajouterAction(fin -> {
+
+            // --- 1. LES 3 CALQUES (Layers) ---
+            GridPane layerUIBackground = new GridPane();
+            Pane layerCartes = new Pane();
+            GridPane layerDescriptions = new GridPane();
+
+            RowConstraints row1 = new RowConstraints(); row1.setPercentHeight(50);
+            RowConstraints row2 = new RowConstraints(); row2.setPercentHeight(50);
+            ColumnConstraints col = new ColumnConstraints(); col.setPercentWidth(100); col.setHalignment(HPos.CENTER);
+
+            for (GridPane gp : new GridPane[]{layerUIBackground, layerDescriptions}) {
+                gp.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                gp.getRowConstraints().addAll(row1, row2);
+                gp.getColumnConstraints().add(col);
+                gp.setPickOnBounds(false);
+            }
+            layerCartes.setPickOnBounds(false);
+
+            gameWindow.getChildren().addAll(layerUIBackground, layerCartes, layerDescriptions);
+
+            int cartesAPiocher = 5;
+            boolean[] joueursPrets = {false, false};
+            int[] cartesARepiocher = {0, 0}; // Mémorise le nombre de cartes à repiocher par joueur
+
+            for (int pIndex = 0; pIndex < plt.listPlayers.length; pIndex++) {
+                Player p = plt.listPlayers[pIndex];
+                final int indexJoueur = pIndex;
+
+                List<Card> mainDeDepart = new ArrayList<>();
+                List<Card> cartesADefausser = new ArrayList<>();
+                List<ImageView> imagesCartes = new ArrayList<>();
+
+                // --- INTERFACE DE DESCRIPTION (TON STYLE EXACT) ---
+                Text title = new Text();
+                Text texte = new Text();
+                title.setStyle("-fx-fill: lightgray;-fx-font-size: 30;");
+                texte.setStyle("-fx-fill: white;-fx-font-size: 20;");
+                title.setWrappingWidth(270);
+                texte.setWrappingWidth(270);
+
+                VBox description = new VBox(5, title, texte);
+                description.setAlignment(Pos.CENTER);
+                description.setMaxSize(280, Region.USE_PREF_SIZE);
+                description.setPadding(new Insets(10, 10, 10, 10));
+                description.setStyle(
+                        "-fx-background-color: rgba(42, 51, 58.6, 0.95);" +
+                                "-fx-background-radius: 5%;" +
+                                "-fx-border-color: gray; " +
+                                "-fx-border-width: 1px; " +
+                                "-fx-border-radius: 5%;"
+                );
+                description.setVisible(false);
+
+                StackPane containerDesc = new StackPane(description);
+                containerDesc.setPickOnBounds(false); // Laisse passer les clics autour de la bulle
+                StackPane.setAlignment(description, Pos.TOP_LEFT);
+                StackPane.setMargin(description, new Insets(80, 0, 20, 40));
+
+                if (p == plt.listPlayers[0]) containerDesc.setRotate(180);
+                layerDescriptions.add(containerDesc, 0, pIndex);
+
+                // --- TITRE ET BOUTON ---
+                Label labelTitre = new Label("Starting Hand");
+                labelTitre.setStyle("-fx-font-size: 100;-fx-text-fill: white;");
+                Button valid = new Button("Confirmer");
+
+                VBox uiBox = new VBox(250, labelTitre, valid);
+                uiBox.setAlignment(Pos.CENTER);
+                uiBox.setOpacity(0);
+
+                StackPane containerUI = new StackPane(uiBox);
+                containerUI.setPickOnBounds(false);
+                if (p == plt.listPlayers[0]) containerUI.setRotate(180);
+                layerUIBackground.add(containerUI, 0, pIndex);
+
+                // --- ANIMATION ET PLACEMENT DES CARTES ---
+                for (int y = 0; y < cartesAPiocher; y++) {
+                    int randomId = (int) (Math.random() * p.getPioche().size());
+                    Card c = p.getPioche().remove(randomId);
+                    mainDeDepart.add(c);
+
+                    Node piocheNode = null;
+                    String id = (p == plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
+                    for (Node n : plt.grid.getChildren()) { if (id.equals(n.getId())) { piocheNode = n; break; } }
+                    if (piocheNode == null) continue;
+
+                    double[] start = plt.getPos(piocheNode);
+                    ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
+                    fausseCarte.setFitWidth(133);
+                    fausseCarte.setPreserveRatio(true);
+                    fausseCarte.setManaged(false);
+
+                    // Origine de départ de la carte
+                    double startX = start[0] - 50;
+                    double startY = start[1] - 70;
+                    fausseCarte.setLayoutX(startX);
+                    fausseCarte.setLayoutY(startY);
+
+                    layerCartes.getChildren().add(fausseCarte);
+                    imagesCartes.add(fausseCarte);
+
+                    // 🌟 CALCUL DU CENTRAGE MATHÉMATIQUE PARFAIT 🌟
+                    double w = plt.grid.getWidth();
+                    double h = plt.grid.getHeight();
+                    double spacing = 150;
+                    double cardWidth = 133;
+                    double cardHeight = 186; // Hauteur approximative de la carte en jeu
+
+                    // X : (Milieu écran) - (Moitié du bloc des 5 cartes) - (Moitié d'une carte pour centrer son image)
+                    double firstCardX = (w / 2) - (((cartesAPiocher - 1) * spacing) / 2.0) - (cardWidth / 2.0);
+                    double targetX = firstCardX + (y * spacing);
+
+                    // Y : (Milieu du camp: 25% ou 75%) - (Moitié de la carte)
+                    double targetY = (p == plt.listPlayers[0]) ? (h * 0.25) - (cardHeight / 2.0) - 70 : (h * 0.75) - (cardHeight / 2.0) + 25;
+
+                    TranslateTransition fly = new TranslateTransition(Duration.millis(300), fausseCarte);
+                    fly.setDelay(Duration.millis(y * 100));
+                    fly.setToX(targetX - startX);
+                    fly.setToY(targetY - startY);
+
+                    ScaleTransition flipOut = new ScaleTransition(Duration.millis(150), fausseCarte);
+                    flipOut.setToX(0);
+                    flipOut.setOnFinished(ev -> {
+                        StackPane vueCarte = c.copier().affichageCardJeu(p, plt, this);
+
+                        // 🌟 SCÈNE FANTÔME TRANSPARENTE 🌟
+                        javafx.scene.Scene dummyScene = new javafx.scene.Scene(vueCarte);
+                        dummyScene.setFill(Color.TRANSPARENT);
+
+                        vueCarte.applyCss();
+                        vueCarte.layout();
+
+                        SnapshotParameters params = new SnapshotParameters();
+                        params.setFill(Color.TRANSPARENT);
+                        fausseCarte.setImage(vueCarte.snapshot(params, null));
+
+                        if (p == plt.listPlayers[0]) fausseCarte.setRotate(180);
+
+                        // --- 🌟 INTERACTION AU CLIC (Défausse + Description) ---
+                        fausseCarte.setOnMouseClicked(event -> {
+                            if (!cartesADefausser.contains(c)) {
+                                if (cartesADefausser.size() < 5) {
+                                    fausseCarte.setStyle("-fx-effect: dropshadow(three-pass-box, red, 10, 0.8, 0, 0);");
+                                    fausseCarte.setTranslateY(fausseCarte.getTranslateY() - 20);
+                                    cartesADefausser.add(c);
+                                }
+                            } else {
+                                fausseCarte.setStyle("");
+                                fausseCarte.setTranslateY(fausseCarte.getTranslateY() + 20);
+                                cartesADefausser.remove(c);
+                            }
+
+                            // Affiche la description de LA carte cliquée, uniquement pour CE joueur
+                            title.setText(c.getName());
+                            texte.setText(c.description);
+                            description.setVisible(true);
+                        });
+                    });
+
+                    ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fausseCarte);
+                    flipIn.setToX(1);
+
+                    new SequentialTransition(fly, flipOut, flipIn).play();
+
+                    if (y == cartesAPiocher - 1) {
+                        fly.setOnFinished(done -> {
+                            FadeTransition showUI = new FadeTransition(Duration.millis(500), uiBox);
+                            showUI.setToValue(1.0); showUI.play();
+                        });
+                    }
                 }
+
+                // --- VALIDATION SYNCHRONISÉE ---
+                valid.setOnAction(ev -> {
+                    valid.setDisable(true);
+                    valid.setText("En attente de l'adversaire...");
+                    labelTitre.setOpacity(0.3);
+                    description.setVisible(false); // On cache la bulle quand on a validé
+
+                    // 1. Remettre les cartes défaussées dans la pioche
+                    p.getPioche().addAll(cartesADefausser);
+
+                    // 2. Ne garder que les cartes non défaussées
+                    mainDeDepart.removeAll(cartesADefausser);
+                    p.getMain().addAll(mainDeDepart);
+
+                    // 3. Mémoriser combien de cartes ce joueur devra repiocher
+                    cartesARepiocher[indexJoueur] = cartesADefausser.size();
+
+                    // 4. Nettoyer l'affichage
+                    for(ImageView img : imagesCartes) layerCartes.getChildren().remove(img);
+                    joueursPrets[indexJoueur] = true;
+
+                    // --- QUAND LES DEUX JOUEURS ONT VALIDÉ ---
+                    if (joueursPrets[0] && joueursPrets[1]) {
+                        gameWindow.getChildren().removeAll(layerUIBackground, layerCartes, layerDescriptions);
+                        fog.setVisible(false);
+
+                        // On met à jour sans provoquer le crash de DicePool
+                        plt.updateMain(this);
+
+                        int dureePose = 0;
+
+                        // 🌟 REPIOCHE DYNAMIQUE AVEC ANIMATION 🌟
+                        if (cartesARepiocher[0] > 0) {
+                            plt.listPlayers[0].piocherCard(cartesARepiocher[0], plt, this);
+                            dureePose = 2;
+                        }
+                        if (cartesARepiocher[1] > 0) {
+                            plt.listPlayers[1].piocherCard(cartesARepiocher[1], plt, this);
+                            dureePose = 2;
+                        }
+
+                        PauseTransition pause = new PauseTransition(Duration.seconds(dureePose));
+                        pause.setOnFinished(event -> {
+                            fin.run();
+                        });
+                        pause.play();
+                    }
+                });
+            }
+        });
+
+        actionManager.jouerProchaineAction(() -> {
+            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(
+                    Announcer.getAnnouncer(Announcer.SELECT_PHASE, this)
+            ));
+            pauseDemarrage.setOnFinished(e -> {
+                plt.updateCharac(this);
+                gameState = 0;
+                for (Player p : plt.listPlayers) p.skillState = 0;
             });
             pauseDemarrage.play();
         });
@@ -416,17 +638,52 @@ public class App extends Application{
 
         pieceRotation.jouerProchaineAction(() -> {
             int idPlayer = rd.nextInt(2);
+            this.nextPlayer = plt.listPlayers[idPlayer];
+
+            Label titre = new Label("You start first");
+            titre.setStyle(
+                    "-fx-text-fill: white;" +
+                            "-fx-font-size: 50;" +
+                            "-fx-font-weight: bold;"
+            );
+
+            gameWindow.getChildren().add(titre);
+            if (plt.isPlayer1(nextPlayer)) {
+                titre.setRotate(180);
+                StackPane.setAlignment(titre, Pos.BOTTOM_CENTER);
+                StackPane.setMargin(titre, new Insets(0, 0, 150, 0));
+            }else {
+                StackPane.setAlignment(titre, Pos.TOP_CENTER);
+                StackPane.setMargin(titre, new Insets(150, 0, 0, 0));
+            }
             bordpiece.setImage(ImageCache.getImage("/images/coin/coin_" + idPlayer + ".png"));
             PauseTransition pauseDemarrage = new PauseTransition(Duration.millis(300*nbDeTour));
             pauseDemarrage.setOnFinished(e -> {
-                this.nextPlayer = plt.listPlayers[idPlayer];
-                plt.updateCharac(this);
-                this.fog.setVisible(false);
-                gameWindow.getChildren().removeIf(node -> node.getId() == ("Coin"));
+                gameWindow.getChildren().remove(bordpiece);
+                gameWindow.getChildren().remove(titre);
                 fin.run();
             });
             pauseDemarrage.play();
         });
+    }
+
+    public void rollPhase(){
+        ActionManager actions = new ActionManager();
+        actions.ajouterAction(fin -> {
+            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, this)));
+            pauseDemarrage.setOnFinished(e -> {
+                fin.run();
+            });
+            pauseDemarrage.play();
+        });
+        actions.ajouterAction(fin -> {
+            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ROLL_PHASE, this)));
+            pauseDemarrage.setOnFinished(e -> {
+                fin.run();
+            });
+            pauseDemarrage.play();
+        });
+        actions.jouerProchaineAction(() -> {});
     }
 
     public void animerLancerDes(Player p) {
@@ -568,7 +825,7 @@ public class App extends Application{
         fog.setVisible(true);
     }
 
-    public void displayCardSelector(Player p, List<Card> cartes, int nbCads){
+    public void displayCardSelector(Player p, List<Card> cartes, int nbCads, String titre){
         plt.disablePlat(this);
         plt.disableCharac(this);
 
@@ -603,7 +860,7 @@ public class App extends Application{
         description.setVisible(false);
 
         // 2.TETE
-        Label text = new Label("Choose a card");
+        Label text = new Label(titre);
         text.setStyle(
                 "-fx-font-size: 100;" +
                 "-fx-text-fill: white;");
@@ -691,7 +948,7 @@ public class App extends Application{
                     p2.setPool(new DicePool(0).getPool());
                     plt.updatePool(p1, this);
                     plt.updatePool(p2, this);
-
+                    nbRound++;
                     fin.run();
                 });
             });
@@ -757,7 +1014,7 @@ public class App extends Application{
 
     public Background setBackgroundGame(String path){
         // Dans ta méthode showGame ou showCust
-        Image bgImage = new Image(getClass().getResourceAsStream(path));
+        Image bgImage = ImageCache.getImage(path);
 
         BackgroundImage bImg = new BackgroundImage(
                 bgImage,
@@ -1148,7 +1405,7 @@ public class App extends Application{
         LoadCard loaderCard = new LoadCard();
         List<Card>[] listeCartes = loaderCard.createCards();
 
-
+        System.setProperty("javafx.sg.warn", "false");
         App part = new App();
     }
 }

@@ -1,5 +1,8 @@
 package fr.cordonnier.tcg.utils;
 
+import javafx.animation.PauseTransition;
+import javafx.util.Duration;
+
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;

@@ -68,7 +68,7 @@ public class Character {
         // 1. L'image de fond
         Image img = ImageCache.getImage(path);
         ImageView iv = new ImageView(img);
-        iv.setFitWidth(165.3);
+        iv.setFitWidth(133);
         iv.setPreserveRatio(true);
 
         // Les badges de pv et d'indications de stuff
@@ -110,37 +110,20 @@ public class Character {
                 plt.cardClicked = false;
                 plt.updateMain(app);
             }
+            if (plt.gameState == 0) {
+                if (p.getFront() == null){
+                    System.out.println(p);
+                    this.data.setInFront(true);
+                    System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
+                    if (plt.getOtherPlayer(p).getFront() != null) {
+                        app.rollPhase();
+                    };
+                    plt.updateCharac(app);
+                    displaySkillCharac(p, plt, app);
+                }
+            }
             if (p.isPlaying()) {    //------------------Quand JOUE------------------------------
-                if (plt.gameState == 0){
-                    if (p == plt.listPlayers[0]){
-                        System.out.println("joueur 1");
-                        if (p.getFront() == null) {
-                            this.data.setInFront(true);
-                            System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
-                        }
-
-                        plt.updateCharac(app);
-                        plt.finTour(app);
-                        displaySkillCharac(p, plt, app);
-                    }else{
-                        System.out.println("joueur 2");
-
-                        if (p.getFront() == null)
-                        {
-                            System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
-                            this.data.setInFront(true);
-                            plt.updateCharac(app);
-                        }else{
-                            System.out.println("carte en front");
-                        }
-                        // ON PASSE A LA PHASE D'ACTION, LE JOUEUR 1 JOUE
-                        plt.finTour(app);
-                        displaySkillCharac(p, plt, app);   // on affiche les skills sur perso en front
-                        plt.gameState = 1;
-                        // On effectue le lancer des dés
-                        app.animerLancerDes(plt.listPlayers[0]);
-                    }
-                } else if(plt.gameState == 1) {
+                if(plt.gameState == 1) {
 
                     // CAS 1 : LE JOUEUR EST EN TRAIN D'ÉQUIPER UNE CARTE
                     if (p.carteSelected != null) {
@@ -200,11 +183,8 @@ public class Character {
             }
         });
 
-        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
-        cardLayout.setOnMouseEntered(e -> cardLayout.setStyle("-fx-border-color: yellow; -fx-border-width: 2px;"));
-        cardLayout.setOnMouseExited(e -> cardLayout.setStyle("-fx-border-color: transparent;"));
-
         cardLayout.setCursor(Cursor.HAND);
+        if (p.getFront() == null) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
         affichageInGame = cardLayout;
         return affichageInGame;
     }

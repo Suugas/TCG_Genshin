@@ -137,7 +137,7 @@ public class SupportCard extends Card{
                         int random = (int)(rand.nextDouble()*aPioche.size());
                         res.add(aPioche.get(random));
                     }
-                    app.displayCardSelector(p, res, 1);
+                    app.displayCardSelector(p, res, 1, "Choose a card");
                 }
             }
             case 4004 -> {

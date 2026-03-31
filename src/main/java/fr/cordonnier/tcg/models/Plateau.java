@@ -77,6 +77,8 @@ public class Plateau {
         Node sumP1 = getSummons(listPlayers[0], app);
         sumP1.setRotate(180);
         Node characP1 = getCharacPlat(listPlayers[0],app);
+        characP1.setId("Charac");
+        characP1.setOpacity(0);
         characP1.setRotate(180);
         Node eventP1 = getSupport(listPlayers[0], app);
         eventP1.setRotate(180);
@@ -84,9 +86,12 @@ public class Plateau {
         this.grid.add(sumP1, 3, 1);                       // 0 | X | 0 | 0 | 0
         this.grid.add(characP1, 2, 1);                // 0 | 0 | X | 0 | 0
         this.grid.add(eventP1, 1, 1);                     // 0 | 0 | 0 | X | 0
+        Node characP2 = getCharacPlat(listPlayers[1], app);
+        characP2.setId("Charac");
+        characP2.setOpacity(0);
         this.grid.add(getMainPlat(listPlayers[1], app), 2, 3);
         this.grid.add(getSummons(listPlayers[1], app), 3, 2);
-        this.grid.add(getCharacPlat(listPlayers[1],app), 2, 2);
+        this.grid.add(characP2, 2, 2);
         this.grid.add(getSupport(listPlayers[1], app), 1, 2);
 
         Random rand = new Random();
@@ -678,9 +683,9 @@ public class Plateau {
         HBox hB = new HBox(-100);
         hB.setAlignment(Pos.BOTTOM_CENTER);
         if (p == listPlayers[0]){
-            hB.setTranslateY(-50);
+            hB.setTranslateY(-150);
         }else {
-            hB.setTranslateY(50);
+            hB.setTranslateY(150);
         }
 
         hB.setPickOnBounds(false);

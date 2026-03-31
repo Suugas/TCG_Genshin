@@ -74,7 +74,7 @@ public class Player {
         }
     }
 
-    public void animePiocheCard(Card c, Plateau plt, App app, int index, int total){
+    public void animePiocheCard(Card c, Plateau plt, App app, int index, int cartesAPiocher){
         // 1. Position de la pioche (Départ)
         Node piocheVisuelle = null;
         String idRecherche = (this == plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
@@ -89,7 +89,7 @@ public class Player {
 
         // 2. Création de la fausse carte (Dos visible)
         ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
-        fausseCarte.setFitWidth(165.3);
+        fausseCarte.setFitWidth(133);
         fausseCarte.setPreserveRatio(true);
         fausseCarte.setManaged(false); // Ignore la grille
         fausseCarte.setLayoutX(posStart[0] - 50);
@@ -103,8 +103,8 @@ public class Player {
         double screenHeight = plt.grid.getHeight();
 
         // --- Le Centre du Joueur ---
-        double spacing = 180; // Espace entre les cartes
-        double startOffsetX = (screenWidth / 2) - ((total - 1) * spacing / 2.0);
+        double spacing = 150; // Espace entre les cartes
+        double startOffsetX = (screenWidth / 2) - ((cartesAPiocher - 1) * spacing / 2.0);
         double targetCenterX = startOffsetX + (index * spacing);
 
         // 🌟 NOUVEAU CALCUL DU CENTRE Y 🌟
@@ -116,7 +116,7 @@ public class Player {
         double endY = (this == plt.listPlayers[0]) ? 100 : screenHeight - 100;
 
         // 4. LES ANIMATIONS
-        javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(Duration.millis(index * 200));
+        javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
 
         TranslateTransition vol1 = new TranslateTransition(Duration.millis(300), fausseCarte);
         vol1.setToX(targetCenterX - posStart[0]);
@@ -125,7 +125,7 @@ public class Player {
         javafx.animation.ScaleTransition flipOut = new javafx.animation.ScaleTransition(Duration.millis(150), fausseCarte);
         flipOut.setToX(0);
         flipOut.setOnFinished(e -> {
-            fausseCarte.setImage(fr.cordonnier.tcg.utils.ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
+            fausseCarte.setImage(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
 
             // Si c'est le Joueur 1, on s'assure que la carte est tournée pour lui faire face
             if (this == plt.listPlayers[0]) fausseCarte.setRotate(180);
@@ -146,7 +146,7 @@ public class Player {
 
         sequence.setOnFinished(e -> {
             plt.grid.getChildren().remove(fausseCarte);
-            if (index == total - 1) {
+            if (index == cartesAPiocher - 1) {
                 plt.updateMainP(app, this);
             }
         });
@@ -181,7 +181,7 @@ public class Player {
         double[] posDeck = plt.getPos(piocheVisuelle);
 
         // 2. Création de la fausse carte
-        ImageView fausseCarte = new ImageView(fr.cordonnier.tcg.utils.ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
+        ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
         fausseCarte.setFitWidth(165.3);
         fausseCarte.setPreserveRatio(true);
         fausseCarte.setManaged(false);
@@ -210,7 +210,7 @@ public class Player {
         double targetCenterY = (this == plt.listPlayers[0]) ? screenHeight * 0.25 : screenHeight * 0.75;
 
         // 4. LES ANIMATIONS
-        javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(Duration.millis(index * 150));
+        javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
 
         TranslateTransition vol1 = new TranslateTransition(Duration.millis(250), fausseCarte);
         vol1.setToX(targetCenterX - startX);
@@ -221,7 +221,7 @@ public class Player {
         javafx.animation.ScaleTransition flipOut = new javafx.animation.ScaleTransition(Duration.millis(150), fausseCarte);
         flipOut.setToX(0);
         flipOut.setOnFinished(e -> {
-            fausseCarte.setImage(new javafx.scene.image.Image(getClass().getResourceAsStream("/images/cards/verso_card.png")));
+            fausseCarte.setImage(ImageCache.getImage("/images/cards/verso_card.png"));
         });
         javafx.animation.ScaleTransition flipIn = new javafx.animation.ScaleTransition(Duration.millis(150), fausseCarte);
         flipIn.setToX(1);
@@ -507,6 +507,10 @@ public class Player {
 
     public Character[] getCharac(){
         return deck.getCarac();
+    }
+
+    public List<Card> getPioche() {
+        return pioche;
     }
 
     public String toString(){
