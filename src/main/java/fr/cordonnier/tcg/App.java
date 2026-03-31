@@ -14,30 +14,28 @@ import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.Summons;
 
 import fr.cordonnier.tcg.models.cards.Summons;
-import fr.cordonnier.tcg.utils.ActionManager;
-import fr.cordonnier.tcg.utils.Announcer;
-import fr.cordonnier.tcg.utils.GameAction;
-import fr.cordonnier.tcg.utils.ImageCache;
+import fr.cordonnier.tcg.utils.*;
 import javafx.animation.*;
 import javafx.application.Application;
 import javafx.geometry.*;
-import javafx.scene.Scene;
-import javafx.scene.SnapshotParameters;
+import javafx.scene.*;
 import javafx.scene.control.Label;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.*;
+import javafx.scene.shape.CullFace;
+import javafx.scene.shape.MeshView;
+import javafx.scene.transform.Rotate;
 import javafx.stage.Stage;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.control.ScrollPane;
 import javax.swing.event.ListDataEvent;
-import javafx.scene.Node;
+
 import javafx.scene.shape.Rectangle;
 import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.scene.layout.FlowPane;
-import javafx.scene.Cursor;
 import javafx.util.Duration;
 import javafx.scene.text.Text;
 import org.jetbrains.annotations.NotNull;
@@ -683,7 +681,54 @@ public class App extends Application{
             });
             pauseDemarrage.play();
         });
-        actions.jouerProchaineAction(() -> {});
+        actions.jouerProchaineAction(() -> {
+
+            Group monde3D = new Group();
+            MeshView deElementaire = Dice3D.createOctahedron(60f);
+
+// 2. LES MOTEURS DE ROTATION
+            Rotate rotateX = new Rotate(0, Rotate.X_AXIS);
+            Rotate rotateY = new Rotate(0, Rotate.Y_AXIS);
+            Rotate rotateZ = new Rotate(0, Rotate.Z_AXIS);
+            deElementaire.getTransforms().addAll(rotateX, rotateY, rotateZ);
+
+// 3. LA LUMIÈRE (Ambiance + Spot)
+            AmbientLight lumiereAmbiante = new AmbientLight(Color.rgb(150, 150, 150));
+            PointLight lumierePrincipale = new PointLight(Color.WHITE);
+            lumierePrincipale.setTranslateZ(-300);
+            lumierePrincipale.setTranslateY(-150);
+            lumierePrincipale.setTranslateX(-100);
+
+            monde3D.getChildren().addAll(deElementaire, lumiereAmbiante, lumierePrincipale);
+
+// 4. LA FENÊTRE 3D (SubScene)
+            SubScene vue3D = new SubScene(monde3D, 200, 200, true, SceneAntialiasing.BALANCED);
+            vue3D.setFill(Color.TRANSPARENT);
+            vue3D.setLayoutX(400); // À centrer sur ton écran
+            vue3D.setLayoutY(300);
+
+            PerspectiveCamera camera = new PerspectiveCamera(true);
+            camera.setTranslateZ(-250);
+            camera.setNearClip(0.1);
+            camera.setFarClip(1000.0);
+            vue3D.setCamera(camera);
+
+// 5. LE BOUTON DE TEST
+            Button btnLancer = new Button("Test : Lancer le dé !");
+            btnLancer.setLayoutX(450);
+            btnLancer.setLayoutY(550);
+            btnLancer.setStyle("-fx-font-size: 18px; -fx-cursor: hand;");
+
+// Quand on clique, on tire un chiffre au hasard et on lance l'animation
+            btnLancer.setOnAction(e -> {
+                int resultat = (int) (Math.random() * 8); // Chiffre entre 0 et 7
+                Dice3D.lancerLeDe(deElementaire, rotateX, rotateY, rotateZ, resultat);
+            });
+
+// On ajoute tout à l'écran
+            gameWindow.getChildren().addAll(vue3D, btnLancer);
+
+        });
     }
 
     public void animerLancerDes(Player p) {
