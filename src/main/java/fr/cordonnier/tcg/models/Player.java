@@ -8,10 +8,12 @@ import fr.cordonnier.tcg.models.cards.*;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
 import javafx.scene.Node;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
 import javafx.util.Duration;
 
 public class Player {
@@ -30,6 +32,7 @@ public class Player {
     public int skillState = 1;
     public Card carteSelected;
     public boolean onAnimation = false;
+    public HBox skillsBox;
 
 
     public void creerPioche(){
@@ -304,7 +307,6 @@ public class Player {
                 c.getData().listEffect.removeIf(effect -> effect.getDuration() == 0);
             }
         }
-        plt.updateCharac(app);
     }
 
     public void finManche(Plateau plt, App app, Runnable onFinished){
@@ -406,6 +408,20 @@ public class Player {
     public void convertirDiceVoulu(Plateau plt, List<Dice> dices, App app){
         for (Dice d: dices){
             d.changerFace(getFront().getElement());
+        }
+    }
+
+    public void hideSkills(Plateau plt, App app){
+        if (skillState == 0) return;
+        else {
+            Timeline transition =  new Timeline(new KeyFrame(Duration.millis(50),
+                    new KeyValue(skillsBox.opacityProperty(), 0.0),
+                    new KeyValue(skillsBox.translateXProperty(), 200)
+                    ));
+            transition.setOnFinished(ev -> {
+                getFront().disableDisplaySkillCharac(this, plt, app);
+            });
+            transition.play();
         }
     }
 
@@ -513,10 +529,6 @@ public class Player {
         return pioche;
     }
 
-    public String toString(){
-        return (name);
-    }
-
     public boolean checkCost(List<Dice> cost) {
         // 1. Création de la liste temporaire (copie profonde des dés actuels)
         List<Dice> tempPool = new ArrayList<>(this.pool.getPool());
@@ -555,4 +567,10 @@ public class Player {
         }
     }
 
+    @Override
+    public String toString() {
+        return "Player{" +
+                "name='" + name + " - skillState=" + skillState +
+                '}';
+    }
 }

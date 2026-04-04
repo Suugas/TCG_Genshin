@@ -184,6 +184,8 @@ public abstract class Card {
                 }
             }
         });        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
+
+        /*
         cardLayout.setOnMouseEntered(e -> {
             cardLayout.setStyle("-fx-border-color: yellow; -fx-border-width: 2px; -fx-border-radius: 5%;");
             cardLayout.setTranslateY(-100);
@@ -215,6 +217,8 @@ public abstract class Card {
             }
             cardLayout.setTranslateY(0);
         });
+
+         */
         affichageInGame = cardLayout;
         return affichageInGame;
     }
@@ -325,6 +329,7 @@ public abstract class Card {
         return id;
     }
 
+    @JsonIgnore
     public StackPane getCostDisplay(Cost cost){
         ImageView iv = cost.getElement().getVisualCost();
         iv.setFitWidth(50);

@@ -112,6 +112,7 @@ public class CharacterData {
         return null;
     }
 
+    @JsonIgnore
     public VBox getDisplayBadge(){
 
         // 1. Le badge des PV
@@ -178,6 +179,7 @@ public class CharacterData {
         return res;
     }
 
+    @JsonIgnore
     public VBox getDisplayStackUlt(){
         int nbStacks = getCostUlt().getLast().getQte();
         VBox res = new VBox();

@@ -86,6 +86,7 @@ public class SupportCard extends Card{
         return affichageZone;
     }
 
+    @JsonIgnore
     public StackPane getDisplayDuration(){
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/sandglass.png"));
         iv.setFitHeight(40);

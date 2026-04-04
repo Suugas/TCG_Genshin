@@ -1,6 +1,8 @@
 package fr.cordonnier.tcg.models;
 
 import fr.cordonnier.tcg.models.cards.EquipementCard;
+import fr.cordonnier.tcg.utils.ActionManager;
+import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.ImageCache;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -70,6 +72,7 @@ public class Character {
         ImageView iv = new ImageView(img);
         iv.setFitWidth(133);
         iv.setPreserveRatio(true);
+        System.out.println(iv.getFitHeight());
 
         // Les badges de pv et d'indications de stuff
         VBox hpBox = data.getDisplayBadge();
@@ -106,24 +109,32 @@ public class Character {
         // --- RENDRE LA CARTE CLIQUABLE ---
         cardLayout.setOnMouseClicked(event -> {
             // On update les cartes si elles sont cliqués
-            if (plt.cardClicked && plt.gameState == 1){
+            if (plt.cardClicked && app.gameState == 1){
                 plt.cardClicked = false;
                 plt.updateMain(app);
             }
-            if (plt.gameState == 0) {
+            if (app.gameState == 0) {
                 if (p.getFront() == null){
                     System.out.println(p);
                     this.data.setInFront(true);
                     System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
                     if (plt.getOtherPlayer(p).getFront() != null) {
-                        app.rollPhase();
+                        ActionManager actionManager = new ActionManager();
+                        actionManager.ajouterAction(fin -> {
+                            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, app, null)));
+                            pauseDemarrage.setOnFinished(e -> {
+                                fin.run();
+                            });
+                            pauseDemarrage.play();
+                        });
+                        actionManager.jouerProchaineAction(app::rollPhase);
                     };
                     plt.updateCharac(app);
                     displaySkillCharac(p, plt, app);
                 }
             }
             if (p.isPlaying()) {    //------------------Quand JOUE------------------------------
-                if(plt.gameState == 1) {
+                if(app.gameState == 1) {
 
                     // CAS 1 : LE JOUEUR EST EN TRAIN D'ÉQUIPER UNE CARTE
                     if (p.carteSelected != null) {
@@ -335,6 +346,7 @@ public class Character {
                 HBox skillsBox = new HBox(5);
                 skillsBox.getChildren().addAll(atkPane, skillPane, ultPane);
                 skillsBox.setAlignment(Pos.BOTTOM_CENTER);
+                skillsBox.setId("skills_" + p.getName());
 
                 if (p == plt.listPlayers[0]) {
                     plt.viderCase(3, 0);
@@ -344,6 +356,7 @@ public class Character {
                     plt.viderCase(3, 3);
                     plt.grid.add(skillsBox, 3, 3);
                 }
+                p.skillsBox = skillsBox;
             }
             case 2 -> {
                 VBox switchPan = new VBox(5);
@@ -883,6 +896,7 @@ public class Character {
     //             GETTER / SETTER
     //----------------------------------------------
 
+    @JsonIgnore
     public VBox getAtkDisplay(App app){
         String atkBorderColor = app.atk ? "#ffe235" : "#c88c56";
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/atk/" + this.getId() + "_atk_1.png"));
@@ -900,6 +914,7 @@ public class Character {
         res.setAlignment(Pos.BOTTOM_CENTER);
         return res;
     }
+    @JsonIgnore
     public VBox getSkillDisplay(App app){
         String BorderColor = app.skill ? "#ffe235" : "#c88c56";
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/skill/" + this.getId() + "_skill_1.png"));
@@ -917,6 +932,7 @@ public class Character {
         res.setAlignment(Pos.BOTTOM_CENTER);
         return res;
     }
+    @JsonIgnore
     public VBox getUltDisplay(App app){
         String BorderColor = app.ult ? "#ffe235" : "#c88c56";
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/ult/" + this.getId() + "_ult_1.png"));
@@ -934,6 +950,7 @@ public class Character {
         res.setAlignment(Pos.BOTTOM_CENTER);
         return res;
     }
+    @JsonIgnore
     public HBox getCostDisplay(List<Cost> cost){
         HBox res = new HBox(1);
         for(Cost c: cost){
@@ -942,6 +959,7 @@ public class Character {
         res.setAlignment(Pos.CENTER);
         return res;
     }
+    @JsonIgnore
     public double[] getPos(){
         Bounds positionGlobale = affichageInGame.localToScene(affichageInGame.getBoundsInLocal());
 

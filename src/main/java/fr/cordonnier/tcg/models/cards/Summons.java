@@ -163,6 +163,7 @@ public class Summons extends Card{
         return res;
     }
 
+    @JsonIgnore
     public StackPane getDisplayDuration(){
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/sandglass.png"));
         iv.setFitHeight(40);
@@ -178,6 +179,7 @@ public class Summons extends Card{
         return res;
     }
 
+    @JsonIgnore
     public StackPane getDisplayDamage(){
         ImageView iv = element.getVisul();
         iv.setFitHeight(40);
@@ -201,6 +203,7 @@ public class Summons extends Card{
         return damage;
     }
 
+    @JsonIgnore
     public StackPane getAffichageZone() {
         return affichageZone;
     }

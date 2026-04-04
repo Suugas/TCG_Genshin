@@ -1,6 +1,7 @@
 package fr.cordonnier.tcg.utils;
 
 import fr.cordonnier.tcg.App;
+import fr.cordonnier.tcg.models.Player;
 import javafx.animation.*;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -48,7 +49,7 @@ public enum Announcer {
     END_PHASE,
     CHOOSING_CHARAC_IF_DEAD;
 
-    public static int getAnnouncer(Announcer announcer, App app) {
+    public static int getAnnouncer(Announcer announcer, App app, Player player) {
         switch (announcer) {
             case START_ROUND -> {
                     // On DEFINIT
@@ -78,7 +79,8 @@ public enum Announcer {
                     StackPane root = new StackPane(fond, txt);
                     root.setId("Announcer");
                     root.setOpacity(0);
-                    if (app.plt.isPlayer1(app.nextPlayer)) root.setRotate(180);
+                    if (player != null) if (app.plt.isPlayer1(player)) root.setRotate(180);
+                    System.out.println(player);
                     app.gameWindow.getChildren().add(root);
 
                     // ANIMATION
@@ -392,6 +394,7 @@ public enum Announcer {
                     icon.setTranslateY(0);
                     icon.setOpacity(0);
 
+                    if (player != null) if (app.plt.isPlayer1(player)) root.setRotate(180);
                     app.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---

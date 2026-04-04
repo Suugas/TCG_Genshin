@@ -20,8 +20,11 @@ import javafx.application.Application;
 import javafx.geometry.*;
 import javafx.scene.*;
 import javafx.scene.control.Label;
+import javafx.scene.effect.BlurType;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.*;
+import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.CullFace;
 import javafx.scene.shape.MeshView;
 import javafx.scene.transform.Rotate;
@@ -62,12 +65,13 @@ public class App extends Application{
     private Player p1, p2;
 
     // Attribut de Game
-    public int gameState;
+    public int gameState = 0;
     public boolean atk, skill, ult; // Ces 3 variables servent à savoir si une compétence est en cours d'utilisation
     public Player nextPlayer;
     public ParticleSystem particleSystem;
     public Region fog = new Region();
     public int nbRound = 1;
+    public boolean entre2Tour = false;
 
     // Créer un bouton avec une image intégré
     private Button createImageButton(String texte, String imagePath) {
@@ -332,9 +336,6 @@ public class App extends Application{
         fog.setStyle("-fx-background-color: rgba(0,0,0,0.5)");
         fog.setVisible(false);
 
-        if (p1.teamIsAlive() && p2.teamIsAlive()){
-            condiNonFinJeu = true;
-        }
         p1.creerPioche();
         p2.creerPioche();
 
@@ -446,6 +447,13 @@ public class App extends Application{
 
                 // --- ANIMATION ET PLACEMENT DES CARTES ---
                 for (int y = 0; y < cartesAPiocher; y++) {
+
+                    // 🌟 LA SÉCURITÉ ANTI-CRASH EST ICI 🌟
+                    if (p.getPioche().isEmpty()) {
+                        System.err.println("⚠️ ALERTE : La pioche de " + p.getName() + " est vide ! Impossible de piocher.");
+                        break; // On sort de la boucle immédiatement
+                    }
+
                     int randomId = (int) (Math.random() * p.getPioche().size());
                     Card c = p.getPioche().remove(randomId);
                     mainDeDepart.add(c);
@@ -594,7 +602,7 @@ public class App extends Application{
 
         actionManager.jouerProchaineAction(() -> {
             PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(
-                    Announcer.getAnnouncer(Announcer.SELECT_PHASE, this)
+                    Announcer.getAnnouncer(Announcer.SELECT_PHASE, this, null)
             ));
             pauseDemarrage.setOnFinished(e -> {
                 plt.updateCharac(this);
@@ -668,67 +676,208 @@ public class App extends Application{
     public void rollPhase(){
         ActionManager actions = new ActionManager();
         actions.ajouterAction(fin -> {
-            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, this)));
+            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ROLL_PHASE, this, null)));
             pauseDemarrage.setOnFinished(e -> {
                 fin.run();
             });
             pauseDemarrage.play();
         });
         actions.ajouterAction(fin -> {
-            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ROLL_PHASE, this)));
-            pauseDemarrage.setOnFinished(e -> {
-                fin.run();
-            });
-            pauseDemarrage.play();
-        });
-        actions.jouerProchaineAction(() -> {
 
+            // --- 1. CRÉATION DU MONDE 3D ---
             Group monde3D = new Group();
-            MeshView deElementaire = Dice3D.createOctahedron(60f);
 
-// 2. LES MOTEURS DE ROTATION
-            Rotate rotateX = new Rotate(0, Rotate.X_AXIS);
-            Rotate rotateY = new Rotate(0, Rotate.Y_AXIS);
-            Rotate rotateZ = new Rotate(0, Rotate.Z_AXIS);
-            deElementaire.getTransforms().addAll(rotateX, rotateY, rotateZ);
+            AmbientLight lumiereAmbiante = new AmbientLight(Color.rgb(180, 180, 180));
+            PointLight spot = new PointLight(Color.WHITE);
+            spot.setTranslateZ(-500);
+            spot.setTranslateY(-200);
+            monde3D.getChildren().addAll(lumiereAmbiante, spot);
 
-// 3. LA LUMIÈRE (Ambiance + Spot)
-            AmbientLight lumiereAmbiante = new AmbientLight(Color.rgb(150, 150, 150));
-            PointLight lumierePrincipale = new PointLight(Color.WHITE);
-            lumierePrincipale.setTranslateZ(-300);
-            lumierePrincipale.setTranslateY(-150);
-            lumierePrincipale.setTranslateX(-100);
-
-            monde3D.getChildren().addAll(deElementaire, lumiereAmbiante, lumierePrincipale);
-
-// 4. LA FENÊTRE 3D (SubScene)
-            SubScene vue3D = new SubScene(monde3D, 200, 200, true, SceneAntialiasing.BALANCED);
+            SubScene vue3D = new SubScene(monde3D, plt.grid.getWidth(), plt.grid.getHeight(), true, SceneAntialiasing.BALANCED);
             vue3D.setFill(Color.TRANSPARENT);
-            vue3D.setLayoutX(400); // À centrer sur ton écran
-            vue3D.setLayoutY(300);
 
             PerspectiveCamera camera = new PerspectiveCamera(true);
-            camera.setTranslateZ(-250);
+            // 🌟 1. CORRECTION DU ZOOM : On recule la caméra de -800 à -1400
+            camera.setTranslateZ(-1400);
             camera.setNearClip(0.1);
-            camera.setFarClip(1000.0);
+            camera.setFarClip(3000.0);
             vue3D.setCamera(camera);
 
-// 5. LE BOUTON DE TEST
-            Button btnLancer = new Button("Test : Lancer le dé !");
-            btnLancer.setLayoutX(450);
-            btnLancer.setLayoutY(550);
-            btnLancer.setStyle("-fx-font-size: 18px; -fx-cursor: hand;");
+            Pane layerUI = new Pane();
+            layerUI.setPickOnBounds(false);
 
-// Quand on clique, on tire un chiffre au hasard et on lance l'animation
-            btnLancer.setOnAction(e -> {
-                int resultat = (int) (Math.random() * 8); // Chiffre entre 0 et 7
-                Dice3D.lancerLeDe(deElementaire, rotateX, rotateY, rotateZ, resultat);
-            });
+            gameWindow.getChildren().addAll(vue3D, layerUI);
+            fog.setVisible(true);
 
-// On ajoute tout à l'écran
-            gameWindow.getChildren().addAll(vue3D, btnLancer);
+            int nombreDes = 8;
+            boolean[] relanceFaite = {false, false};
+            List<Dice> tousLesDes = new ArrayList<>();
 
+            // 🌟 3. CRÉATION DE L'EFFET DROPSHADOW (Pour la sélection)
+            DropShadow effetSelection = new DropShadow(BlurType.THREE_PASS_BOX, Color.GOLD, 30, 0.6, 0, 0);
+
+            // --- 2. LOGIQUE POUR CHAQUE JOUEUR ---
+            for (int pIndex = 0; pIndex < plt.listPlayers.length; pIndex++) {
+                Player p = plt.listPlayers[pIndex];
+                final int indexJoueur = pIndex;
+                boolean estJoueur1 = (pIndex == 0);
+
+                List<Dice> desDuJoueur = new ArrayList<>();
+
+                double w = plt.grid.getWidth();
+                double h = plt.grid.getHeight();
+
+                Button btnConfirmer = new Button("Garder ces dés");
+                btnConfirmer.setStyle("-fx-font-size: 20px; -fx-padding: 10 30; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-border-radius: 5;");
+                btnConfirmer.setOpacity(0);
+                btnConfirmer.setDisable(true);
+
+                btnConfirmer.setLayoutX(w / 2 - 100);
+                btnConfirmer.setLayoutY(estJoueur1 ? 50 : h - 100);
+                if (estJoueur1) btnConfirmer.setRotate(180);
+                layerUI.getChildren().add(btnConfirmer);
+
+                // --- 3. GÉNÉRATION ET LANCER DES DÉS ---
+                for (int i = 0; i < nombreDes; i++) {
+                    Dice de = new Dice(Dice.lancer());
+                    de.preparerVue3D(estJoueur1);
+
+                    desDuJoueur.add(de);
+                    tousLesDes.add(de);
+                    monde3D.getChildren().add(de.getVue3D());
+
+                    // Départ (Hors écran, haut ou bas)
+                    double startX = estJoueur1 ? -(w / 2) - 400 : (w / 2) + 400;
+                    double startY = estJoueur1 ? -(h / 2) - 400 : (h / 2) + 400;
+
+                    startX += (Math.random() - 0.5) * 150;
+                    startY += (Math.random() - 0.5) * 150;
+
+                    // 🌟 NOUVEAU PLACEMENT : Plus proche du centre + Chaos contrôlé
+                    int colonne = i % 4; // 0, 1, 2, 3
+                    int ligne = i / 4;   // 0, 1
+
+                    double espacementX = 200; // Espace horizontal
+                    double espacementY = 85;  // Espace vertical
+
+                    // 1. La grille de base (centrée sur X=0)
+                    double baseX = (colonne - 1.5) * espacementX;
+
+                    // J1 atterrit plus bas (vers -160), J2 atterrit plus haut (vers 80)
+                    // Cela les rapproche grandement de la ligne centrale des personnages
+                    double baseY = estJoueur1 ? -160 + (ligne * espacementY) : 80 + (ligne * espacementY);
+
+                    // 2. Le Chaos (Variation aléatoire de +/- 30 pixels max)
+                    // Ils auront l'air jetés au hasard, mais la grille de base les empêche de se toucher !
+                    double targetX = baseX + (Math.random() - 0.5) * 60;
+                    double targetY = baseY + (Math.random() - 0.5) * 60;
+
+                    // Lancement initial
+                    de.lancerDeAnimation(startX, startY, targetX, targetY, () -> {
+
+                        // --- 4. INTERACTIONS (SÉLECTION 3D) ---
+                        MeshView model = de.getVue3D();
+
+                        // On récupère la matière 3D du dé pour la modifier
+                        PhongMaterial materielDe = (PhongMaterial) model.getMaterial();
+
+                        model.setOnMouseClicked(event -> {
+                            if (relanceFaite[indexJoueur]) return;
+
+                            de.isClicked = !de.isClicked;
+                            if (de.isClicked) {
+                                // 🌟 EFFET VISUEL 3D : On teinte la texture en Jaune/Or brillant
+                                materielDe.setDiffuseColor(Color.rgb(200, 100, 100));
+                            } else {
+                                // 🌟 RETOUR À LA NORMALE : Le Blanc rend la texture à ses couleurs d'origine
+                                materielDe.setDiffuseColor(Color.WHITE);
+                            }
+                        });
+
+                        // Fait apparaitre le bouton quand tous les dés ont fini de voler
+                        if (btnConfirmer.getOpacity() == 0) {
+                            btnConfirmer.setOpacity(1);
+                            btnConfirmer.setDisable(false);
+                        }
+                    });
+                }
+
+                // --- 5. LOGIQUE DE RELANCE ET VALIDATION ---
+                btnConfirmer.setOnAction(ev -> {
+                    btnConfirmer.setDisable(true);
+                    btnConfirmer.setText("Prêt !");
+                    relanceFaite[indexJoueur] = true;
+
+                    int desARelancer = 0;
+                    for (Dice d : desDuJoueur) {
+                        if (d.isClicked) desARelancer++;
+                    }
+
+                    if (desARelancer > 0) {
+                        final int totalRebonds = desARelancer;
+                        int rebondsFinis[] = {0};
+
+                        for (Dice d : desDuJoueur) {
+                            if (d.isClicked) {
+                                // On retire la couleur de sélection avant qu'il ne rebondisse
+                                ((PhongMaterial) d.getVue3D().getMaterial()).setDiffuseColor(Color.WHITE);
+
+                                d.relancerDeAnimation(() -> {
+                                    rebondsFinis[0]++;
+                                    if (rebondsFinis[0] == totalRebonds) {
+                                        verifierFinPhase(relanceFaite, tousLesDes, plt, vue3D, layerUI, fog, fin);
+                                    }
+                                });
+                                d.isClicked = false;
+                            }
+                        }
+                    } else {
+                        verifierFinPhase(relanceFaite, tousLesDes, plt, vue3D, layerUI, fog, fin);
+                    }
+                });
+            }
         });
+
+        actions.jouerProchaineAction(() -> {
+            PauseTransition pause = new PauseTransition();
+            pause.setDuration(Duration.seconds(Announcer.getAnnouncer(Announcer.ACTION_PHASE, this, null)));
+            pause.setOnFinished(ev -> {
+                Announcer.getAnnouncer(Announcer.TURN, this, nextPlayer);
+                gameState = 1;
+                nextPlayer.playing = true;
+                nextPlayer.skillState = 1;
+                nextPlayer = null;
+                plt.updateSablier(this);
+                plt.updatePlat(this);
+                plt.updateMain(this);
+            });
+            pause.play();
+        });
+    }
+
+    // --- MÉTHODE DE VALIDATION GLOBALE ---
+    private void verifierFinPhase(boolean[] relanceFaite, List<Dice> tousLesDes, Plateau plt, SubScene vue3D, Pane layerUI, Node fog, Runnable fin) {
+        if (relanceFaite[0] && relanceFaite[1]) {
+            // Les deux joueurs ont validé !
+
+            // 1. Répartition des dés finaux dans les DicePools respectives
+            List<Dice> desP1 = new ArrayList<>(tousLesDes.subList(0, 8));
+            List<Dice> desP2 = new ArrayList<>(tousLesDes.subList(8, 16));
+
+            // Assigne-les à la DicePool de chaque joueur (utilise ta propre méthode d'assignation)
+            plt.listPlayers[0].getPool().setPool(desP1);
+            plt.listPlayers[1].getPool().setPool(desP2);
+
+            // 2. Nettoyage de l'écran
+            gameWindow.getChildren().removeAll(vue3D, layerUI);
+            fog.setVisible(false);
+
+            // 3. Mise à jour de l'interface du plateau
+            plt.updatePlat(this);
+
+            // 4. Passage à l'Action suivante
+            fin.run();
+        }
     }
 
     public void animerLancerDes(Player p) {
@@ -1020,7 +1169,7 @@ public class App extends Application{
             p1.setFinTour(false);
             p2.setFinTour(false);
             nextPlayer = null;
-            plt.gameState = 1;
+            gameState = 1;
 
             // Et enfin, les dés s'ouvrent !
             animerLancerDes(p1);

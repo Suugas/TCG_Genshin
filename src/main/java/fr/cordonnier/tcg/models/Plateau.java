@@ -3,10 +3,11 @@ package fr.cordonnier.tcg.models;
 import fr.cordonnier.tcg.models.cards.*;
 import fr.cordonnier.tcg.App;
 
+import fr.cordonnier.tcg.utils.ActionManager;
+import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.animation.FadeTransition;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
+import javafx.animation.*;
+import javafx.application.Platform;
 import javafx.geometry.*;
 import javafx.scene.Cursor;
 import javafx.scene.control.Button;
@@ -27,16 +28,15 @@ public class Plateau {
 
     public Player[] listPlayers = new Player[2];
     public GridPane grid;
-    public int gameState;
     public String srcSablier;
     public boolean cardClicked;
     public static int actuEffect = 0;
+    public StackPane sablier;
 
     public Plateau() {
     }
 
     public Plateau(Player p1, Player p2, App app) {
-        gameState = 0;
         listPlayers[0] = p1;
         listPlayers[1] = p2;
 
@@ -131,6 +131,8 @@ public class Plateau {
     public void updateCharac(App app){
         viderCase(2, 1);
         viderCase(2, 2);
+
+        for(Player p: listPlayers) if (p.getFront() != null) p.getFront().displaySkillCharac(p, this, app);
 
         Node affichage = getCharacPlat(listPlayers[0], app);
         affichage.setRotate(180);
@@ -238,67 +240,80 @@ public class Plateau {
     public void updateSablier(App app){
         grid.getChildren().removeIf(node -> node.getId() == "Sablier");
 
-        Node sabl;
-        String path = srcSablier;
-        var stream = getClass().getResourceAsStream(path);
+        ImageView horsAction = new ImageView(ImageCache.getImage("/images/sandglass_off.png"));
+        horsAction.setId("horsAction");
+        ImageView fleche = new ImageView(ImageCache.getImage("/images/sandglass.png"));
+        fleche.setId("action");
+        ImageView _01 = new ImageView(ImageCache.getImage("/images/sandglass_0-1.png"));
+        _01.setId("0-1");
+        ImageView _10 = new ImageView(ImageCache.getImage("/images/sandglass_1-0.png"));
+        _10.setId("1-0");
+        StackPane sablier = new StackPane(horsAction, fleche, _01,_10);
 
-        if (stream == null) {
-            System.err.println("Fichier manquant : " + path);
-            sabl = new Label("[Sablier]");
-        }else {
-            Image img = new Image(stream); // On définit l'image ici
-            ImageView iv = new ImageView(img);
-            iv.setFitWidth(100);
-            iv.setPreserveRatio(true);
-            iv.setCursor(Cursor.HAND);
+        if (app.gameState == 0) {
+            horsAction.setOpacity(0);
+            fleche.setOpacity(0);
+            _01.setOpacity(0);
+            _10.setOpacity(0);
+        }else if (app.gameState == 1){
+            horsAction.setOpacity(0);
+            fleche.setOpacity(1);
+            if (app.nextPlayer == listPlayers[0]) {
+                _10.setOpacity(1);
+                _01.setOpacity(0);
+            }
+            else if (app.nextPlayer == listPlayers[1]) {
+                _01.setOpacity(1);
+                _10.setOpacity(0);
+            }else {
+                _01.setOpacity(0);
+                _10.setOpacity(0);
+            }
+            if (isPlayer1(getPlayingPlayer())) fleche.setRotate(180);
+            else if (getPlayingPlayer() == listPlayers[1]) fleche.setRotate(0);
 
-            sabl = iv;
+        }else if(app.gameState == 2) {
+            horsAction.setOpacity(0);
+            fleche.setOpacity(0);
+            _01.setOpacity(0);
+            _10.setOpacity(0);
         }
 
-        sabl.setOnMouseClicked(event ->{
-            if (gameState == 1) {
+        sablier.setOnMouseClicked(event ->{
+            if (app.gameState == 1) {
                 resetActionVariables(app);
                 resetPlayer(app);
                 if (listPlayers[0].playing) {
-                    listPlayers[0].setFinTour(true);
+                    fleche.setRotate(180);
                     finTour(app);
                     if (app.nextPlayer == null) {
                         app.nextPlayer = listPlayers[0];
-                        srcSablier = "/images/sablier-1-0.png";
-                        updateSablier(app);
                     }
                     else {
-                        listPlayers[0].setFinTour(false);
-                        listPlayers[1].setFinTour(false);
-                        gameState = 2;
-                        srcSablier = "/images/sablier-0-0.png";
-                        updateSablier(app);
+                        app.gameState = 2;
                         app.lancerPhaseFin(this);
                     }
                 } else {
                     finTour(app);
-                    listPlayers[1].setFinTour(true);
                     if (app.nextPlayer == null) {
                         app.nextPlayer = listPlayers[1];
-                        srcSablier = "/images/sablier-0-1.png";
-                        updateSablier(app);
                     }else {
-                        listPlayers[0].setFinTour(false);
-                        listPlayers[1].setFinTour(false);
-                        gameState = 2;
-                        srcSablier = "/images/sablier-0-0.png";
-                        updateSablier(app);
+                        app.gameState = 2;
                         app.lancerPhaseFin(this);
                     }
                 }
-                if (listPlayers[0].getFinTour() && listPlayers[1].getFinTour()){
-
-                }
+            }
+            else if(app.gameState == 2){
+                horsAction.setOpacity(1);
+                fleche.setOpacity(0);
+                _01.setOpacity(0);
+                _10.setOpacity(0);
             }
         });
 
-        sabl.setId("Sablier");
-        grid.add(sabl, 0, 1, 1, 2);
+        sablier.setId("Sablier");
+        this.sablier = sablier;
+        grid.add(this.sablier, 0, 1, 1, 2);
     }
 
     public void updatePool(Player p, App app){
@@ -378,47 +393,42 @@ public class Plateau {
     //-----------------------------------------------
 
     public void finTour(App app){
-        getPlayingPlayer().skillState = 0;
         app.gameWindow.getChildren().removeIf(node -> node.getId() == "selectDice");
         getPlayingPlayer().finTour(this, app);
-        if (gameState == 2) {
-            for (Player p : listPlayers) {
-                for (SupportCard s : p.getSup()) {
-                    s.activation(p, this, app, null);
-                }
-                for (Summons s : p.getSum()) {
-                    s.activation(p, this, app, null);
-                }
-                p.getSum().removeIf(e -> e.getDuration() == 0);
-
-                p.getFront().displaySkillCharac(p, this, app);
-                this.updateSupp(app, p);
-                this.updateSumm(app, p);
-            }
-        }
-        getPlayingPlayer().getFront().disableDisplaySkillCharac(getPlayingPlayer(), this, app); // PROBLEME
         app.testFin();
-        switchPlayerJouant(app);
-        getPlayingPlayer().skillState = 1;
-        if (getPlayingPlayer().getFront() != null) getPlayingPlayer().getFront().displaySkillCharac(getPlayingPlayer(), this, app);
-        resetPlayer(app);
-        if (gameState == 1){
-            listPlayers[0].getFront().displaySkillCharac(listPlayers[0], this, app);
-            listPlayers[1].getFront().displaySkillCharac(listPlayers[1], this, app);
-        }
-    }
 
-    public void switchPlayerJouant(App app){
-        if (app.nextPlayer != null){
-            return;
+        // On change de JOUEUR
+        RotateTransition flecheRotation = new RotateTransition(Duration.seconds(0.5), this.sablier.getChildren().get(1));
+        Player prochainJoueur;
+        if (getOtherPlayer(getPlayingPlayer()) == app.nextPlayer) {
+            prochainJoueur = getPlayingPlayer();
         }
-        if(listPlayers[0].playing){
-            listPlayers[0].playing = false;
-            listPlayers[1].playing = true;
-        }else {
-            listPlayers[1].playing = false;
-            listPlayers[0].playing = true;
+        else {
+            prochainJoueur = getOtherPlayer(getPlayingPlayer());
+            flecheRotation.setByAngle(180);
         }
+        getPlayingPlayer().skillState = 0;
+        getPlayingPlayer().playing = false;
+        updateCharac(app);
+
+        PauseTransition pause2 = new PauseTransition(Duration.seconds(0.5));
+        pause2.setOnFinished(event -> {
+            updateSablier(app);
+        });
+
+        PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.TURN, app, prochainJoueur)));
+        pause.setOnFinished(event -> {
+            flecheRotation.play();
+            pause2.play();
+            prochainJoueur.playing = true;
+            prochainJoueur.skillState = 1;
+
+            updateCharac(app);
+            updateMain(app);
+        });
+        pause.play();
+
+        resetPlayer(app);
     }
 
     public void resetPlayer(App app){
@@ -428,7 +438,7 @@ public class Plateau {
             cardClicked = false;
             p.desacCard();
 
-            if (gameState != 0) {
+            if (app.gameState != 0) {
                 // Sécurité "défensive" classique
                 if (p.getFront() != null) {
                     p.getFront().displaySkillCharac(p, this, app);
@@ -680,16 +690,42 @@ public class Plateau {
     }
 
     public HBox getMainPlat(Player p, App app) {
-        HBox hB = new HBox(-100);
+        HBox hB = new HBox(-80);
         hB.setAlignment(Pos.BOTTOM_CENTER);
-        if (p == listPlayers[0]){
-            hB.setTranslateY(-150);
-        }else {
-            hB.setTranslateY(150);
-        }
+        double positionOrigine;
+        if (p == listPlayers[0]) positionOrigine = 20 - 136.8;
+        else positionOrigine = -20 + 136.8;
+        hB.setTranslateY(positionOrigine);
+        hB.setStyle("-fx-border-width: 2; -fx-border-color: yellow;");
+
+        double offsetVersLaDroite = grid.getWidth() * 0.10;
+        int skillPlayer = p.skillState;
+
+        Timeline entring = new Timeline(new KeyFrame(Duration.millis(50),
+                new KeyValue(hB.spacingProperty(), -7.8 * p.getMain().size() + 31.4),
+                new KeyValue(hB.translateYProperty(), 0),
+                new KeyValue(hB.translateXProperty(), offsetVersLaDroite)
+        ));
+        Timeline exiting = new Timeline(new KeyFrame(Duration.millis(50),
+                new KeyValue(hB.spacingProperty(), -80),
+                new KeyValue(hB.translateYProperty(), positionOrigine),
+                new KeyValue(hB.translateXProperty(), 0)
+        ));
 
         hB.setPickOnBounds(false);
         if (!p.getMain().isEmpty()) {
+            hB.setOnMouseEntered(event -> {
+                exiting.stop();
+                entring.play();
+                p.hideSkills(this, app);
+            });
+            hB.setOnMouseExited(event -> {
+                entring.stop();
+                exiting.play();
+                p.getFront().displaySkillCharac(p, this, app);
+            });
+
+
             for (Card c : p.getMain()) {
                 Node affichage = c.affichageCardJeu(p, this, app);
                 if (affichage != null) {
