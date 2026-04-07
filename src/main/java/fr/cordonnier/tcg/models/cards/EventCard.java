@@ -45,7 +45,7 @@ public class EventCard extends Card{
         Runnable action = () -> {
             p.useCard(this, plt, app, null);
             plt.updateMainP(app, p);
-            plt.updateCharac(app);
+            plt.updateCharac(app, () -> {});
 
             activation(p, plt, app, card);
         };
@@ -89,7 +89,7 @@ public class EventCard extends Card{
                 p.getSum().remove(card);
                 plt.updateSumm(app, p);
                 plt.updatePool(p, app);
-                plt.updateCharac(app);
+                plt.updateCharac(app, () -> {});
             }
             // "An Adventure Through the Morning Mist"
             case 3001 -> {

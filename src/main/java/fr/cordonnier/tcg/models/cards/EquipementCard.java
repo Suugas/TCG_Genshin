@@ -37,7 +37,7 @@ public class EquipementCard extends Card{
         Runnable action = () -> {
             p.useCard(this, plt, app, c);
             plt.updateMainP(app, p);
-            plt.updateCharac(app);
+            plt.updateCharac(app, () -> {});
         };
 
         // 2. La logique de coût et d'activation

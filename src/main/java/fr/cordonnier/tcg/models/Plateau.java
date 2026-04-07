@@ -76,7 +76,7 @@ public class Plateau {
         mainPlatP1.setRotate(180);
         Node sumP1 = getSummons(listPlayers[0], app);
         sumP1.setRotate(180);
-        Node characP1 = getCharacPlat(listPlayers[0],app);
+        Node characP1 = getCharacPlat(listPlayers[0],app, () -> {});
         characP1.setId("Charac");
         characP1.setOpacity(0);
         characP1.setRotate(180);
@@ -86,7 +86,7 @@ public class Plateau {
         this.grid.add(sumP1, 3, 1);                       // 0 | X | 0 | 0 | 0
         this.grid.add(characP1, 2, 1);                // 0 | 0 | X | 0 | 0
         this.grid.add(eventP1, 1, 1);                     // 0 | 0 | 0 | X | 0
-        Node characP2 = getCharacPlat(listPlayers[1], app);
+        Node characP2 = getCharacPlat(listPlayers[1], app, () -> {});
         characP2.setId("Charac");
         characP2.setOpacity(0);
         this.grid.add(getMainPlat(listPlayers[1], app), 2, 3);
@@ -128,16 +128,34 @@ public class Plateau {
     //                  UPDATE
     //---------------------------------------------
 
-    public void updateCharac(App app){
+    public void updateCharac(App app, Runnable actionSuivante){
         viderCase(2, 1);
         viderCase(2, 2);
 
         for(Player p: listPlayers) if (p.getFront() != null) p.getFront().displaySkillCharac(p, this, app);
 
-        Node affichage = getCharacPlat(listPlayers[0], app);
+        Node affichage = getCharacPlat(listPlayers[0], app, actionSuivante);
         affichage.setRotate(180);
         grid.add(affichage, 2, 1);
-        grid.add(getCharacPlat(listPlayers[1], app), 2, 2);
+        grid.add(getCharacPlat(listPlayers[1], app, actionSuivante), 2, 2);
+    }
+
+    public void updateCharacPlayer(Player p, App app, Runnable actionSuivante){
+        if (isPlayer1(p)){
+            viderCase(2, 1);
+
+            if (p.getFront() != null) p.getFront().displaySkillCharac(p, this, app);
+
+            Node affichage = getCharacPlat(listPlayers[0], app, actionSuivante);
+            affichage.setRotate(180);
+            grid.add(affichage, 2, 1);
+        }else {
+            viderCase(2, 2);
+
+            if (p.getFront() != null) p.getFront().displaySkillCharac(p, this, app);
+
+            grid.add(getCharacPlat(listPlayers[1], app, actionSuivante), 2, 2);
+        }
     }
 
     public void updateMain(App app){
@@ -279,28 +297,57 @@ public class Plateau {
             _10.setOpacity(0);
         }
 
+        ActionManager manager = new ActionManager();
+
         sablier.setOnMouseClicked(event ->{
-            if (app.gameState == 1) {
+            if (app.gameState == 1 && !app.entre2Tour) {
+                app.entre2Tour = true;
+
                 resetActionVariables(app);
                 resetPlayer(app);
+
+                Player joueurActif = getPlayingPlayer();
+                if (joueurActif == null) {
+                    app.entre2Tour = false;
+                    return; // Si personne ne joue, on annule tout
+                }
+
                 if (listPlayers[0].playing) {
-                    fleche.setRotate(180);
-                    finTour(app);
-                    if (app.nextPlayer == null) {
-                        app.nextPlayer = listPlayers[0];
-                    }
-                    else {
-                        app.gameState = 2;
-                        app.lancerPhaseFin(this);
-                    }
+                    manager.ajouterAction(fin -> {
+                        PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ENDING_ROUND, app, listPlayers[0])));
+                        pause.setOnFinished(e -> {
+                            fin.run();
+                        });
+                        pause.play();
+                    });
+                    manager.jouerProchaineAction(() -> {
+                        fleche.setRotate(180);
+                        finTour(app);
+                        if (app.nextPlayer == null) {
+                            app.nextPlayer = listPlayers[0];
+                        }
+                        else {
+                            app.gameState = 2;
+                            app.lancerPhaseFin(this);
+                        }
+                    });
                 } else {
-                    finTour(app);
-                    if (app.nextPlayer == null) {
-                        app.nextPlayer = listPlayers[1];
-                    }else {
-                        app.gameState = 2;
-                        app.lancerPhaseFin(this);
-                    }
+                    manager.ajouterAction(end -> {
+                        PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ENDING_ROUND, app, listPlayers[1])));
+                        pause.setOnFinished(e -> {
+                            end.run();
+                        });
+                        pause.play();
+                    });
+                    manager.jouerProchaineAction(() -> {
+                        finTour(app);
+                        if (app.nextPlayer == null) {
+                            app.nextPlayer = listPlayers[1];
+                        }else {
+                            app.gameState = 2;
+                            app.lancerPhaseFin(this);
+                        }
+                    });
                 }
             }
             else if(app.gameState == 2){
@@ -393,42 +440,85 @@ public class Plateau {
     //-----------------------------------------------
 
     public void finTour(App app){
-        app.gameWindow.getChildren().removeIf(node -> node.getId() == "selectDice");
-        getPlayingPlayer().finTour(this, app);
-        app.testFin();
+        System.out.println("--- FIN DE TOUR ---");
+        app.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
 
-        // On change de JOUEUR
+        Player joueurActuel = getPlayingPlayer();
+        joueurActuel.finTour(this, app);
+
+        // 1. SÉCURITÉ : Si la partie est finie (équipe décimée), on arrête tout de suite
+        if (app.testFin()) return;
+
+        // 2. IDENTIFICATION DU PROCHAIN JOUEUR
         RotateTransition flecheRotation = new RotateTransition(Duration.seconds(0.5), this.sablier.getChildren().get(1));
         Player prochainJoueur;
-        if (getOtherPlayer(getPlayingPlayer()) == app.nextPlayer) {
-            prochainJoueur = getPlayingPlayer();
-        }
-        else {
-            prochainJoueur = getOtherPlayer(getPlayingPlayer());
+        if (getOtherPlayer(joueurActuel) == app.nextPlayer) {
+            prochainJoueur = joueurActuel;
+        } else {
+            prochainJoueur = getOtherPlayer(joueurActuel);
             flecheRotation.setByAngle(180);
         }
-        getPlayingPlayer().skillState = 0;
-        getPlayingPlayer().playing = false;
-        updateCharac(app);
 
-        PauseTransition pause2 = new PauseTransition(Duration.seconds(0.5));
-        pause2.setOnFinished(event -> {
-            updateSablier(app);
+        // On bloque immédiatement le joueur qui vient de terminer
+        joueurActuel.skillState = 0;
+        joueurActuel.playing = false;
+        updateCharac(app, () -> {});
+        resetPlayer(app);
+
+        // ==========================================
+        // 🌟 FILE D'ATTENTE DES ACTIONS (ActionManager)
+        // ==========================================
+        ActionManager actions = new ActionManager();
+
+        // 🎬 ÉTAPE 1 : Vérifier si le joueur qui vient d'agir est mort (ex: dégâts de recul)
+        actions.ajouterAction(fin -> {
+            if (joueurActuel.getFront() != null && !joueurActuel.getFront().isAlive()) {
+                // S'il est mort, on affiche le sélecteur. Le "fin" sera appelé quand il validera.
+                app.displayCharacterSelector(joueurActuel, fin);
+            } else {
+                fin.run(); // Sinon, on passe directement à la suite
+            }
         });
 
-        PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.TURN, app, prochainJoueur)));
-        pause.setOnFinished(event -> {
+        // 🎬 ÉTAPE 2 : Vérifier si le joueur qui va prendre le tour est mort (ex: tué par l'attaque ou un DOT)
+        actions.ajouterAction(fin -> {
+            if (prochainJoueur.getFront() != null && !prochainJoueur.getFront().isAlive()) {
+                app.displayCharacterSelector(prochainJoueur, fin);
+            } else {
+                fin.run();
+            }
+        });
+
+        // 🎬 ÉTAPE 3 : Animations du Sablier et Annonceur ("Your Turn")
+        actions.ajouterAction(fin -> {
+            int duree = 2;
+            if (app.nextPlayer == null) {
+                duree = Announcer.getAnnouncer(Announcer.TURN, app, prochainJoueur);
+            }
+
+            // On tourne la flèche
             flecheRotation.play();
-            pause2.play();
+
+            PauseTransition pauseSablier = new PauseTransition(Duration.seconds(0.5));
+            pauseSablier.setOnFinished(event -> updateSablier(app));
+            pauseSablier.play();
+
+            // On attend que l'annonce ("Your Turn") disparaisse avant de rendre la main
+            PauseTransition pauseAnnonce = new PauseTransition(Duration.seconds(duree));
+            pauseAnnonce.setOnFinished(event -> fin.run());
+            pauseAnnonce.play();
+        });
+
+        // 🎬 ÉTAPE 4 : Rendre le contrôle au prochain joueur
+        actions.jouerProchaineAction(() -> {
             prochainJoueur.playing = true;
             prochainJoueur.skillState = 1;
 
-            updateCharac(app);
+            app.entre2Tour = false;
+
+            updateCharac(app, () -> {});
             updateMain(app);
         });
-        pause.play();
-
-        resetPlayer(app);
     }
 
     public void resetPlayer(App app){
@@ -460,7 +550,6 @@ public class Plateau {
         // 3. On rafraîchit l'affichage des skills pour qu'ils redeviennent "dorés" (non sélectionnés)
         Player joueurActif = getPlayingPlayer();
         if (joueurActif != null && joueurActif.getFront() != null) {
-            joueurActif.getFront().displaySkillCharac(joueurActif, this, app);
             removeIndic3000(joueurActif);
         }
     }
@@ -629,7 +718,6 @@ public class Plateau {
         flow.setVgap(20);
         flow.setPrefWrapLength(100);
         flow.setAlignment(Pos.CENTER);
-        System.out.println(p.getPlateau()[0]);
         if (!p.getPlateau()[0].isEmpty()) {
             for (Card c : p.getPlateau()[0]) flow.getChildren().add(((SupportCard)c).affichageCardZone(p, this, app));
             return flow;
@@ -648,7 +736,6 @@ public class Plateau {
         flow.setVgap(10);
         flow.setPrefWrapLength(200);
         flow.setAlignment(Pos.CENTER);
-        System.out.println(p.getPlateau()[1]);
         if (!p.getPlateau()[1].isEmpty()) {
             for (Card c : p.getPlateau()[1]) flow.getChildren().add(((Summons)c).affichageCardZone(p, this, app));
             return flow;
@@ -660,7 +747,7 @@ public class Plateau {
         return flow;
     }
 
-    public HBox getCharacPlat(Player p, App app) {
+    public HBox getCharacPlat(Player p, App app, Runnable actionSuivante) {
         HBox hB = new HBox(50);
         if (isPlayer1(p)) hB.setAlignment(Pos.BOTTOM_CENTER);
         else hB.setAlignment(Pos.BOTTOM_CENTER);
@@ -669,7 +756,7 @@ public class Plateau {
         // On ajoute les personnages s'ils existent
         for (Character c : p.getCharac()) {
             if (c != null) {
-                Node affichage = c.affichageCardJeu(p, this, app);
+                Node affichage = c.affichageCardJeu(p, this, app, actionSuivante);
                 if (c.getFront()) {
                     affichage.setTranslateY(-30);
                 }
@@ -722,7 +809,7 @@ public class Plateau {
             hB.setOnMouseExited(event -> {
                 entring.stop();
                 exiting.play();
-                p.getFront().displaySkillCharac(p, this, app);
+                if (p.getFront() != null) p.getFront().displaySkillCharac(p, this, app);
             });
 
 

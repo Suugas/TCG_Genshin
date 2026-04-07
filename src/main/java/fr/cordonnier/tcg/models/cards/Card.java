@@ -73,7 +73,7 @@ public abstract class Card {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
         plt.cardClicked = false;
-        plt.updateCharac(app);
+        plt.updateCharac(app, () -> {});
 
         // ACTION a éxécuté
         Runnable action = () -> {

@@ -60,7 +60,7 @@ public class Character {
         return iv;
     }
 
-    public StackPane affichageCardJeu(Player p, Plateau plt, App app){
+    public StackPane affichageCardJeu(Player p, Plateau plt, App app, Runnable actionSuivante){
         if (getData().getCurrentHp() <= 0){
             return new StackPane(affichageCard());
         }
@@ -72,7 +72,6 @@ public class Character {
         ImageView iv = new ImageView(img);
         iv.setFitWidth(133);
         iv.setPreserveRatio(true);
-        System.out.println(iv.getFitHeight());
 
         // Les badges de pv et d'indications de stuff
         VBox hpBox = data.getDisplayBadge();
@@ -113,8 +112,8 @@ public class Character {
                 plt.cardClicked = false;
                 plt.updateMain(app);
             }
-            if (app.gameState == 0) {
-                if (p.getFront() == null){
+            if (p.getFront() == null) {
+                if (app.gameState == 0){
                     System.out.println(p);
                     this.data.setInFront(true);
                     System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
@@ -127,10 +126,20 @@ public class Character {
                             });
                             pauseDemarrage.play();
                         });
-                        actionManager.jouerProchaineAction(app::rollPhase);
+                        actionManager.jouerProchaineAction(() -> {
+                            app.rollPhase(() -> {
+                            });
+                        });
                     };
-                    plt.updateCharac(app);
+                    plt.updateCharac(app, () -> {});
                     displaySkillCharac(p, plt, app);
+                }else if (app.gameState == 2 || app.gameState == 1){
+                    System.out.println(p);
+                    this.data.setInFront(true);
+                    System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
+                    plt.updateCharac(app, () -> {});
+                    displaySkillCharac(p, plt, app);
+                    actionSuivante.run();
                 }
             }
             if (p.isPlaying()) {    //------------------Quand JOUE------------------------------
@@ -152,7 +161,7 @@ public class Character {
                     if (!p.getFront().isAlive()) {
                         p.getFront().setFront(false);
                         setFront(true);
-                        plt.updateCharac(app);
+                        plt.updateCharac(app, () -> {});
                         displaySkillCharac(p, plt, app);
                         return; // 🌟 On s'arrête ici
                     }
@@ -347,6 +356,10 @@ public class Character {
                 skillsBox.getChildren().addAll(atkPane, skillPane, ultPane);
                 skillsBox.setAlignment(Pos.BOTTOM_CENTER);
                 skillsBox.setId("skills_" + p.getName());
+
+                if (p.skillsBox != null) {
+                    plt.grid.getChildren().remove(p.skillsBox);
+                }
 
                 if (p == plt.listPlayers[0]) {
                     plt.viderCase(3, 0);
@@ -707,20 +720,20 @@ public class Character {
         translate3.setToY(-15);
         rotate3.setByAngle(0);
 
-        parallel1.setOnFinished(actionEvent -> parallel2.play());
+        parallel1.setOnFinished(actionEvent -> {
+            parallel2.play();
+        });
         parallel2.setOnFinished(actionEvent -> {
             parallel3.play();
             app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(data.getSkillDgtType()), 100, 10);
-        });
-
-        parallel3.setOnFinished(event -> {
-            // 2. Et ON PASSE LE TOUR seulement maintenant !
-            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, getData().getSkillDgtType(), p, plt, app));
-
+            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, getData().getAtkDgtType(), p, plt, app)); // Change le DgtType selon atk/skill/ult
             declencherEffetsApresAction(p, plt);
-
-            plt.updateCharac(app);
-            plt.finTour(app);
+            plt.updateCharacPlayer(plt.getOtherPlayer(p), app, () -> {});
+            c.subirAttaqueAnimation(app, () -> {
+                plt.finTour(app);
+            });
+        });
+        parallel3.setOnFinished(actionEvent -> {
         });
         parallel1.play();
     }
@@ -787,7 +800,7 @@ public class Character {
 
             declencherEffetsApresAction(p, plt);
 
-            plt.updateCharac(app);
+            plt.updateCharac(app, () -> {});
             plt.finTour(app);
         });
         parallel1.play();
@@ -855,13 +868,71 @@ public class Character {
 
             declencherEffetsApresAction(p, plt);
 
-            plt.updateCharac(app);
+            plt.updateCharac(app, () -> {});
             plt.finTour(app);
         });
         parallel1.play();
     }
 
-    // ############### EFFECT ######################
+    public void subirAttaqueAnimation(App app, Runnable actionDeFin) {
+        if (this.affichageInGame != null) {
+
+            final double distanceRecul = 40;
+            final double elevationMax = 1.2;
+
+            // 🌟 CRÉATION DE LA TIMELINE (La ligne du temps de l'animation)
+            Timeline hitAnimation = new Timeline(
+
+                    // 🎬 IMAGE CLÉ 1 (T = 0 ms) : Départ normal
+                    new KeyFrame(Duration.ZERO,
+                            new KeyValue(this.affichageInGame.translateYProperty(), 0),
+                            new KeyValue(this.affichageInGame.scaleXProperty(), 1.0),
+                            new KeyValue(this.affichageInGame.scaleYProperty(), 1.0)
+                    ),
+
+                    // 🎬 IMAGE CLÉ 2 (T = 100 ms) : Fin du recul
+                    // À ce moment précis, la carte a reculé de 80px, mais sa taille est toujours à 1.0
+                    new KeyFrame(Duration.millis(50),
+                            new KeyValue(this.affichageInGame.translateYProperty(), distanceRecul, Interpolator.EASE_OUT),
+                            new KeyValue(this.affichageInGame.scaleXProperty(), 1.0),
+                            new KeyValue(this.affichageInGame.scaleYProperty(), 1.0)
+                    ),
+
+                    // 🎬 IMAGE CLÉ 3 (T = 200 ms) : La surélévation ("Pop" vers l'avant)
+                    // De 100ms à 200ms, la carte reste au fond (Y=80) mais s'agrandit à 1.2
+                    new KeyFrame(Duration.millis(100),
+                            new KeyValue(this.affichageInGame.translateYProperty(), distanceRecul),
+                            new KeyValue(this.affichageInGame.scaleXProperty(), elevationMax, Interpolator.EASE_OUT),
+                            new KeyValue(this.affichageInGame.scaleYProperty(), elevationMax, Interpolator.EASE_OUT)
+                    ),
+
+                    // 🎬 IMAGE CLÉ 4 (T = 450 ms) : Atterrissage et retour à la case départ
+                    // De 200ms à 450ms, la carte glisse vers l'avant tout en reprenant sa taille normale
+                    new KeyFrame(Duration.millis(225),
+                            new KeyValue(this.affichageInGame.translateYProperty(), 0, Interpolator.EASE_BOTH),
+                            new KeyValue(this.affichageInGame.scaleXProperty(), 1.0, Interpolator.EASE_BOTH),
+                            new KeyValue(this.affichageInGame.scaleYProperty(), 1.0, Interpolator.EASE_BOTH)
+                    )
+            );
+
+            // Que faire à la fin du film ?
+            hitAnimation.setOnFinished(event -> {
+                if (actionDeFin != null) {
+                    actionDeFin.run();
+                }
+            });
+
+            // Moteur... Action !
+            hitAnimation.play();
+
+        } else {
+            if (actionDeFin != null) actionDeFin.run();
+        }
+    }
+
+    //----------------------------------------------
+    //                   EFFECT
+    //----------------------------------------------
 
     public void declencherEffetsApresAction(Player p, Plateau plt) {
         // WORKOUT (Collective of Plenty)

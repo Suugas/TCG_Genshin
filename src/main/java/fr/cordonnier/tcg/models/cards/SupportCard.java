@@ -152,7 +152,7 @@ public class SupportCard extends Card{
     public void activation(Player p, Plateau plt, App app, Card card) {
         Runnable reset =  () -> {
             plt.updateSupp(app, p);
-            plt.updateCharac(app);
+            plt.updateCharac(app, () -> {});
         };
         switch (super.getId()) {
             case 4002 -> {

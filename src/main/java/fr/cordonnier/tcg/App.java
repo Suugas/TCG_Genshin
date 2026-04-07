@@ -605,7 +605,7 @@ public class App extends Application{
                     Announcer.getAnnouncer(Announcer.SELECT_PHASE, this, null)
             ));
             pauseDemarrage.setOnFinished(e -> {
-                plt.updateCharac(this);
+                plt.updateCharac(this, () -> {});
                 gameState = 0;
                 for (Player p : plt.listPlayers) p.skillState = 0;
             });
@@ -673,7 +673,7 @@ public class App extends Application{
         });
     }
 
-    public void rollPhase(){
+    public void rollPhase(Runnable finAction){
         ActionManager actions = new ActionManager();
         actions.ajouterAction(fin -> {
             PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ROLL_PHASE, this, null)));
@@ -850,6 +850,9 @@ public class App extends Application{
                 plt.updateSablier(this);
                 plt.updatePlat(this);
                 plt.updateMain(this);
+                if (finAction != null) {
+                    finAction.run();
+                }
             });
             pause.play();
         });
@@ -1071,7 +1074,7 @@ public class App extends Application{
             }
 
             plt.updatePlat(this);
-            plt.updateCharac(this);
+            plt.updateCharac(this, () -> {});
         });
 
         // 4.CARTES
@@ -1109,11 +1112,27 @@ public class App extends Application{
         fog.setVisible(true);
     }
 
+    public void displayCharacterSelector(Player p, Runnable finAction){
+        Announcer.getAnnouncer(Announcer.CHOOSING_CHARAC_IF_DEAD, this, p);
+        p.getFront().setFront(false);
+        System.out.println("Front ? : " + p.getFront() == null);
+        plt.updateCharac(this, finAction);
+    }
+
     public void lancerPhaseFin(Plateau plt) {
+        System.out.println("--- FIN DE MANCHE ---");
         if (testFin()) return;
 
         ActionManager manager = new ActionManager();
 
+        manager.ajouterAction(fin ->{
+            PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.END_PHASE, this, null)));
+            pause.setOnFinished(end -> {
+                gameState = 2;
+                fin.run();
+            });
+            pause.play();
+        });
         manager.ajouterAction(fin -> {
             // 🌟 L'ENCHAÎNEMENT MAGIQUE :
             p1.finManche(plt, this, () -> {
@@ -1138,10 +1157,12 @@ public class App extends Application{
                         p2.skillState = 1;
                     }
 
+                    gameState = 1;
                     p1.setPool(new DicePool(0).getPool());
                     p2.setPool(new DicePool(0).getPool());
                     plt.updatePool(p1, this);
                     plt.updatePool(p2, this);
+                    plt.updateCharac(this, () -> {});
                     nbRound++;
                     fin.run();
                 });
@@ -1163,17 +1184,21 @@ public class App extends Application{
                     attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
                     attente.play();
                 });
+        }); // PIOCHAGE
+
+        manager.ajouterAction(fin -> {
+            PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, this, null)));
+            pause.setOnFinished(end -> {
+                fin.run();
+            });
+            pause.play();
         });
+
+        manager.ajouterAction(this::rollPhase);
 
         manager.jouerProchaineAction(() -> {
             p1.setFinTour(false);
             p2.setFinTour(false);
-            nextPlayer = null;
-            gameState = 1;
-
-            // Et enfin, les dés s'ouvrent !
-            animerLancerDes(p1);
-            plt.updatePlat(this);
         });
     }
 

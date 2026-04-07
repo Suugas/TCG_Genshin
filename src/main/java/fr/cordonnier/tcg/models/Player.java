@@ -297,7 +297,7 @@ public class Player {
     public void switchFront(Character c, Plateau plt, App app){
         getFront().setFront(false);
         c.setFront(true);
-        plt.updateCharac(app);
+        plt.updateCharac(app, () -> {});
     }
 
     public void finTour(Plateau plt, App app){
@@ -321,7 +321,7 @@ public class Player {
                     if (e.getTag() == EffectTag.DOT) {
                         manager.ajouterAction(fin -> {
                             e.triggerEffect(); // Applique les dégâts
-                            plt.updateCharac(app); // Met à jour les PV à l'écran
+                            plt.updateCharac(app, () -> {}); // Met à jour les PV à l'écran
 
                             // On fait une pause de 500ms pour laisser le joueur voir les dégâts !
                             javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(500));
@@ -347,7 +347,11 @@ public class Player {
 
                 // On simule le temps de vol du missile (ex: 800ms) avant de passer à l'invocation suivante
                 javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(1500));
-                pause.setOnFinished(ev -> fin.run());
+                pause.setOnFinished(ev -> {
+                    if (!plt.getOtherPlayer(this).getFront().isAlive()){
+                        app.displayCharacterSelector(plt.getOtherPlayer(this), fin);
+                    }else fin.run();
+                });
                 pause.play();
             });
         }
@@ -412,17 +416,17 @@ public class Player {
     }
 
     public void hideSkills(Plateau plt, App app){
-        if (skillState == 0) return;
-        else {
-            Timeline transition =  new Timeline(new KeyFrame(Duration.millis(50),
-                    new KeyValue(skillsBox.opacityProperty(), 0.0),
-                    new KeyValue(skillsBox.translateXProperty(), 200)
-                    ));
-            transition.setOnFinished(ev -> {
-                getFront().disableDisplaySkillCharac(this, plt, app);
-            });
-            transition.play();
-        }
+            if (skillState == 0) return;
+            else if (skillsBox != null) {
+                Timeline transition = new Timeline(new KeyFrame(Duration.millis(50),
+                        new KeyValue(skillsBox.opacityProperty(), 0.0),
+                        new KeyValue(skillsBox.translateXProperty(), 200)
+                ));
+                transition.setOnFinished(ev -> {
+                    getFront().disableDisplaySkillCharac(this, plt, app);
+                });
+                transition.play();
+            }
     }
 
     //----------------------------------------------

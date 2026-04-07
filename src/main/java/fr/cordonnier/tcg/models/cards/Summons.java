@@ -139,7 +139,7 @@ public class Summons extends Card{
                 cible.setCurrentHp(cible.getCurrentHp() - degatsFinaux);
 
                 // 🌟 4. Mise à jour de l'affichage des PV et vérification des morts
-                plt.updateCharac(app);
+                plt.updateCharac(app, () -> {});
                 app.testFin();
             }
         });
