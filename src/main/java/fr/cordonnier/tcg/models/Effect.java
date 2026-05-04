@@ -8,6 +8,8 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 
+import java.util.List;
+
 public class Effect {
     private EffectType type;
     private int value;    // Ex: 2 points de bouclier, ou +1 ATK
@@ -15,7 +17,7 @@ public class Effect {
     private EffectTag tag;
     public int status;
 
-    public Effect(EffectType type, int value, int duration, EffectTag tag) {
+    public Effect(EffectType type, int value, int duration, int status, EffectTag tag) {
         this.type = type;
         this.value = value;
         this.duration = duration;
@@ -28,7 +30,8 @@ public class Effect {
 
         String path;
         // Le path
-        if (type == EffectType.WORKOUT || type == EffectType.Flower_Feather)
+        List<EffectType> listBuff = List.of(EffectType.WORKOUT, EffectType.Flower_Feather, EffectType.Called_In_For_Cleanup);
+        if (listBuff.contains(type))
             path = "/images/effect/Icon_Buff.png";
         else
             path = "/images/effect/Icon_" + getType().name() + ".png";

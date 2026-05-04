@@ -107,9 +107,19 @@ public class EventCard extends Card{
                         attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
                         attente.play();
                     });
-                    effet3001.jouerProchaineAction(() -> {p.piocherCard(listADefausse.size(), plt, app);});
+                    effet3001.jouerProchaineAction(() -> {p.piocherCard(listADefausse.size(), plt, app, ()->{});
+                    });
                 }
             }
+            // Called In For Cleanup
+            case 3002 -> {
+                if (p.getFront().getData().getEffect(EffectType.Called_In_For_Cleanup) == null)
+                    p.getFront().applyEffect(new Effect(EffectType.Called_In_For_Cleanup, 1, -1, 1, EffectTag.BUFF));
+                else p.getFront().getData().getEffect(EffectType.Called_In_For_Cleanup).setValue(2);
+                app.plt.updateCharacPlayer(p, app, () -> {});
+            }
+            // Yumemi Style Special Snacks
+            case 3003 -> {}
         }
     }
 }

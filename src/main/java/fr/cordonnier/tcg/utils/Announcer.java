@@ -80,7 +80,7 @@ public enum Announcer {
                     StackPane root = new StackPane(fond, txt);
                     root.setId("Announcer");
                     root.setOpacity(0);
-                    if (player != null) if (app.plt.isPlayer1(player)) root.setRotate(180);
+                    //if (player != null) if (app.plt.isPlayer1(player)) root.setRotate(180);
                     System.out.println(player);
                     app.gameWindow.getChildren().add(root);
 

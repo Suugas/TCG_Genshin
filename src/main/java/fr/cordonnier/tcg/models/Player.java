@@ -7,10 +7,7 @@ import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.cards.*;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
-import javafx.animation.Timeline;
-import javafx.animation.TranslateTransition;
+import javafx.animation.*;
 import javafx.scene.Node;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
@@ -62,22 +59,34 @@ public class Player {
         pool.lancerDices();
     }
 
-    public void piocherCard(int x, Plateau plt, App app){
+    public void piocherCard(int x, Plateau plt, App app, Runnable finAction){
         int cartesAPiocher = Math.min(x, pioche.size()); // Sécurité si le deck est presque vide
         if (cartesAPiocher == 0) return;
 
+        Runnable actionApresPioche = ()->{
+            finAction.run();
+        };
+
+        int[] nbCartesPioche = {0};
+        Runnable validerNbCartesPioche = () -> {
+            nbCartesPioche[0]++;
+            if (nbCartesPioche[0] == cartesAPiocher) actionApresPioche.run();
+        };
+
         for(int y = 0; y < cartesAPiocher; y++) {
+
+
             int i = (int) (Math.random() * pioche.size());
             Card c = pioche.get(i);
             pioche.remove(c);
             main.add(c);
 
             // 🌟 On lance l'animation en lui donnant son "numéro" dans la file
-            animePiocheCard(c, plt, app, y, cartesAPiocher);
+            animePiocheCard(c, plt, app, y, cartesAPiocher, validerNbCartesPioche);
         }
     }
 
-    public void animePiocheCard(Card c, Plateau plt, App app, int index, int cartesAPiocher){
+    public void animePiocheCard(Card c, Plateau plt, App app, int index, int cartesAPiocher, Runnable finAction){
         // 1. Position de la pioche (Départ)
         Node piocheVisuelle = null;
         String idRecherche = (this == plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
@@ -119,13 +128,13 @@ public class Player {
         double endY = (this == plt.listPlayers[0]) ? 100 : screenHeight - 100;
 
         // 4. LES ANIMATIONS
-        javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
+        PauseTransition delay = new PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
 
         TranslateTransition vol1 = new TranslateTransition(Duration.millis(300), fausseCarte);
         vol1.setToX(targetCenterX - posStart[0]);
         vol1.setToY(targetCenterY - posStart[1]);
 
-        javafx.animation.ScaleTransition flipOut = new javafx.animation.ScaleTransition(Duration.millis(150), fausseCarte);
+        ScaleTransition flipOut = new ScaleTransition(Duration.millis(150), fausseCarte);
         flipOut.setToX(0);
         flipOut.setOnFinished(e -> {
             fausseCarte.setImage(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
@@ -134,16 +143,16 @@ public class Player {
             if (this == plt.listPlayers[0]) fausseCarte.setRotate(180);
         });
 
-        javafx.animation.ScaleTransition flipIn = new javafx.animation.ScaleTransition(Duration.millis(150), fausseCarte);
+        ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fausseCarte);
         flipIn.setToX(1);
 
-        javafx.animation.PauseTransition pauseLecture = new javafx.animation.PauseTransition(Duration.millis(800));
+        PauseTransition pauseLecture = new PauseTransition(Duration.millis(800));
 
         TranslateTransition vol2 = new TranslateTransition(Duration.millis(300), fausseCarte);
         vol2.setToX(endX - posStart[0]);
         vol2.setToY(endY - posStart[1]);
 
-        javafx.animation.SequentialTransition sequence = new javafx.animation.SequentialTransition(
+        SequentialTransition sequence = new SequentialTransition(
                 delay, vol1, flipOut, flipIn, pauseLecture, vol2
         );
 
@@ -152,6 +161,7 @@ public class Player {
             if (index == cartesAPiocher - 1) {
                 plt.updateMainP(app, this);
             }
+            finAction.run();
         });
 
         sequence.play();

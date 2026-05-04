@@ -3,6 +3,7 @@
     "id" : 3000,
     "name" : "\"A Blessing From 'M'\"",
     "description" : "Select a summon on your side to discard, convert its Usage(s) into up to 2 basic Elemental Dice of different types. If its usage count is no less than 3, then heal the most damaged character on your side for 2 HP.",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0
@@ -12,6 +13,7 @@
     "id" : 3001,
     "name" : "\"An Adventure Through the Morning Mist\"",
     "description" : "Put at most 2 cards with the lowest cost in your Hand at the bottom of your deck, then draw the same number of cards.\nAfter this card is Discarded: Adventure once.",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0
@@ -20,7 +22,8 @@
   {
     "id" : 3002,
     "name" : "\"Called In For Cleanup\"",
-    "description" : "",
+    "description" : "Your active character will deal +1 DMG the next time they deal DMG. (Can stack. Max +2)",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0
@@ -29,7 +32,8 @@
   {
     "id" : 3003,
     "name" : "Yumemi Style Special Snacks",
-    "description" : "",
+    "description" : "When this card enters your Hand: If your active character's HP is above 5, deal 1 Anemo DMG. Otherwise, heal them for 2 HP. After this effect is applied, draw 1 card and then discard this card.",
+    "drawable" : "false",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0
@@ -39,6 +43,7 @@
     "id" : 3004,
     "name" : "Wooden Toy Sword",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 1
@@ -48,6 +53,7 @@
     "id" : 3005,
     "name" : "Wind and Freedom",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0
@@ -57,6 +63,7 @@
     "id" : 3006,
     "name" : "Where Is the Unseen Razor?",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0
@@ -66,6 +73,7 @@
     "id" : 3007,
     "name" : "When the Crane Returned",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 1
@@ -75,6 +83,7 @@
     "id" : 3008,
     "name" : "Wave-Kissed Sands",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "UNALIGNED",
       "qte": 2
@@ -84,6 +93,7 @@
     "id" : 3009,
     "name" : "Water and Justice",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "UNALIGNED",
       "qte": 2
@@ -93,6 +103,7 @@
     "id" : 3010,
     "name" : "Void Rift",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0
@@ -102,6 +113,7 @@
     "id" : 3011,
     "name" : "Virda's Support",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "UNALIGNED",
       "qte": 2
@@ -111,6 +123,7 @@
     "id" : 3012,
     "name" : "Vicious Ancient Battle",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 0
@@ -120,6 +133,7 @@
     "id" : 3013,
     "name" : "Verdant Gift",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
       "qte": 1
@@ -129,6 +143,7 @@
     "id" : 3014,
     "name" : "Underwater Treasure Hunt",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -138,6 +153,7 @@
     "id" : 3015,
     "name" : "Undersea Treasure",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -147,6 +163,7 @@
     "id" : 3016,
     "name" : "Ultimate Surfing Buddy!",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -156,6 +173,7 @@
     "id" : 3017,
     "name" : "Toy Guard",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -165,6 +183,7 @@
     "id" : 3018,
     "name" : "Toss-Up",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -174,6 +193,7 @@
     "id" : 3019,
     "name" : "The Show Begins!",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -183,6 +203,7 @@
     "id" : 3020,
     "name" : "Thunder and Eternity",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -192,6 +213,7 @@
     "id" : 3021,
     "name" : "The Narzissenkreuz Adventure",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -201,6 +223,7 @@
     "id" : 3022,
     "name" : "The Legend of Vennessa",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -210,6 +233,7 @@
     "id" : 3023,
     "name" : "The Boar Princess",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -219,6 +243,7 @@
     "id" : 3024,
     "name" : "The Bestest Travel Companion!",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -228,6 +253,7 @@
     "id" : 3025,
     "name" : "Teyvat Fried Egg",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -237,6 +263,7 @@
     "id" : 3026,
     "name" : "Taroumaru's Savings",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -246,6 +273,7 @@
     "id" : 3027,
     "name" : "Tandoori Roast Chicken",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -255,6 +283,7 @@
     "id" : 3028,
     "name" : "Tada!",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -264,6 +293,7 @@
     "id" : 3029,
     "name" : "Sweet Madame",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -273,6 +303,7 @@
     "id" : 3030,
     "name" : "Sunyata Flower",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1

@@ -4,6 +4,7 @@
     "name" : "Bountiful Core",
     "element" : "DENDRO",
     "description" : "",
+    "drawable" : "false",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -14,6 +15,7 @@
     "name" : "test1",
     "element" : "PYRO",
     "description" : "",
+    "drawable" : "false",
     "cost" : [{
       "element": "PYRO",
       "qte": 1

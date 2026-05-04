@@ -8,12 +8,38 @@
     "data" : {
       "stackUlt": 0,
       "currentHp": 0,
-      "atkDgtType" : "PHYSICAL",
-      "skillDgtType" : "PYRO",
-      "ultDgtType" : "PYRO",
-      "costAtk" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "PYRO", "qte" : 3}],
-      "costUlt" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "cost" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "cost" : [{"element" : "PYRO", "qte" : 3}],
+          "dgtType" : "PYRO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "cost" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "PYRO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   },
   {
@@ -25,12 +51,38 @@
     "data" : {
       "stackUlt" : 0,
       "currentHp" : 10,
-      "atkDgtType" : "PHYSICAL",
-      "skillDgtType" : "PYRO",
-      "ultDgtType" : "PYRO",
-      "costAtk" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "PYRO", "qte" : 3}],
-      "costUlt" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "cost" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "cost" : [{"element" : "PYRO", "qte" : 3}],
+          "dgtType" : "PYRO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "cost" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "PYRO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   },
   {
@@ -42,12 +94,38 @@
     "data" :{
       "stackUlt" : 0,
       "currentHp" : 10,
-      "atkDgtType" : "PHYSICAL",
-      "skillDgtType" : "HYDRO",
-      "ultDgtType" : "HYDRO",
-      "costAtk" : [{"element" : "HYDRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "HYDRO", "qte" : 3}],
-      "costUlt" : [{"element" : "HYDRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "HYDRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "HYDRO", "qte" : 3}],
+          "dgtType" : "HYDRO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "HYDRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "HYDRO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   },
   {
@@ -59,12 +137,38 @@
     "data" :{
       "stackUlt" : 0,
       "currentHp" : 10,
-      "atkDgtType" : "PHYSICAL",
-      "skillDgtType" : "PYRO",
-      "ultDgtType" : "PYRO",
-      "costAtk" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "PYRO", "qte" : 3}],
-      "costUlt" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "PYRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "PYRO", "qte" : 3}],
+          "dgtType" : "PYRO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "PYRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "PYRO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   },
   {
@@ -76,12 +180,38 @@
     "data" :{
       "stackUlt" : 0,
       "currentHp" : 10,
-      "atkDgtType" : "PHYSICAL",
-      "skillDgtType" : "CRYO",
-      "ultDgtType" : "CRYO",
-      "costAtk" : [{"element" : "CRYO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "CRYO", "qte" : 3}],
-      "costUlt" : [{"element" : "CRYO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "CRYO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "CRYO", "qte" : 3}],
+          "dgtType" : "CRYO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "CRYO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "CRYO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   },
   {
@@ -93,12 +223,38 @@
     "data" :{
       "stackUlt" : 0,
       "currentHp" : 10,
-      "atkDgtType" : "PHYSICAL",
-      "skillDgtType" : "ELECTRO",
-      "ultDgtType" : "ELECTRO",
-      "costAtk" : [{"element" : "ELECTRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "ELECTRO", "qte" : 3}],
-      "costUlt" : [{"element" : "ELECTRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "ELECTRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "ELECTRO", "qte" : 3}],
+          "dgtType" : "ELECTRO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "ELECTRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "ELECTRO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   },
   {
@@ -110,12 +266,38 @@
     "data" :{
       "stackUlt" : 0,
       "currentHp" : 10,
-      "atkDgtType" : "PHYSICAL",
-      "skillDgtType" : "DENDRO",
-      "ultDgtType" : "DENDRO",
-      "costAtk" : [{"element" : "DENDRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "DENDRO", "qte" : 3}],
-      "costUlt" : [{"element" : "DENDRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "DENDRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "DENDRO", "qte" : 3}],
+          "dgtType" : "DENDRO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "DENDRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "DENDRO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   },
   {
@@ -127,12 +309,38 @@
     "data" :{
       "stackUlt" : 0,
       "currentHp" : 12,
-      "atkDgtType" : "PHYSICAL",
-      "skillDgtType" : "GEO",
-      "ultDgtType" : "GEO",
-      "costAtk" : [{"element" : "GEO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "GEO", "qte" : 3}],
-      "costUlt" : [{"element" : "GEO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "GEO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "GEO", "qte" : 3}],
+          "dgtType" : "GEO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "GEO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "GEO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   },
   {
@@ -144,12 +352,38 @@
     "data" :{
       "stackUlt" : 0,
       "currentHp" : 10,
-      "atkDgtType" : "ANEMO",
-      "skillDgtType" : "ANEMO",
-      "ultDgtType" : "ANEMO",
-      "costAtk" : [{"element" : "ANEMO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
-      "costSkill" :  [{"element" : "ANEMO", "qte" : 3}],
-      "costUlt" : [{"element" : "ANEMO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}]
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "ANEMO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "ANEMO",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "ANEMO", "qte" : 3}],
+          "dgtType" : "ANEMO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Abductive Reasoning",
+          "description" : "",
+          "costs" : [{"element" : "ANEMO", "qte" : 3}, {"element" : "ENERGY", "qte" : 2}],
+          "dgtType" : "ANEMO",
+          "dmg" : 6,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
     }
   }
 ]

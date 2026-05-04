@@ -120,7 +120,7 @@ public class Character {
                     if (plt.getOtherPlayer(p).getFront() != null) {
                         ActionManager actionManager = new ActionManager();
                         actionManager.ajouterAction(fin -> {
-                            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, app, null)));
+                            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, app, plt.getPlayingPlayer())));
                             pauseDemarrage.setOnFinished(e -> {
                                 fin.run();
                             });
@@ -229,7 +229,7 @@ public class Character {
             if (p.getSupportCard(4001) != null) { //Collective of Plenty
                 if (this.getData().getEffect(EffectType.WORKOUT) != null && this.getData().getEffect(EffectType.WORKOUT).status != 2)
                     this.getData().getEffect(EffectType.WORKOUT).setValue(this.getData().getEffect(EffectType.WORKOUT).getValue() + 2);
-                else this.getData().listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, EffectTag.BUFF));
+                else this.getData().listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
 
                 // TRIGGER
                 switch (this.getData().getEffect(EffectType.WORKOUT).status){
@@ -280,80 +280,9 @@ public class Character {
                 return;
             }
             case 1 -> {
-                // CIBLE AUTOMATIQUE : Le personnage actif de l'adversaire
-                Player adversaire = plt.getOtherPlayer(p);
-
-                // 1. BOUTON ATTAQUE NORMALE
-                VBox atkPane = getAtkDisplay(app);
-                atkPane.setCursor(Cursor.HAND);
-                atkPane.setOnMouseClicked(event -> {
-                    if (p.playing && adversaire.getFront() != null) {
-                        plt.resetActionVariables(app); // Nettoie l'interface
-
-                        // On demande à payer les dés
-                        app.displayDiceSelector(p, this.getData().getCostAtk(), true, () -> {
-                            // 🌟 CORRECTION 1 (SYSTÉMIQUE) : On résout la cible ICI, juste avant de tirer !
-                            Player targetPlayer = plt.getOtherPlayer(p);
-                            Character targetCharacter = targetPlayer.getFront();
-                            if (targetCharacter != null) {
-                                // ⚔️ L'attaque part toute seule sur la cible !
-                                this.lancerAttaque(targetCharacter, p, plt, app);
-                            } else {
-                                System.err.println("Error: No active character to attack.");
-                            }
-                        });
-                    }
-                });
-
-                // 2. BOUTON COMPÉTENCE (SKILL)
-                VBox skillPane = getSkillDisplay(app);
-                skillPane.setCursor(Cursor.HAND);
-                skillPane.setOnMouseClicked(event -> {
-                    if (p.playing && adversaire.getFront() != null) {
-                        plt.resetActionVariables(app);
-
-                        app.displayDiceSelector(p, this.getData().getCostSkill(), true, () -> {
-                            // 🌟 CORRECTION ICI AUSSI : Cible résolue au dernier moment !
-                            Player targetPlayer = plt.getOtherPlayer(p);
-                            Character targetCharacter = targetPlayer.getFront();
-                            if (targetCharacter != null) {
-                                this.lancerCompetence(targetCharacter, p, plt, app);
-                            }
-                        });
-                    }
-                });
-
-                // 3. BOUTON DÉCHAÎNEMENT ÉLÉMENTAIRE (ULTIME)
-                VBox ultPane = getUltDisplay(app);
-                ultPane.setCursor(Cursor.HAND);
-                ultPane.setOnMouseClicked(event -> {
-                    if (p.playing && adversaire.getFront() != null) {
-                        plt.resetActionVariables(app);
-
-                        // On vérifie d'abord l'énergie
-                        int energyRequise = 0;
-                        for (Cost c : this.getData().getCostUlt()) {
-                            if (c.getElement() == Element.ENERGY) energyRequise = c.getQte();
-                        }
-
-                        if (this.getData().getStackUlt() >= energyRequise) {
-                            app.displayDiceSelector(p, this.getData().getCostUlt(), true, () -> {
-                                // 🌟 CORRECTION ICI AUSSI : Cible résolue au dernier moment !
-                                Player targetPlayer = plt.getOtherPlayer(p);
-                                Character targetCharacter = targetPlayer.getFront();
-                                if (targetCharacter != null) {
-                                    this.lancerUltimate(targetCharacter, p, plt, app);
-                                }
-                            });
-                        } else {
-                            System.out.println("Pas assez d'énergie pour l'ultime !");
-                        }
-                    }
-                });
-
                 // Assemblage et affichage
                 HBox skillsBox = new HBox(5);
-                skillsBox.getChildren().addAll(atkPane, skillPane, ultPane);
+                for (Skill s: getData().getSkills()) skillsBox.getChildren().add(s.getDisplaySkill(app, p, this));
                 skillsBox.setAlignment(Pos.BOTTOM_CENTER);
                 skillsBox.setId("skills_" + p.getName());
 
@@ -387,43 +316,6 @@ public class Character {
 
     public void applyEffect(Effect e){
         getData().listEffect.add(e);
-    }
-
-    //----------------------------------------------
-    //                   SKILLS
-    //----------------------------------------------
-
-    public void lancerAttaque(Character c, Player p, Plateau plt, App app){
-        int dmg = 1;
-        dmg += calculDmgBuff(getData().getAtkDgtType(), p, plt, app);
-        c.getData().apply(getData().getAtkDgtType());
-
-        app.atk = false;
-        plt.grid.applyCss();
-        plt.grid.layout();
-        this.atkAnimation(dmg, c, p, plt, app);
-    }
-
-    public void lancerCompetence(Character c, Player p, Plateau plt, App app){
-        int dmg = 3;
-        dmg += calculDmgBuff(getData().getSkillDgtType(), p, plt, app);
-        c.getData().apply(getData().getSkillDgtType());
-        this.getData().setStackUlt(this.getData().getStackUlt() + 1);
-
-        app.skill = false;
-        plt.grid.applyCss();
-        plt.grid.layout();
-        this.skillAnimation(dmg, c, p, plt, app);
-    }
-
-    public void lancerUltimate(Character c, Player p, Plateau plt, App app){
-        int dmg = 6;
-        dmg += calculDmgBuff(getData().getUltDgtType(), p, plt, app);
-        c.getData().apply(getData().getUltDgtType());
-        app.ult = false;
-        plt.grid.applyCss();
-        plt.grid.layout();
-        this.ultAnimation(dmg, c, p, plt, app);
     }
 
     //----------------------------------------------
@@ -480,7 +372,7 @@ public class Character {
         }
         // Frozen
         if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.HYDRO)){
-            getData().listEffect.add(new Effect(EffectType.FROZEN, 0, 1, EffectTag.DOT));
+            getData().listEffect.add(new Effect(EffectType.FROZEN, 0, 1, 0, EffectTag.DOT));
             data.retirerElement(Element.CRYO);
             data.retirerElement(Element.HYDRO);
             return 1;
@@ -539,7 +431,7 @@ public class Character {
             if (!attaquant.checkEffect(EffectType.DENDRO_CORE_BUFF)) {
                 for (Character c : attaquant.getCharac()) {
                     if (c != null && c.getData() != null) {
-                        c.getData().listEffect.add(new Effect(EffectType.DENDRO_CORE_BUFF, 2, 1, EffectTag.BUFF));
+                        c.getData().listEffect.add(new Effect(EffectType.DENDRO_CORE_BUFF, 2, 1, 0, EffectTag.BUFF));
                     }
                 }
                 if (attaquant.getSum().size() < 4) {
@@ -556,7 +448,7 @@ public class Character {
             if (!attaquant.checkEffect(EffectType.Catalyzing_Field_Buff)) {
                 for (Character c : attaquant.getCharac()) {
                     if (c != null && c.getData() != null) {
-                        c.getData().listEffect.add(new Effect(EffectType.Catalyzing_Field_Buff, 1, 2, EffectTag.BUFF));
+                        c.getData().listEffect.add(new Effect(EffectType.Catalyzing_Field_Buff, 1, 2, 0, EffectTag.BUFF));
                     }
                 }
             }
@@ -570,7 +462,7 @@ public class Character {
     public void addShieldCrystallize(Player p){
         int nbShield = 0;
         for (Effect e: getData().listEffect) if(e.getType() == EffectType.SHIELD_Crystallize) nbShield += 1;
-        if (nbShield < 2) getData().listEffect.add(new Effect(EffectType.SHIELD_Crystallize, 1, -1, EffectTag.SHIELD));
+        if (nbShield < 2) getData().listEffect.add(new Effect(EffectType.SHIELD_Crystallize, 1, -1, 0, EffectTag.SHIELD));
     }
 
     //----------------------------------------------
@@ -582,6 +474,7 @@ public class Character {
 
         boolean dendroCoreDeclenche = false;
         boolean quickenDeclenche = false;
+        boolean Called_In_For_Cleanup = false;
 
         // 1. LECTURE (Sécurisée)
         for (Effect e: getData().listEffect){
@@ -600,6 +493,12 @@ public class Character {
                 e.setValue(2);
                 this.getData().getEffect(EffectType.WORKOUT).status = 2;
                 dmgBuff += 1;
+            }
+            // Called In For Cleanup
+            if (e.getType() == EffectType.Called_In_For_Cleanup){
+                dmgBuff += e.getValue();
+                Called_In_For_Cleanup = true;
+                System.out.println("Called In For Cleanup");
             }
         }
 
@@ -621,6 +520,9 @@ public class Character {
                     c.getData().listEffect.removeIf(effect -> effect.getDuration() <= 0);
                 }
             }
+        }
+        if (Called_In_For_Cleanup){
+            attaquant.getFront().getData().listEffect.removeIf(effect -> effect.getType() == EffectType.Called_In_For_Cleanup);
         }
 
         return dmgBuff;
@@ -669,210 +571,6 @@ public class Character {
     //----------------------------------------------
     //                  ANIMATION
     //----------------------------------------------
-
-    public void atkAnimation(int dmg, Character c,Player p, Plateau plt, App app){
-        final double[] posStart = this.getPos();
-        final double[] posEnd = c.getPos();
-        double dX = posEnd[0] - getPos()[0];
-        double dY = posEnd[1] - getPos()[1];
-
-        this.affichageInGame.setViewOrder(-1);
-        this.affichageInGame.getParent().setViewOrder(-1);
-        PauseTransition pause = new PauseTransition(Duration.millis(500));
-        // 1er Partie
-        ScaleTransition scale1 = new ScaleTransition(Duration.millis(500), affichageInGame);
-        TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), affichageInGame);
-        RotateTransition rotate1 = new RotateTransition(Duration.millis(300), affichageInGame);
-        ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
-        // 2e Partie
-        ScaleTransition scale2 = new ScaleTransition(Duration.millis(200), affichageInGame);
-        TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), affichageInGame);
-        ParallelTransition parallel2 = new ParallelTransition(scale2, translate2);
-        // 3e Partie
-        RotateTransition rotate3 = new RotateTransition(Duration.millis(100), affichageInGame);
-        TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), affichageInGame);
-        ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
-
-        scale1.setToX(1.5);
-        scale1.setToY(1.5);
-
-        if (plt.isPlayer1(p)){
-            translate1.setToY(dY/4);
-            translate1.setToX(dX/4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
-        }else {
-            translate1.setToY(-dY/4);
-            translate1.setToX(-dX/4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
-        }
-
-        scale2.setToY(1);
-        scale2.setToX(1);
-        if (plt.isPlayer1(p)){
-            translate2.setToY(-dY*(5/4));
-            translate2.setToX(-dX*(5/4));
-        }else {
-            translate2.setToY(dY*(5/4));
-            translate2.setToX(dX*(5/4));
-        }
-
-        translate3.setToX(0);
-        translate3.setToY(-15);
-        rotate3.setByAngle(0);
-
-        parallel1.setOnFinished(actionEvent -> {
-            parallel2.play();
-        });
-        parallel2.setOnFinished(actionEvent -> {
-            parallel3.play();
-            app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(data.getSkillDgtType()), 100, 10);
-            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, getData().getAtkDgtType(), p, plt, app)); // Change le DgtType selon atk/skill/ult
-            declencherEffetsApresAction(p, plt);
-            plt.updateCharacPlayer(plt.getOtherPlayer(p), app, () -> {});
-            c.subirAttaqueAnimation(app, () -> {
-                plt.finTour(app);
-            });
-        });
-        parallel3.setOnFinished(actionEvent -> {
-        });
-        parallel1.play();
-    }
-
-    public void skillAnimation(int dmg, Character c,Player p, Plateau plt, App app){
-        final double[] posStart = this.getPos();
-        final double[] posEnd = c.getPos();
-        double dX = posEnd[0] - getPos()[0];
-        double dY = posEnd[1] - getPos()[1];
-
-        this.affichageInGame.setViewOrder(-1);
-        this.affichageInGame.getParent().setViewOrder(-1);
-        PauseTransition pause = new PauseTransition(Duration.millis(500));
-        // 1er Partie
-        ScaleTransition scale1 = new ScaleTransition(Duration.millis(500), affichageInGame);
-        TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), affichageInGame);
-        RotateTransition rotate1 = new RotateTransition(Duration.millis(300), affichageInGame);
-        ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
-        // 2e Partie
-        ScaleTransition scale2 = new ScaleTransition(Duration.millis(200), affichageInGame);
-        TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), affichageInGame);
-        ParallelTransition parallel2 = new ParallelTransition(scale2, translate2);
-        // 3e Partie
-        RotateTransition rotate3 = new RotateTransition(Duration.millis(100), affichageInGame);
-        TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), affichageInGame);
-        ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
-
-        scale1.setToX(1.5);
-        scale1.setToY(1.5);
-
-        if (plt.isPlayer1(p)){
-            translate1.setToY(dY/4);
-            translate1.setToX(dX/4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
-        }else {
-            translate1.setToY(-dY/4);
-            translate1.setToX(-dX/4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
-        }
-
-        scale2.setToY(1);
-        scale2.setToX(1);
-        if (plt.isPlayer1(p)){
-            translate2.setToY(-dY*(5/4));
-            translate2.setToX(-dX*(5/4));
-        }else {
-            translate2.setToY(dY*(5/4));
-            translate2.setToX(dX*(5/4));
-        }
-
-        translate3.setToX(0);
-        translate3.setToY(-15);
-        rotate3.setByAngle(0);
-
-        parallel1.setOnFinished(actionEvent -> parallel2.play());
-        parallel2.setOnFinished(actionEvent -> {
-            parallel3.play();
-            app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(data.getSkillDgtType()), 100, 10);
-        });
-
-        parallel3.setOnFinished(event -> {
-            // 2. Et ON PASSE LE TOUR seulement maintenant !
-            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, getData().getSkillDgtType(), p, plt, app));
-
-            declencherEffetsApresAction(p, plt);
-
-            plt.updateCharac(app, () -> {});
-            plt.finTour(app);
-        });
-        parallel1.play();
-    }
-
-    public void ultAnimation(int dmg, Character c,Player p, Plateau plt, App app){
-        final double[] posStart = this.getPos();
-        final double[] posEnd = c.getPos();
-        double dX = posEnd[0] - getPos()[0];
-        double dY = posEnd[1] - getPos()[1];
-
-        this.affichageInGame.setViewOrder(-1);
-        this.affichageInGame.getParent().setViewOrder(-1);
-        PauseTransition pause = new PauseTransition(Duration.millis(500));
-        // 1er Partie
-        ScaleTransition scale1 = new ScaleTransition(Duration.millis(500), affichageInGame);
-        TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), affichageInGame);
-        RotateTransition rotate1 = new RotateTransition(Duration.millis(300), affichageInGame);
-        ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
-        // 2e Partie
-        ScaleTransition scale2 = new ScaleTransition(Duration.millis(200), affichageInGame);
-        TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), affichageInGame);
-        ParallelTransition parallel2 = new ParallelTransition(scale2, translate2);
-        // 3e Partie
-        RotateTransition rotate3 = new RotateTransition(Duration.millis(100), affichageInGame);
-        TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), affichageInGame);
-        ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
-
-        scale1.setToX(1.5);
-        scale1.setToY(1.5);
-
-        if (plt.isPlayer1(p)){
-            translate1.setToY(dY/4);
-            translate1.setToX(dX/4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
-        }else {
-            translate1.setToY(-dY/4);
-            translate1.setToX(-dX/4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
-        }
-
-        scale2.setToY(1);
-        scale2.setToX(1);
-        if (plt.isPlayer1(p)){
-            translate2.setToY(-dY*(5/4));
-            translate2.setToX(-dX*(5/4));
-        }else {
-            translate2.setToY(dY*(5/4));
-            translate2.setToX(dX*(5/4));
-        }
-
-        translate3.setToX(0);
-        translate3.setToY(-15);
-        rotate3.setByAngle(0);
-
-        parallel1.setOnFinished(actionEvent -> parallel2.play());
-        parallel2.setOnFinished(actionEvent -> {
-            parallel3.play();
-            app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(data.getUltDgtType()), 100, 10);
-        });
-
-        parallel3.setOnFinished(event -> {
-            // 2. Et ON PASSE LE TOUR seulement maintenant !
-            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, getData().getUltDgtType(), p, plt, app));
-
-            declencherEffetsApresAction(p, plt);
-
-            plt.updateCharac(app, () -> {});
-            plt.finTour(app);
-        });
-        parallel1.play();
-    }
 
     public void subirAttaqueAnimation(App app, Runnable actionDeFin) {
         if (this.affichageInGame != null) {
@@ -942,7 +640,7 @@ public class Character {
             if (workout != null && workout.status != 2) {
                 workout.setValue(workout.getValue() + 3); // Ou +2 selon l'action
             } else if (workout == null) {
-                workout = new Effect(EffectType.WORKOUT, 3, -1, EffectTag.BUFF);
+                workout = new Effect(EffectType.WORKOUT, 3, -1, 0, EffectTag.BUFF);
                 this.getData().listEffect.add(workout);
             }
 
@@ -967,60 +665,6 @@ public class Character {
     //             GETTER / SETTER
     //----------------------------------------------
 
-    @JsonIgnore
-    public VBox getAtkDisplay(App app){
-        String atkBorderColor = app.atk ? "#ffe235" : "#c88c56";
-        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/atk/" + this.getId() + "_atk_1.png"));
-        iv.setFitWidth(70);
-        iv.setPreserveRatio(true);
-        StackPane atkPane = new StackPane(iv);
-        atkPane.setStyle(
-                "-fx-border-color: " + atkBorderColor + ";" +
-                        "-fx-border-radius: 50%;" +
-                        "-fx-border-width: 5px;"
-        );
-        atkPane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        HBox cost = getCostDisplay(data.getCostAtk());
-        VBox res = new VBox(1, atkPane, cost);
-        res.setAlignment(Pos.BOTTOM_CENTER);
-        return res;
-    }
-    @JsonIgnore
-    public VBox getSkillDisplay(App app){
-        String BorderColor = app.skill ? "#ffe235" : "#c88c56";
-        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/skill/" + this.getId() + "_skill_1.png"));
-        iv.setFitWidth(70);
-        iv.setPreserveRatio(true);
-        StackPane skillPane = new StackPane(iv);
-        skillPane.setStyle(
-                "-fx-border-color: " + BorderColor + ";" +
-                        "-fx-border-radius: 50%;" +
-                        "-fx-border-width: 5px;"
-        );
-        skillPane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        HBox cost = getCostDisplay(data.getCostSkill());
-        VBox res = new VBox(1, skillPane, cost);
-        res.setAlignment(Pos.BOTTOM_CENTER);
-        return res;
-    }
-    @JsonIgnore
-    public VBox getUltDisplay(App app){
-        String BorderColor = app.ult ? "#ffe235" : "#c88c56";
-        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/ult/" + this.getId() + "_ult_1.png"));
-        iv.setFitWidth(70);
-        iv.setPreserveRatio(true);
-        StackPane atkPane = new StackPane(iv);
-        atkPane.setStyle(
-                "-fx-border-color: " + BorderColor + ";" +
-                        "-fx-border-radius: 50%;" +
-                        "-fx-border-width: 5px;"
-        );
-        atkPane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        HBox cost = getCostDisplay(data.getCostUlt());
-        VBox res = new VBox(1, atkPane, cost);
-        res.setAlignment(Pos.BOTTOM_CENTER);
-        return res;
-    }
     @JsonIgnore
     public HBox getCostDisplay(List<Cost> cost){
         HBox res = new HBox(1);
@@ -1094,35 +738,6 @@ public class Character {
     public boolean isFrozen() {
         for (Effect e: getData().listEffect) if (e.getType() == EffectType.FROZEN) return true;
         return false;
-    }
-    public List<Dice> getAtkCost(){
-        List<Dice> res = new ArrayList<>();
-        for (Cost c: getData().getCostAtk()){
-            for (int i=0; i<c.getQte(); i++) {
-                res.add(new Dice(c.getElement()));
-            }
-        }
-        return res;
-    }
-    public List<Dice> getSkillCost(){
-        List<Dice> res = new ArrayList<>();
-        for (Cost c: getData().getCostSkill()){
-            for (int i=0; i<c.getQte(); i++) {
-                res.add(new Dice(c.getElement()));
-            }
-        }
-        return res;
-    }
-    public List<Dice> getUltCost(){
-        List<Dice> res = new ArrayList<>();
-        for (Cost c: getData().getCostUlt()){
-            if (c.getElement() != Element.ENERGY) {
-                for (int i = 0; i < c.getQte(); i++) {
-                    res.add(new Dice(c.getElement()));
-                }
-            }
-        }
-        return res;
     }
     //----------------------------------------------
     //                  toString

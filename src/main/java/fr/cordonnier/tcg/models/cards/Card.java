@@ -37,6 +37,7 @@ public abstract class Card {
     private String name;
     public List<Cost> cost;
     public String description;
+    public boolean drawable;
     @JsonIgnore
     public boolean activation;
     @JsonIgnore
@@ -56,6 +57,7 @@ public abstract class Card {
         this.id = c.getId();
         this.name = c.getName();
         this.description = c.description;
+        this.drawable = c.drawable;
         // TRÈS IMPORTANT : On crée une NOUVELLE liste pour la copie
         if (c.getCost() != null) {
             this.cost = c.getCost();

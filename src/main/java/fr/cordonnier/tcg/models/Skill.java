@@ -1,6 +1,222 @@
 package fr.cordonnier.tcg.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import fr.cordonnier.tcg.App;
+import fr.cordonnier.tcg.utils.ImageCache;
+import javafx.animation.*;
+import javafx.geometry.Pos;
+import javafx.scene.Cursor;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+
+import java.util.ArrayList;
+import java.util.List;
+
 //@JsonIgnoreProperties(ignoreUnknown = true)
 public class Skill {
+    private String id;
+    private String name;
+    private String description;
+    private List<Cost> costs;
+    private DgtType dgtType;
+    private int dmg, heal;
+    private boolean giveUltStack;
+    @JsonIgnore
+    public VBox skillView;
 
+    public Skill(){
+        costs = new ArrayList<>();
+    }
+
+    public Skill(String id, String name, String description, List<Cost> cost, DgtType dgtType, int dmg, int heal) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.costs = cost;
+        this.dgtType = dgtType;
+        this.dmg = dmg;
+        this.heal = heal;
+    }
+
+    public static Skill copier(Skill skill) {
+        return new Skill(skill.getId(), skill.getName(), skill.getDescription(), skill.getCost(),  skill.dgtType, skill.dmg, skill.heal);
+    }
+
+    public VBox getDisplaySkill(App app,Player p, Character charac){
+        // Affichage des costs
+        HBox costDisplay = new HBox(1);
+        for(Cost c: costs){
+            costDisplay.getChildren().add(c.getCostDisplay());
+        }
+        costDisplay.setAlignment(Pos.CENTER);
+
+        // Affichage du Skill
+        String BorderColor = app.skillSelected != this ? "#ffe235" : "#c88c56";
+        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/skills/" + charac.getId() + "_" + this.id + ".png"));
+        iv.setFitWidth(70);
+        iv.setPreserveRatio(true);
+        StackPane skillPane = new StackPane(iv);
+        skillPane.setStyle(
+                "-fx-border-color: " + BorderColor + ";" +
+                        "-fx-border-radius: 50%;" +
+                        "-fx-border-width: 5px;"
+        );
+        skillPane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        VBox res = new VBox(1, skillPane, costDisplay);
+        res.setAlignment(Pos.BOTTOM_CENTER);
+
+        res.setCursor(Cursor.HAND);
+        Player adversaire = app.plt.getOtherPlayer(p);
+        res.setOnMouseClicked(event -> {
+            if (p.playing && adversaire.getFront() != null) {
+                app.plt.resetActionVariables(app); // Nettoie l'interface
+
+                // On demande à payer les dés
+                app.displayDiceSelector(p, costs, true, () -> {
+                    // 🌟 CORRECTION 1 (SYSTÉMIQUE) : On résout la cible ICI, juste avant de tirer !
+                    Character targetCharacter = adversaire.getFront();
+                    if (targetCharacter != null) {
+                        // ⚔️ L'attaque part toute seule sur la cible !
+                        this.lancerSkill(targetCharacter, p, app.plt, app);
+                    } else {
+                        System.err.println("Error: No active character to attack.");
+                    }
+                });
+            }
+        });
+        this.skillView = res;
+        return this.skillView;
+    }
+
+    public void lancerSkill(Character charac, Player p, Plateau plt, App app){
+        Character playingCharacter = p.getFront();
+        int dmg = this.dmg + playingCharacter.calculDmgBuff(dgtType, p, plt, app);
+        charac.getData().apply(dgtType);
+        if (giveUltStack) playingCharacter.getData().setStackUlt(playingCharacter.getData().getStackUlt() + 1);
+
+        app.skillSelected = null;
+        plt.grid.applyCss();
+        plt.grid.layout();
+        this.animation(dmg, charac, p, plt, app);
+    }
+
+    public void animation(int dmg, Character c,Player p, Plateau plt, App app){
+        Character playingCharacter = p.getFront();
+        final double[] posEnd = c.getPos();
+        double dX = posEnd[0] - playingCharacter.getPos()[0];
+        double dY = posEnd[1] - playingCharacter.getPos()[1];
+
+        playingCharacter.affichageInGame.setViewOrder(-1);
+        playingCharacter.affichageInGame.getParent().setViewOrder(-1);
+        PauseTransition pause = new PauseTransition(Duration.millis(500));
+        // 1er Partie
+        ScaleTransition scale1 = new ScaleTransition(Duration.millis(500), playingCharacter.affichageInGame);
+        TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), playingCharacter.affichageInGame);
+        RotateTransition rotate1 = new RotateTransition(Duration.millis(300), playingCharacter.affichageInGame);
+        ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
+        // 2e Partie
+        ScaleTransition scale2 = new ScaleTransition(Duration.millis(200), playingCharacter.affichageInGame);
+        TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), playingCharacter.affichageInGame);
+        ParallelTransition parallel2 = new ParallelTransition(scale2, translate2);
+        // 3e Partie
+        RotateTransition rotate3 = new RotateTransition(Duration.millis(100), playingCharacter.affichageInGame);
+        TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), playingCharacter.affichageInGame);
+        ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
+
+        scale1.setToX(1.5);
+        scale1.setToY(1.5);
+
+        if (plt.isPlayer1(p)){
+            translate1.setToY(dY/4);
+            translate1.setToX(dX/4);
+            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
+        }else {
+            translate1.setToY(-dY/4);
+            translate1.setToX(-dX/4);
+            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
+        }
+
+        scale2.setToY(1);
+        scale2.setToX(1);
+        if (plt.isPlayer1(p)){
+            translate2.setToY(-dY*(5/4));
+            translate2.setToX(-dX*(5/4));
+        }else {
+            translate2.setToY(dY*(5/4));
+            translate2.setToX(dX*(5/4));
+        }
+
+        translate3.setToX(0);
+        translate3.setToY(-15);
+        rotate3.setByAngle(0);
+
+        parallel1.setOnFinished(actionEvent -> {
+            parallel2.play();
+        });
+        parallel2.setOnFinished(actionEvent -> {
+            parallel3.play();
+            app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(dgtType), 100, 10);
+            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, dgtType, p, plt, app)); // Change le DgtType selon atk/skill/ult
+            playingCharacter.declencherEffetsApresAction(p, plt);
+            plt.updateCharacPlayer(plt.getOtherPlayer(p), app, () -> {});
+            c.subirAttaqueAnimation(app, () -> {
+                plt.finTour(app);
+            });
+        });
+        parallel3.setOnFinished(actionEvent -> {
+        });
+        parallel1.play();
+    }
+
+    //----------------------------------------------
+    //             GETTER / SETTER
+    //----------------------------------------------
+
+    public String getId() {
+        return id;
+    }
+    public String getName() {
+        return name;
+    }
+    public String getDescription() {
+        return description;
+    }
+    public List<Cost> getCost() {
+        return costs;
+    }
+    public DgtType getDgtType() {
+        return dgtType;
+    }
+    public int getDmg() {
+        return dmg;
+    }
+    public int getHeal() {
+        return heal;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+    public void setName(String name) {
+        this.name = name;
+    }
+    public void setDescription(String description) {
+        this.description = description;
+    }
+    public void setCost(List<Cost> cost) {
+        this.costs = cost;
+    }
+    public void setDgtType(DgtType dgtType) {
+        this.dgtType = dgtType;
+    }
+    public void setHeal(int heal) {
+        this.heal = heal;
+    }
+    public void setDmg(int dmg) {
+        this.dmg = dmg;
+    }
 }

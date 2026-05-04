@@ -160,7 +160,7 @@ public class SupportCard extends Card{
                 else {
                     status = 0;
                     if (p.getNextCharacter().getData().getEffect(EffectType.Flower_Feather) == null)
-                        p.getNextCharacter().getData().listEffect.add(new Effect(EffectType.Flower_Feather, 1, -1, EffectTag.BUFF));
+                        p.getNextCharacter().getData().listEffect.add(new Effect(EffectType.Flower_Feather, 1, -1, 0, EffectTag.BUFF));
                     else
                         p.getNextCharacter().getData().getEffect(EffectType.Flower_Feather).setValue(p.getNextCharacter().getData().getEffect(EffectType.Flower_Feather).getValue() + 1);
                 }

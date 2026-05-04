@@ -17,8 +17,7 @@ import java.util.List;
 
 public class CharacterData {
     private int stackUlt, currentHp;
-    private DgtType atkDgtType, skillDgtType, ultDgtType;
-    private List<Cost> costAtk, costSkill, costUlt;
+    private List<Skill> skills;
     @JsonIgnore
     public List<Effect> listEffect = new ArrayList<>();
     @JsonIgnore
@@ -40,13 +39,8 @@ public class CharacterData {
     public CharacterData(CharacterData other) {
         this.inFront = false;
         this.currentHp = other.currentHp;
-        this.atkDgtType = other.atkDgtType;
-        this.skillDgtType = other.skillDgtType;
-        this.ultDgtType = other.ultDgtType;
 
-        this.costAtk = other.costAtk != null ? new ArrayList<>(other.costAtk) : new ArrayList<>();
-        this.costSkill = other.costSkill != null ? new ArrayList<>(other.costSkill) : new ArrayList<>();
-        this.costUlt = other.costUlt != null ? new ArrayList<>(other.costUlt) : new ArrayList<>();
+        this.skills = other.getSkills() != null ? new ArrayList<>(other.getSkills()) : new ArrayList<>();
 
         this.stackUlt = 0;
     }
@@ -181,7 +175,7 @@ public class CharacterData {
 
     @JsonIgnore
     public VBox getDisplayStackUlt(){
-        int nbStacks = getCostUlt().getLast().getQte();
+        int nbStacks = skills.getLast().getCost().getLast().getQte();
         VBox res = new VBox();
 
         for (int i=1; i<=nbStacks; i++) {
@@ -218,6 +212,10 @@ public class CharacterData {
 
     public boolean getFront(){ return inFront;}
 
+    public List<Skill> getSkills(){
+        return skills;
+    }
+
     public void setStackUlt(int stacks){
         stackUlt = stacks;
     }
@@ -227,42 +225,6 @@ public class CharacterData {
     }
 
     public void setInFront(boolean b){inFront = b;};
-
-    public DgtType getAtkDgtType() {
-        return atkDgtType;
-    }
-
-    public DgtType getSkillDgtType() {
-        return skillDgtType;
-    }
-
-    public DgtType getUltDgtType() {
-        return ultDgtType;
-    }
-
-    public List<Cost> getCostAtk() {
-        return costAtk;
-    }
-
-    public void setCostAtk(List<Cost> coutAtk) {
-        this.costAtk = coutAtk;
-    }
-
-    public List<Cost> getCostSkill() {
-        return costSkill;
-    }
-
-    public void setCostSkill(List<Cost> coutSkill) {
-        this.costSkill = coutSkill;
-    }
-
-    public List<Cost> getCostUlt() {
-        return costUlt;
-    }
-
-    public void setCostUlt(List<Cost> coutUlt) {
-        this.costUlt = coutUlt;
-    }
 
     public boolean isDead(){
         return (currentHp <= 0);

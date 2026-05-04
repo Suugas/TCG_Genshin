@@ -8,5 +8,6 @@ public enum EffectType {
     FROZEN,
     Catalyzing_Field_Buff,
     WORKOUT,
-    Flower_Feather
+    Flower_Feather,
+    Called_In_For_Cleanup
 }

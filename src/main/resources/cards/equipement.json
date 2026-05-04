@@ -4,6 +4,7 @@
     "name" : "0",
     "type" : "WEAPON",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -14,6 +15,7 @@
     "name" : "\"Hear Me — Let Us Raise the Chalice of Love!\"",
     "type" : "TALENT",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "HYDRO  ",
       "qte": 3
@@ -24,6 +26,7 @@
     "name" : "\"Humanity's Name\" Unfettered",
     "type" : "TALENT",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "PYRO  ",
       "qte": 1
@@ -34,6 +37,7 @@
     "name" : "\"Once Stood Against the Tide of Dark Waters Like Bedrock...\"",
     "type" : "TALENT",
     "description" : "",
+    "drawable" : "true",
     "cost" : [{
       "element": "GEO  ",
       "qte": 1

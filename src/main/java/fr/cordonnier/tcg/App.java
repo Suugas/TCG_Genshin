@@ -67,6 +67,7 @@ public class App extends Application{
     // Attribut de Game
     public int gameState = 0;
     public boolean atk, skill, ult; // Ces 3 variables servent à savoir si une compétence est en cours d'utilisation
+    public Skill skillSelected;
     public Player nextPlayer;
     public ParticleSystem particleSystem;
     public Region fog = new Region();
@@ -578,23 +579,19 @@ public class App extends Application{
                         // On met à jour sans provoquer le crash de DicePool
                         plt.updateMain(this);
 
-                        int dureePose = 0;
+                        int[] valideFinPioche = {0};
+                        Runnable testFinPioche = () -> {
+                            if (valideFinPioche[0] == 0) valideFinPioche[0]++;
+                            else fin.run();
+                        };
 
                         // 🌟 REPIOCHE DYNAMIQUE AVEC ANIMATION 🌟
                         if (cartesARepiocher[0] > 0) {
-                            plt.listPlayers[0].piocherCard(cartesARepiocher[0], plt, this);
-                            dureePose = 2;
-                        }
+                            plt.listPlayers[0].piocherCard(cartesARepiocher[0], plt, this, testFinPioche);
+                        }else testFinPioche.run();
                         if (cartesARepiocher[1] > 0) {
-                            plt.listPlayers[1].piocherCard(cartesARepiocher[1], plt, this);
-                            dureePose = 2;
-                        }
-
-                        PauseTransition pause = new PauseTransition(Duration.seconds(dureePose));
-                        pause.setOnFinished(event -> {
-                            fin.run();
-                        });
-                        pause.play();
+                            plt.listPlayers[1].piocherCard(cartesARepiocher[1], plt, this, testFinPioche);
+                        }else testFinPioche.run();
                     }
                 });
             }
@@ -1173,28 +1170,32 @@ public class App extends Application{
             // On fait piocher les joueurs
                 ActionManager piochage = new ActionManager();
                 piochage.jouerProchaineAction(() -> {
+                    int[] nbPlayerFinit = {0};
+
+                    Runnable verifFin = () -> {
+                        if (nbPlayerFinit[0] == 0) nbPlayerFinit[0]++;
+                        else if (nbPlayerFinit[0] == 1) fin.run();
+                    };
 
                     for(Player pl: plt.listPlayers) {
                         int i = 10 - pl.getMain().size();
                         if (i > 2) i = 2;
-                        pl.piocherCard(i, plt, this); // J'utilise ta nouvelle méthode animée !
+                        pl.piocherCard(i, plt, this, verifFin);
                     }
-
-                    PauseTransition attente = new PauseTransition(Duration.millis(1500));
-                    attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
-                    attente.play();
                 });
         }); // PIOCHAGE
 
         manager.ajouterAction(fin -> {
-            PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, this, null)));
+            PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, this, plt.getPlayingPlayer())));
             pause.setOnFinished(end -> {
                 fin.run();
             });
             pause.play();
         });
 
-        manager.ajouterAction(this::rollPhase);
+        manager.ajouterAction(fin -> {
+            rollPhase(fin);
+        });
 
         manager.jouerProchaineAction(() -> {
             p1.setFinTour(false);
@@ -1459,9 +1460,10 @@ public class App extends Application{
         // On parcourt toutes les cartes chargées au démarrage (listCards)
         for (List<Card> categorie : listCards) {
             for (Card nouvelleCarte : categorie) {
+                if (nouvelleCarte.drawable) {
                     var stream = getClass().getResourceAsStream("/images/cards/cards/" + nouvelleCarte.getId() + "_Card.jpg");
 
-                    if (stream != null){
+                    if (stream != null) {
                         ImageView view = new ImageView(new Image(stream));
                         view.setFitWidth(100);
                         view.setPreserveRatio(true);
@@ -1482,6 +1484,7 @@ public class App extends Application{
                         );
                         catalogue.getChildren().add(view);
                     }
+                }
             }
         }
 

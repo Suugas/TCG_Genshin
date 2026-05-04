@@ -809,7 +809,10 @@ public class Plateau {
             hB.setOnMouseExited(event -> {
                 entring.stop();
                 exiting.play();
-                if (p.getFront() != null) p.getFront().displaySkillCharac(p, this, app);
+                if (p.getFront() != null)
+                    Platform.runLater(() -> {
+                        p.getFront().displaySkillCharac(p, this, app);
+                    });
             });
 
 
