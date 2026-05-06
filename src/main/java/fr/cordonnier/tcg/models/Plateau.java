@@ -303,10 +303,11 @@ public class Plateau {
             if (app.gameState == 1 && !app.entre2Tour) {
                 app.entre2Tour = true;
 
-                resetActionVariables(app);
+                Player joueurActif = getPlayingPlayer();
+
+                resetActionVariables(app, joueurActif);
                 resetPlayer(app);
 
-                Player joueurActif = getPlayingPlayer();
                 if (joueurActif == null) {
                     app.entre2Tour = false;
                     return; // Si personne ne joue, on annule tout
@@ -538,20 +539,22 @@ public class Plateau {
     }
 
     // Dans Plateau.java
-    public void resetActionVariables(App app) {
+    public void resetActionVariables(App app, Player p) {
         // 1. On annule toutes les intentions d'attaque
         app.atk = false;
         app.skill = false;
         app.ult = false;
         this.cardClicked = false;
-        getPlayingPlayer().carteSelected = null;
-        removeIndicSummons();
 
         // 3. On rafraîchit l'affichage des skills pour qu'ils redeviennent "dorés" (non sélectionnés)
         Player joueurActif = getPlayingPlayer();
         if (joueurActif != null && joueurActif.getFront() != null) {
+            joueurActif.carteSelected = null;
             removeIndic3000(joueurActif);
+            removeIndicWoodenSword(joueurActif);
+            removeIndicQuickKnit(joueurActif);
         }
+        removeIndicSummons();
     }
 
     //----------------------------------------------
@@ -602,6 +605,7 @@ public class Plateau {
     // ÉQUIPEMENT
     public void displayIndicEquipement(Player p, App app, EquipementCard c) {
         for (Character charac: p.getCharac()) {
+            if (charac.affichageInGame == null) continue;
             if (conditionEquipement(c, charac)) {
                 // SETUP
                 Region affichage = new Region();
@@ -639,7 +643,9 @@ public class Plateau {
 
     public void removeIndicEquipement(Player p) {
         for (Character charac: p.getCharac()) {
-            charac.affichageInGame.getChildren().removeIf(node -> "INDIC_EQUIPEMENT".equals(node.getId()));
+            if (charac.affichageInGame != null) {
+                charac.affichageInGame.getChildren().removeIf(node -> "INDIC_EQUIPEMENT".equals(node.getId()));
+            }
         }
     }
 
@@ -701,6 +707,93 @@ public class Plateau {
         // On parcourt tous les éléments du plateau, et on supprime
         // celui (ou ceux) qui portent l'ID "INDIC_SUMMONS"
         this.grid.getChildren().removeIf(node -> "INDIC_SUMMONS".equals(node.getId()));
+    }
+
+    // WOODEN TOY SWORD — Heal sur personnage choisi
+    public void displayIndicWoodenSword(Player p, App app, EventCard c) {
+        for (Character charac : p.getCharac()) {
+            // On ne propose que les personnages vivants
+            if (charac.getCurrentHp() <= 0) continue;
+
+            // SETUP
+            Region affichage = new Region();
+            affichage.setId("INDIC_WOODEN_SWORD");
+            affichage.setMaxSize(
+                    charac.affichageInGame.getWidth(),
+                    charac.affichageInGame.getHeight()
+            );
+            affichage.setStyle(
+                    "-fx-background-color: rgba(255, 215, 0, 0.3);" +
+                            "-fx-border-color: gold;" +
+                            "-fx-border-width: 3px;" +
+                            "-fx-border-radius: 10px;" +
+                            "-fx-background-radius: 5px;"
+            );
+            affichage.setCursor(Cursor.HAND);
+
+            // ANIMATION clignotante
+            FadeTransition clignotement = new FadeTransition(Duration.seconds(0.8), affichage);
+            clignotement.setFromValue(0.2);
+            clignotement.setToValue(0.9);
+            clignotement.setCycleCount(Timeline.INDEFINITE);
+            clignotement.setAutoReverse(true);
+            clignotement.play();
+
+            affichage.setOnMouseClicked(event -> {
+                removeIndicWoodenSword(p);
+                c.executerCarte(p, this, app, null, charac); // on passe le Character cliqué
+                event.consume();
+            });
+
+            charac.affichageInGame.getChildren().add(affichage);
+        }
+    }
+
+    public void removeIndicWoodenSword(Player p) {
+        for (Character charac : p.getCharac()) {
+            if (charac.affichageInGame != null) {
+                charac.affichageInGame.getChildren().removeIf(node -> "INDIC_WOODEN_SWORD".equals(node.getId()));
+            }
+        }
+    }
+
+    // QUICK KNIT
+    public void displayIndicQuickKnit(Player p, App app, EventCard c) {
+        for (Summons s : p.getSum()) {
+            Region affichage = new Region();
+            affichage.setId("INDIC_QUICK_KNIT");
+            affichage.setMaxSize(s.getAffichageZone().getWidth(), s.getAffichageZone().getHeight());
+            affichage.setStyle(
+                    "-fx-background-color: rgba(255, 215, 0, 0.3);" +
+                            "-fx-border-color: gold;" +
+                            "-fx-border-width: 3px;" +
+                            "-fx-border-radius: 10px;" +
+                            "-fx-background-radius: 5px;"
+            );
+            affichage.setCursor(Cursor.HAND);
+
+            FadeTransition clignotement = new FadeTransition(Duration.seconds(0.8), affichage);
+            clignotement.setFromValue(0.2);
+            clignotement.setToValue(0.9);
+            clignotement.setCycleCount(Timeline.INDEFINITE);
+            clignotement.setAutoReverse(true);
+            clignotement.play();
+
+            affichage.setOnMouseClicked(event -> {
+                removeIndicQuickKnit(p);
+                c.executerCarte(p, this, app, s, null);
+                event.consume();
+            });
+
+            s.getAffichageZone().getChildren().add(affichage);
+        }
+    }
+
+    public void removeIndicQuickKnit(Player p) {
+        for (Summons s : p.getSum()) {
+            s.getAffichageZone().getChildren()
+                    .removeIf(node -> "INDIC_QUICK_KNIT".equals(node.getId()));
+        }
     }
 
     //----------------------------------------------

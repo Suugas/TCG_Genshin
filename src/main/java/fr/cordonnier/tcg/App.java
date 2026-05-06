@@ -11,6 +11,7 @@ import fr.cordonnier.tcg.loader.LoadCharacter;
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.Character;
 import fr.cordonnier.tcg.models.cards.Card;
+import fr.cordonnier.tcg.models.cards.EventCard;
 import fr.cordonnier.tcg.models.cards.Summons;
 
 import fr.cordonnier.tcg.models.cards.Summons;
@@ -694,7 +695,6 @@ public class App extends Application{
             vue3D.setFill(Color.TRANSPARENT);
 
             PerspectiveCamera camera = new PerspectiveCamera(true);
-            // 🌟 1. CORRECTION DU ZOOM : On recule la caméra de -800 à -1400
             camera.setTranslateZ(-1400);
             camera.setNearClip(0.1);
             camera.setFarClip(3000.0);
@@ -710,7 +710,6 @@ public class App extends Application{
             boolean[] relanceFaite = {false, false};
             List<Dice> tousLesDes = new ArrayList<>();
 
-            // 🌟 3. CRÉATION DE L'EFFET DROPSHADOW (Pour la sélection)
             DropShadow effetSelection = new DropShadow(BlurType.THREE_PASS_BOX, Color.GOLD, 30, 0.6, 0, 0);
 
             // --- 2. LOGIQUE POUR CHAQUE JOUEUR ---
@@ -734,69 +733,75 @@ public class App extends Application{
                 if (estJoueur1) btnConfirmer.setRotate(180);
                 layerUI.getChildren().add(btnConfirmer);
 
-                // --- 3. GÉNÉRATION ET LANCER DES DÉS ---
-                for (int i = 0; i < nombreDes; i++) {
-                    Dice de = new Dice(Dice.lancer());
-                    de.preparerVue3D(estJoueur1);
+                // ✅ Calcul du nombre de dés garantis et à lancer
+                int nbGarantis = p.guaranteedDices.size();
+                int nbALancer = nombreDes - nbGarantis;
+                int[] desArrivés = {0};
 
+                // --- PHASE 1 : Dés garantis posés directement sans animation ---
+                for (int i = 0; i < nbGarantis; i++) {
+                    Dice de = new Dice(p.guaranteedDices.get(i).getFace());
+                    de.preparerVue3D(estJoueur1);
                     desDuJoueur.add(de);
                     tousLesDes.add(de);
                     monde3D.getChildren().add(de.getVue3D());
 
-                    // Départ (Hors écran, haut ou bas)
+                    int colonne = i % 4;
+                    int ligne = i / 4;
+                    double baseX = (colonne - 1.5) * 200;
+                    double baseY = estJoueur1 ? -160 + (ligne * 85) : 80 + (ligne * 85);
+                    de.getVue3D().setTranslateX(baseX);
+                    de.getVue3D().setTranslateY(baseY);
+
+                    // Teinte cyan pour montrer que ce dé est garanti
+                    ((PhongMaterial) de.getVue3D().getMaterial()).setDiffuseColor(Color.CYAN);
+                }
+                p.guaranteedDices.clear();
+
+                // --- PHASE 2 : Dés aléatoires lancés avec animation ---
+                for (int i = nbGarantis; i < nombreDes; i++) {
+                    Dice de = new Dice(Dice.lancer());
+                    de.preparerVue3D(estJoueur1);
+                    desDuJoueur.add(de);
+                    tousLesDes.add(de);
+                    monde3D.getChildren().add(de.getVue3D());
+
                     double startX = estJoueur1 ? -(w / 2) - 400 : (w / 2) + 400;
                     double startY = estJoueur1 ? -(h / 2) - 400 : (h / 2) + 400;
-
                     startX += (Math.random() - 0.5) * 150;
                     startY += (Math.random() - 0.5) * 150;
 
-                    // 🌟 NOUVEAU PLACEMENT : Plus proche du centre + Chaos contrôlé
-                    int colonne = i % 4; // 0, 1, 2, 3
-                    int ligne = i / 4;   // 0, 1
-
-                    double espacementX = 200; // Espace horizontal
-                    double espacementY = 85;  // Espace vertical
-
-                    // 1. La grille de base (centrée sur X=0)
-                    double baseX = (colonne - 1.5) * espacementX;
-
-                    // J1 atterrit plus bas (vers -160), J2 atterrit plus haut (vers 80)
-                    // Cela les rapproche grandement de la ligne centrale des personnages
-                    double baseY = estJoueur1 ? -160 + (ligne * espacementY) : 80 + (ligne * espacementY);
-
-                    // 2. Le Chaos (Variation aléatoire de +/- 30 pixels max)
-                    // Ils auront l'air jetés au hasard, mais la grille de base les empêche de se toucher !
+                    int colonne = i % 4;
+                    int ligne = i / 4;
+                    double baseX = (colonne - 1.5) * 200;
+                    double baseY = estJoueur1 ? -160 + (ligne * 85) : 80 + (ligne * 85);
                     double targetX = baseX + (Math.random() - 0.5) * 60;
                     double targetY = baseY + (Math.random() - 0.5) * 60;
 
-                    // Lancement initial
                     de.lancerDeAnimation(startX, startY, targetX, targetY, () -> {
-
-                        // --- 4. INTERACTIONS (SÉLECTION 3D) ---
                         MeshView model = de.getVue3D();
-
-                        // On récupère la matière 3D du dé pour la modifier
                         PhongMaterial materielDe = (PhongMaterial) model.getMaterial();
 
                         model.setOnMouseClicked(event -> {
                             if (relanceFaite[indexJoueur]) return;
-
                             de.isClicked = !de.isClicked;
-                            if (de.isClicked) {
-                                // 🌟 EFFET VISUEL 3D : On teinte la texture en Jaune/Or brillant
-                                materielDe.setDiffuseColor(Color.rgb(200, 100, 100));
-                            } else {
-                                // 🌟 RETOUR À LA NORMALE : Le Blanc rend la texture à ses couleurs d'origine
-                                materielDe.setDiffuseColor(Color.WHITE);
-                            }
+                            if (de.isClicked) materielDe.setDiffuseColor(Color.rgb(200, 100, 100));
+                            else materielDe.setDiffuseColor(Color.WHITE);
                         });
 
-                        // Fait apparaitre le bouton quand tous les dés ont fini de voler
-                        if (btnConfirmer.getOpacity() == 0) {
+                        // ✅ Bouton visible quand tous les dés animés sont arrivés
+                        desArrivés[0]++;
+                        if (desArrivés[0] == nbALancer) {
                             btnConfirmer.setOpacity(1);
                             btnConfirmer.setDisable(false);
                         }
                     });
+                }
+
+                // ✅ Si tous les dés sont garantis, le bouton apparaît immédiatement
+                if (nbALancer == 0) {
+                    btnConfirmer.setOpacity(1);
+                    btnConfirmer.setDisable(false);
                 }
 
                 // --- 5. LOGIQUE DE RELANCE ET VALIDATION ---
@@ -816,9 +821,7 @@ public class App extends Application{
 
                         for (Dice d : desDuJoueur) {
                             if (d.isClicked) {
-                                // On retire la couleur de sélection avant qu'il ne rebondisse
                                 ((PhongMaterial) d.getVue3D().getMaterial()).setDiffuseColor(Color.WHITE);
-
                                 d.relancerDeAnimation(() -> {
                                     rebondsFinis[0]++;
                                     if (rebondsFinis[0] == totalRebonds) {
@@ -1548,7 +1551,7 @@ public class App extends Application{
     // Méthode utilitaire pour vérifier l'unicité
     private boolean deckContientCarte(Deck deck, int cardId) {
         for (Card c : deck.getCards()) {
-            if (c != null && c.getId() == cardId) return true;
+            if (c != null && c.getId() == cardId && !(c instanceof EventCard)) return true;
         }
         return false;
     }

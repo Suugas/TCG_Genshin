@@ -174,7 +174,7 @@ public class Character {
                                 .anyMatch(n -> "INDIC_EQUIPEMENT".equals(n.getId()));
                         if (aIndicateur) return;
 
-                        plt.resetActionVariables(app);
+                        plt.resetActionVariables(app, app.plt.getPlayingPlayer());
 
                         // On vérifie si CETTE carte a déjà le menu d'ouvert
                         boolean aDejaLeMenu = cardLayout.getChildren().stream()

@@ -9,5 +9,5 @@ public enum EffectType {
     Catalyzing_Field_Buff,
     WORKOUT,
     Flower_Feather,
-    Called_In_For_Cleanup
+    Called_In_For_Cleanup,
 }

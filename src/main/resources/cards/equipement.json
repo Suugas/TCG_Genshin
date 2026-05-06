@@ -6,7 +6,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -17,7 +17,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "HYDRO  ",
+      "element": "HYDRO",
       "qte": 3
     }]
   },
@@ -28,7 +28,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -39,8 +39,52 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "GEO  ",
+      "element": "GEO",
       "qte": 1
+    }]
+  },
+  {
+    "id" : 2004,
+    "name" : "Wine-Stained Tricorne",
+    "type" : "ARTEFACT",
+    "description" : "When the character uses a Skill or equips a Talent: Spend 1 less Hydro Die. (Once per Round)\n(A character can equip a maximum of 1 Artifact)",
+    "drawable" : "true",
+    "cost" : [{
+      "element": "UNALIGNED",
+      "qte": 2
+    }]
+  },
+  {
+    "id" : 2005,
+    "name" : "Broken Rime's Echo",
+    "type" : "ARTEFACT",
+    "description" : "When you play a Talent card or a Character uses a Skill: Spend 1 less Cryo Die. (Once per Round)\n(A character can equip a maximum of 1 Artifact)",
+    "drawable" : "true",
+    "cost" : [{
+      "element": "UNALIGNED",
+      "qte": 2
+    }]
+  },
+  {
+    "id" : 2006,
+    "name" : "Blizzard Strayer",
+    "type" : "ARTEFACT",
+    "description" : "When the character uses a Skill or equips a Talent: Spend 1 less Cryo Die. (Once per Round)\nRoll Phase: 2 of the starting Elemental Dice you roll are always guaranteed to be Cryo Dice.\n(A character can equip a maximum of 1 Artifact.)",
+    "drawable" : "true",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 2
+    }]
+  },
+  {
+    "id" : 2007,
+    "name" : "Heart of Depth",
+    "type" : "ARTEFACT",
+    "description" : "When the character uses a Skill or equips a Talent: Spend 1 less Hydro Die. (Once per Round)\nRoll Phase: 2 of the starting Elemental Dice you roll are always guaranteed to be Hydro Dice.\n(A character can equip a maximum of 1 Artifact.)",
+    "drawable" : "true",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 2
     }]
   }
 ]

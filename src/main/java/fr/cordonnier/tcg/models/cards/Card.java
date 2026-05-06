@@ -3,6 +3,7 @@ package fr.cordonnier.tcg.models.cards;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
+import fr.cordonnier.tcg.models.Character;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.scene.Node;
 import javafx.application.Application;
@@ -70,30 +71,29 @@ public abstract class Card {
     public abstract Card copier();
 
     public void executerCarte(Player p, Plateau plt, App app, Card card) {
-        // 1. Nettoyage : On ferme le menu de la carte s'il est ouvert et on retire la zone
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
         plt.cardClicked = false;
         plt.updateCharac(app, () -> {});
 
-        // ACTION a éxécuté
+        // ✅ On calcule le coût effectif avec les réductions du personnage actif
+        List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
+
         Runnable action = () -> {
+            p.getFront().getData().costReductions.forEach(cr -> {
+                if (cr.estDisponible()) cr.consommer();
+            });
             p.useCard(this, plt, app, null);
             plt.updateMainP(app, p);
-
-            // 🌟 CORRECTION 4 : L'invocation n'active pas son effet (attaque) quand on la pose !
-            // Elle le fera uniquement à la fin du tour.
-            if (!(this instanceof Summons)) {
-                activation(p, plt, app, null);
-            }
+            if (!(this instanceof Summons)) activation(p, plt, app, null, null);
         };
 
-        // 2. La logique de coût et d'activation
-        if (Cost.calculerQte(cost) == 0) {
+        if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
-        } else if (DicePool.rechercherDices(cost, p.getPool().getPool(), p) != null || cost.getFirst().getElement() == Element.MATCHING) {
-            app.displayDiceSelector(p, this.getCost(), true, action);
+        } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
+                || coutEffectif.getFirst().getElement() == Element.MATCHING) {
+            app.displayDiceSelector(p, coutEffectif, true, action);
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }
@@ -147,17 +147,18 @@ public abstract class Card {
 
                     // 1. LE GRAND NETTOYAGE D'ABORD !
                     // On efface tout ce qui traînait avant (y compris les anciens indicateurs)
-                    plt.resetActionVariables(app);
+                    plt.resetActionVariables(app, app.plt.getPlayingPlayer());
 
                     if (this instanceof Summons || this instanceof SupportCard) {
-                        System.out.println("CARTE DE ZONE DETECTÉE !");
                         plt.displayIndicSummSupp(p, app, this);
                     }else if(this instanceof EquipementCard){
-                        System.out.println("CARTE DE EQUIPEMENT DETECTÉE !");
                         plt.displayIndicEquipement(p, app, (EquipementCard)this);
                     }else if(this instanceof EventCard){
-                        System.out.println("CARTE DE EQUIPEMENT DETECTÉE !");
-                        plt.displayIndic3000(p, app, (EventCard)this);
+                        switch (id){
+                            case 3000 -> plt.displayIndic3000(p, app, (EventCard)this);
+                            case 3004 -> plt.displayIndicWoodenSword(p, app, (EventCard) this);
+                            case 3033 -> plt.displayIndicQuickKnit(p, app, (EventCard) this);
+                        }
                     }
                     // (Astuce : tu pourras rajouter "|| this instanceof SupportCard" plus tard si besoin)
 
@@ -276,7 +277,7 @@ public abstract class Card {
                 // Ce code ne s'exécutera QUE quand le joueur cliquera sur "Valider" !
                 System.out.println("Carte mise à la poubelle : " + this.getName());
 
-                if (p.getSupportCard(4002) != null) p.getSupportCard(4002).activation(p, plt, app, null);
+                if (p.getSupportCard(4002) != null) p.getSupportCard(4002).activation(p, plt, app, null, null);
 
                 p.getMain().remove(this);
                 plt.updateMain(app);
@@ -305,7 +306,7 @@ public abstract class Card {
         return l;
     }
 
-    public abstract void activation(Player p, Plateau plt, App app, Card card);
+    public abstract void activation(Player p, Plateau plt, App app, Card card, Character c);
 
     public void updateElse(Player p, Plateau plt, App app){
         for(Card c: p.getMain()) if (c != this) c.affichageInGame = c.affichageCardJeu(p, plt, app);

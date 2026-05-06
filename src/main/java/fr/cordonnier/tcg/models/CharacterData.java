@@ -19,6 +19,10 @@ public class CharacterData {
     private int stackUlt, currentHp;
     private List<Skill> skills;
     @JsonIgnore
+    public List<Cost> costReduction = new ArrayList<>(); //List de remise de cout
+    @JsonIgnore
+    public List<CostReduction> costReductions = new ArrayList<>();
+    @JsonIgnore
     public List<Effect> listEffect = new ArrayList<>();
     @JsonIgnore
     private boolean inFront;

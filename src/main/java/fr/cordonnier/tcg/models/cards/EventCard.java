@@ -33,35 +33,33 @@ public class EventCard extends Card{
         return new EventCard(this);
     }
 
-    @Override
-    public void executerCarte(Player p, Plateau plt, App app, Card card) {
-        // 1. Nettoyage : On ferme le menu de la carte s'il est ouvert et on retire la zone
+    public void executerCarte(Player p, Plateau plt, App app, Card card, Character charac) {
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
         plt.cardClicked = false;
 
-        // ACTION a éxécuté à la fin
+        // ✅ Même correction ici
+        List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
+
         Runnable action = () -> {
             p.useCard(this, plt, app, null);
             plt.updateMainP(app, p);
             plt.updateCharac(app, () -> {});
-
-            activation(p, plt, app, card);
+            activation(p, plt, app, card, charac);
         };
 
-        // 2. La logique de coût et d'activation
-        if (Cost.calculerQte(cost) == 0) {
+        if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
-        } else if (DicePool.rechercherDices(cost, p.getPool().getPool(), p) != null || cost.getFirst().getElement() == Element.MATCHING) {
-            app.displayDiceSelector(p, this.getCost(), true, action);
-
+        } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
+                || coutEffectif.getFirst().getElement() == Element.MATCHING) {
+            app.displayDiceSelector(p, coutEffectif, true, action);
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }
     }
 
-    public void activation(Player p, Plateau plt, App app, Card ca) {
+    public void activation(Player p, Plateau plt, App app, Card ca, Character charac) {
         switch (super.getId()){
             // "A Blessing From 'M'""A Blessing From 'M'"
             case 3000 -> {
@@ -120,6 +118,50 @@ public class EventCard extends Card{
             }
             // Yumemi Style Special Snacks
             case 3003 -> {}
+            // Wooden Toy Sword
+            case 3004 -> {
+                // Le personnage cible est passé via le paramètre `ca`
+                // (même principe que la carte 3000 qui reçoit une Summons)
+                // Ici on cast en Character
+                Character cible = charac;
+
+                // 1. Heal de 2 PV (sans dépasser le max)
+                int nouveauxHp = Math.min(
+                        cible.getCurrentHp() + 2,
+                        cible.getMaxHp()
+                );
+                cible.setCurrentHp(nouveauxHp);
+
+                // 2. Générer 2 dés élémentaires aléatoires
+                Dice d1 = new Dice(Dice.lancer());
+                Dice d2 = new Dice(Dice.lancer());
+                p.getPool().getPool().add(d1);
+                p.getPool().getPool().add(d2);
+
+                // 3. Mise à jour de l'affichage
+                plt.updateCharac(app, () -> {});
+                plt.updatePool(p, app);
+            }
+            // When The Crane Returned
+            case 3007 -> {
+                p.conditions.put(Condition.CRANE_EFFECT, true);
+            }
+            // Strategize
+            case 3031 -> {
+                p.piocherCard(2, plt, app, () -> {});
+            }
+            // The Bestest Travel Companion!
+            case 3032 -> {
+                p.getPool().getPool().add(new Dice(Element.OMNI));
+                p.getPool().getPool().add(new Dice(Element.OMNI));
+                plt.updatePool(p, app);
+            }
+            // Quick Knit
+            case 3033 -> {
+                Summons cible = (Summons) ca;
+                cible.setDuration(cible.getDuration() + 1);
+                plt.updateSumm(app, p);
+            }
         }
     }
 }

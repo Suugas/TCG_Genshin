@@ -1,7 +1,9 @@
 package fr.cordonnier.tcg.models;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.cards.*;
@@ -24,8 +26,10 @@ public class Player {
     private List<Card> sum = new ArrayList<>();
     private List<Card> sup = new ArrayList<>();
     private List<Card>[] plateau = (List<Card>[]) new List[2];
+    public List<Dice> guaranteedDices = new ArrayList<>();      // List de dés garantis
     private boolean finTour = false;
     public boolean boutonSwitchActive = false;
+    public Map<Condition, Boolean> conditions = new HashMap<>();
     public int skillState = 1;
     public Card carteSelected;
     public boolean onAnimation = false;
@@ -264,9 +268,18 @@ public class Player {
         else if (c instanceof EquipementCard){
             EquipementCard equipementCard = (EquipementCard)c;
             switch (equipementCard.getType()) {
-                case ARTEFACT -> charac.getData().arte = (EquipementCard) c;
-                case WEAPON -> charac.getData().weapon = (EquipementCard) c;
-                case TALENT -> charac.getData().talent = (EquipementCard) c;
+                case ARTEFACT -> {
+                    charac.getData().arte = (EquipementCard) c;
+                    c.activation(this, plt, app, null, charac);
+                }
+                case WEAPON -> {
+                    charac.getData().weapon = (EquipementCard) c;
+                    c.activation(this, plt, app, null, charac);
+                }
+                case TALENT -> {
+                    charac.getData().talent = (EquipementCard) c;
+                    c.activation(this, plt, app, null, charac);
+                }
             }
             main.remove(c);
             plt.updateSumm(app, this);
@@ -353,7 +366,7 @@ public class Player {
         List<Summons> summonsCopie = new ArrayList<>(getSum());
         for (Summons s : summonsCopie) {
             manager.ajouterAction(fin -> {
-                s.activation(this, plt, app, null); // Lance le missile ou l'explosion
+                s.activation(this, plt, app, null, null); // Lance le missile ou l'explosion
 
                 // On simule le temps de vol du missile (ex: 800ms) avant de passer à l'invocation suivante
                 javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(1500));
@@ -387,6 +400,26 @@ public class Player {
         manager.ajouterAction(fin -> {
             this.sup.removeIf(c -> c instanceof SupportCard && ((SupportCard)c).getDuration() == 0);
             plt.updateSupp(app, this);
+            fin.run();
+        });
+
+        // 4. Recharge des réductions de coût pour la prochaine manche
+        manager.ajouterAction(fin -> {
+            for (Character c : getCharac()) {
+                if (c != null && c.getData() != null) {
+                    for (CostReduction cr : c.getData().costReductions) {
+                        cr.nouveauRound();
+                    }
+                    if (c.getData().arte != null && c.getData().arte.getId() == 2006) {
+                        guaranteedDices.add(new Dice(Element.CRYO));
+                        guaranteedDices.add(new Dice(Element.CRYO));
+                    }
+                    if (c.getData().arte != null && c.getData().arte.getId() == 2007) {
+                        guaranteedDices.add(new Dice(Element.HYDRO));
+                        guaranteedDices.add(new Dice(Element.HYDRO));
+                    }
+                }
+            }
             fin.run();
         });
 

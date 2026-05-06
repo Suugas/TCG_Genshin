@@ -52,11 +52,11 @@
   {
     "id" : 3005,
     "name" : "Wind and Freedom",
-    "description" : "",
+    "description" : "Heals the target character for 2 HP and creates 2 basic Elemental Dice.",
     "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
-      "qte": 0
+      "qte": 1
     }]
   },
   {
@@ -72,7 +72,7 @@
   {
     "id" : 3007,
     "name" : "When the Crane Returned",
-    "description" : "",
+    "description" : "The next time you use a Skill: Switch your next character in to be the active character.",
     "drawable" : "true",
     "cost" : [{
       "element": "MATCHING",
@@ -145,7 +145,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -155,7 +155,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -165,7 +165,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -175,7 +175,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -185,7 +185,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -195,7 +195,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -205,7 +205,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -215,7 +215,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -225,7 +225,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -235,7 +235,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -245,7 +245,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -255,7 +255,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -265,7 +265,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -275,7 +275,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -285,7 +285,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -295,7 +295,7 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
       "qte": 1
     }]
   },
@@ -305,7 +305,37 @@
     "description" : "",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO  ",
+      "element": "PYRO",
+      "qte": 1
+    }]
+  },
+  {
+    "id" : 3031,
+    "name" : "Strategize",
+    "description" : "Draw 2 cards.",
+    "drawable" : "true",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 1
+    }]
+  },
+  {
+    "id" : 3032,
+    "name" : "The Bestest Travel Companion!",
+    "description" : "Create 2 Omni Element.",
+    "drawable" : "true",
+    "cost" : [{
+      "element": "UNALIGNED",
+      "qte": 2
+    }]
+  },
+  {
+    "id" : 3033,
+    "name" : "Quick Knit",
+    "description" : "Choose one Summon on your side and grant it +1 Usage(s).",
+    "drawable" : "true",
+    "cost" : [{
+      "element": "MATCHING",
       "qte": 1
     }]
   }

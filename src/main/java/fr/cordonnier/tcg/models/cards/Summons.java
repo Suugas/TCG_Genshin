@@ -98,7 +98,7 @@ public class Summons extends Card{
         }
     }
 
-    public void activation(Player p, Plateau plt, App app, Card card) {
+    public void activation(Player p, Plateau plt, App app, Card card, Character c) {
         nouveauTour();
         if (p.getSupportCard(4004) != null) {
             this.duration++;

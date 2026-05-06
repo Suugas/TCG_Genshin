@@ -4,5 +4,5 @@ public enum EffectTag {
     SHIELD,
     DOT,    //Freeze ;
     HEAL,
-    BUFF    //Dendro core ; Catalyzing Field ; Workout
+    BUFF,    //Dendro core ; Catalyzing Field ; Workout
 }

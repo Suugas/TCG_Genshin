@@ -3,6 +3,7 @@ package fr.cordonnier.tcg.models.cards;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
+import fr.cordonnier.tcg.models.Character;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -149,7 +150,7 @@ public class SupportCard extends Card{
         }
     }
 
-    public void activation(Player p, Plateau plt, App app, Card card) {
+    public void activation(Player p, Plateau plt, App app, Card card, Character c) {
         Runnable reset =  () -> {
             plt.updateSupp(app, p);
             plt.updateCharac(app, () -> {});

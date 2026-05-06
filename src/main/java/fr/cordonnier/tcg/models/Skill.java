@@ -49,8 +49,9 @@ public class Skill {
     public VBox getDisplaySkill(App app,Player p, Character charac){
         // Affichage des costs
         HBox costDisplay = new HBox(1);
-        for(Cost c: costs){
-            costDisplay.getChildren().add(c.getCostDisplay());
+        List<Cost> coutEffectif = Cost.appliquerReduction(costs, p.getFront().getData().costReductions);
+        for(Cost c: coutEffectif){
+            costDisplay.getChildren().add(c.getCostDisplay(c.isReduit()));
         }
         costDisplay.setAlignment(Pos.CENTER);
 
@@ -73,18 +74,16 @@ public class Skill {
         Player adversaire = app.plt.getOtherPlayer(p);
         res.setOnMouseClicked(event -> {
             if (p.playing && adversaire.getFront() != null) {
-                app.plt.resetActionVariables(app); // Nettoie l'interface
+                app.plt.resetActionVariables(app, app.plt.getPlayingPlayer()); // Nettoie l'interface
 
                 // On demande à payer les dés
-                app.displayDiceSelector(p, costs, true, () -> {
-                    // 🌟 CORRECTION 1 (SYSTÉMIQUE) : On résout la cible ICI, juste avant de tirer !
+                app.displayDiceSelector(p, coutEffectif, true, () -> {
+                    p.getFront().getData().costReductions.forEach(cr -> {
+                        if (cr.estDisponible()) cr.consommer();
+                    });
                     Character targetCharacter = adversaire.getFront();
-                    if (targetCharacter != null) {
-                        // ⚔️ L'attaque part toute seule sur la cible !
-                        this.lancerSkill(targetCharacter, p, app.plt, app);
-                    } else {
-                        System.err.println("Error: No active character to attack.");
-                    }
+                    if (targetCharacter != null) this.lancerSkill(targetCharacter, p, app.plt, app);
+                    else System.err.println("Error: No active character to attack.");
                 });
             }
         });
@@ -97,6 +96,16 @@ public class Skill {
         int dmg = this.dmg + playingCharacter.calculDmgBuff(dgtType, p, plt, app);
         charac.getData().apply(dgtType);
         if (giveUltStack) playingCharacter.getData().setStackUlt(playingCharacter.getData().getStackUlt() + 1);
+
+        // When the Crane Returned
+        if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false) && id.contains("skill")) {
+            p.conditions.put(Condition.CRANE_EFFECT, false);
+            Character next = p.getNextCharacter();
+            if (next != null) {
+                p.switchFront(next, plt, app);
+                plt.updateCharac(app, () -> {});
+            }
+        }
 
         app.skillSelected = null;
         plt.grid.applyCss();
