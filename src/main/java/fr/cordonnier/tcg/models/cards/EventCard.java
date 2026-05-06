@@ -146,6 +146,10 @@ public class EventCard extends Card{
             case 3007 -> {
                 p.conditions.put(Condition.CRANE_EFFECT, true);
             }
+            // Leave It to Me!
+            case 3024 -> {
+                p.conditions.put(Condition.LEAVE_IT_TO_ME, true);
+            }
             // Strategize
             case 3031 -> {
                 p.piocherCard(2, plt, app, () -> {});

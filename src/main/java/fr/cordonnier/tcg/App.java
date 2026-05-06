@@ -10,11 +10,8 @@ import fr.cordonnier.tcg.loader.LoadCard;
 import fr.cordonnier.tcg.loader.LoadCharacter;
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.Character;
-import fr.cordonnier.tcg.models.cards.Card;
-import fr.cordonnier.tcg.models.cards.EventCard;
-import fr.cordonnier.tcg.models.cards.Summons;
+import fr.cordonnier.tcg.models.cards.*;
 
-import fr.cordonnier.tcg.models.cards.Summons;
 import fr.cordonnier.tcg.utils.*;
 import javafx.animation.*;
 import javafx.application.Application;
@@ -847,6 +844,17 @@ public class App extends Application{
                 nextPlayer.playing = true;
                 nextPlayer.skillState = 1;
                 nextPlayer = null;
+
+                // Paimon — début de phase d'action pour les deux joueurs
+                for (Player p : plt.listPlayers) {
+                    SupportCard paimon = p.getSupportCard(4005);
+                    if (paimon != null) {
+                        paimon.nouveauTour(p, this);
+                        plt.updatePool(p, this);
+                        plt.updateSupp(this, p);
+                    }
+                }
+
                 plt.updateSablier(this);
                 plt.updatePlat(this);
                 plt.updateMain(this);

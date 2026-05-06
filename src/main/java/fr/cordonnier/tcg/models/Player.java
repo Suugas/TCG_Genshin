@@ -343,13 +343,16 @@ public class Player {
                 for (Effect e : effets) {
                     if (e.getTag() == EffectTag.DOT) {
                         manager.ajouterAction(fin -> {
-                            e.triggerEffect(); // Applique les dégâts
-                            plt.updateCharac(app, () -> {}); // Met à jour les PV à l'écran
+                            if (e.getType() != EffectType.FROZEN) {
+                                e.triggerEffect(); // Applique les dégâts
+                                plt.updateCharac(app, () -> {
+                                }); // Met à jour les PV à l'écran
 
-                            // On fait une pause de 500ms pour laisser le joueur voir les dégâts !
-                            javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(500));
-                            pause.setOnFinished(ev -> fin.run()); // "Au suivant !"
-                            pause.play();
+                                // On fait une pause de 500ms pour laisser le joueur voir les dégâts !
+                                javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(500));
+                                pause.setOnFinished(ev -> fin.run()); // "Au suivant !"
+                                pause.play();
+                            }
                         });
                     }
                 }
@@ -487,17 +490,17 @@ public class Player {
     //             GETTER / SETTER
     //----------------------------------------------
 
-    public Character getNextCharacter(){
-        int id = 0;
-        for (Character c: getCharac()){
-            if (c.getFront()){
-                break;
+    public Character getNextCharacter() {
+        for (int i = 0; i < getCharac().length; i++) {
+            if (getCharac()[i].getFront()) {
+                // On cherche le prochain personnage vivant
+                for (int j = 1; j < getCharac().length; j++) {
+                    Character next = getCharac()[(i + j) % getCharac().length];
+                    if (next.isAlive()) return next; // ✅ uniquement vivant
+                }
             }
-            id++;
         }
-        id++;
-        if (id > 2) id = 0;
-        return getCharac()[id];
+        return getFront();
     }
 
     public SupportCard getSupportCard(int id){

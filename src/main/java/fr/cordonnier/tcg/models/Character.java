@@ -263,6 +263,13 @@ public class Character {
             displaySkillCharac(p, plt, app);
             displaySkillCharac(p, plt, app);
             layout.getChildren().remove(menu);
+
+            if (p.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
+                p.conditions.put(Condition.LEAVE_IT_TO_ME, false); // consommé
+            } else {
+                plt.finTour(app);
+            }
+
             e.consume();
         });
 

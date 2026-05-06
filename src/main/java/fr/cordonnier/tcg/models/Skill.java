@@ -97,23 +97,22 @@ public class Skill {
         charac.getData().apply(dgtType);
         if (giveUltStack) playingCharacter.getData().setStackUlt(playingCharacter.getData().getStackUlt() + 1);
 
-        // When the Crane Returned
-        if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false) && id.contains("skill")) {
-            p.conditions.put(Condition.CRANE_EFFECT, false);
-            Character next = p.getNextCharacter();
-            if (next != null) {
-                p.switchFront(next, plt, app);
-                plt.updateCharac(app, () -> {});
-            }
-        }
-
         app.skillSelected = null;
         plt.grid.applyCss();
         plt.grid.layout();
-        this.animation(dmg, charac, p, plt, app);
+        this.animation(dmg, charac, p, plt, app, () -> {
+            // When the Crane Returned
+            if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false) && id.contains("skill")) {
+                p.conditions.put(Condition.CRANE_EFFECT, false);
+                Character next = p.getNextCharacter();
+                if (next != null) {
+                    p.switchFront(next, plt, app);
+                }
+            }
+        });
     }
 
-    public void animation(int dmg, Character c,Player p, Plateau plt, App app){
+    public void animation(int dmg, Character c,Player p, Plateau plt, App app, Runnable actionFin){
         Character playingCharacter = p.getFront();
         final double[] posEnd = c.getPos();
         double dX = posEnd[0] - playingCharacter.getPos()[0];
@@ -177,6 +176,7 @@ public class Skill {
             });
         });
         parallel3.setOnFinished(actionEvent -> {
+            actionFin.run();
         });
         parallel1.play();
     }

@@ -46,5 +46,17 @@
       "element": "MATCHING",
       "qte": 2
     }]
+  },
+  {
+    "id" : 4005,
+    "name" : "Paimon",
+    "duration" : -1,
+    "description" : "When Action Phase begins: Create Omni Element ×2.\nUsage(s): 2",
+    "drawable" : "true",
+    "type" : "LOCATION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 3
+    }]
   }
 ]

@@ -241,12 +241,12 @@
   },
   {
     "id" : 3024,
-    "name" : "The Bestest Travel Companion!",
-    "description" : "",
+    "name" : "Leave It to Me!",
+    "description" : "The next time you perform \"Switch Character\": This switch will be considered a Fast Action instead of a Combat Action.",
     "drawable" : "true",
     "cost" : [{
-      "element": "PYRO",
-      "qte": 1
+      "element": "MATCHING",
+      "qte": 0
     }]
   },
   {

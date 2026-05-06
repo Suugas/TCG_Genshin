@@ -33,6 +33,7 @@ public class SupportCard extends Card{
         super();
         switch (super.getId()){
             case 4003: this.status = 4;
+            case 4005: this.status = 2; break;
         }
     }
 
@@ -97,7 +98,8 @@ public class SupportCard extends Card{
         res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
         Label duree = new  Label("");
-        boolean conditionCard = super.getId() == 4002 || super.getId() == 4003 || super.getId() == 4004;
+        List<Integer> listCartes = List.of(4002, 4003, 4004, 4005);
+        boolean conditionCard = listCartes.contains(super.getId());
         if (conditionCard) {
             duree = new Label("" + status);
             iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/chronometre.png"));
@@ -123,6 +125,7 @@ public class SupportCard extends Card{
             duration -= 1;
         }
         switch (super.getId()){
+            // Masters of the Night-Wind
             case 4003 -> {
                 if (status != 0) {
                     status--;
@@ -142,10 +145,20 @@ public class SupportCard extends Card{
                     app.displayCardSelector(p, res, 1, "Choose a card");
                 }
             }
+            // People of the Springs
             case 4004 -> {
                 if (status != 0)
                     status -=1;
                 else p.getSup().remove(this);
+            }
+            // Paimon
+            case 4005 -> {
+                if (status > 0) {
+                    status--;
+                    p.getPool().getPool().add(new Dice(Element.OMNI));
+                    p.getPool().getPool().add(new Dice(Element.OMNI));
+                }
+                if (status == 0) p.getSup().remove(this);
             }
         }
     }
