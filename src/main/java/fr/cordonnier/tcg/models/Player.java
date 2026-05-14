@@ -34,6 +34,7 @@ public class Player {
     public Card carteSelected;
     public boolean onAnimation = false;
     public HBox skillsBox;
+    public List<CostReduction> switchReductions = new ArrayList<>();
 
 
     public void creerPioche(){
@@ -171,17 +172,17 @@ public class Player {
         sequence.play();
     }
 
-    public void defausser(List<Card> cards, Plateau plt, App app){
+    public void defausser(List<Card> cards, App app){
         for(int i = 0; i < cards.size(); i++){
             Card c = cards.get(i);
-            main.remove(c);
+            if (main.contains(c)) main.remove(c);
             pioche.add(c); // On la remet sous le deck
 
-            animeDefausseCard(c, plt, app, i, cards.size());
+            animeDefausseCard(c, app.plt, app, i, cards.size());
         }
         // On met à jour la main IMMÉDIATEMENT pour que les cartes disparaissent de l'UI
         // pendant que leurs "fantômes" s'envolent vers le deck
-        plt.updateMainP(app, this);
+        app.plt.updateMainP(app, this);
     }
 
     public void animeDefausseCard(Card c, Plateau plt, App app, int index, int total){
@@ -317,9 +318,28 @@ public class Player {
         System.out.println("Le perso " + getCharac()[id] + " est désormais en front");
     }
 
-    public void switchFront(Character c, Plateau plt, App app){
-        getFront().setFront(false);
+    public void switchFront(Character c, Plateau plt, App app) {
+        Character ancienFront = getFront();
+        ancienFront.setFront(false);
+
+        // ✅ Passif Mona — Illusory Torrent (Once per Round)
+        if (ancienFront.getId() == CharacterList.MONA
+                && !conditions.getOrDefault(Condition.MONA_PASSIVE_USED, false)) {
+            conditions.put(Condition.LEAVE_IT_TO_ME, true);
+            conditions.put(Condition.MONA_PASSIVE_USED, true);
+        }
+
         c.setFront(true);
+
+        // ✅ Passif Ayaka — Kamisato Art: Senho
+        if (c.getId() == CharacterList.KAMISATO_AYAKA) {
+            if (c.getData().getEffect(EffectType.Kamisato_Art_Senho) == null) {
+                c.getData().listEffect.add(
+                        new Effect(EffectType.Kamisato_Art_Senho, 1, 1, 0, EffectTag.BUFF)
+                );
+            }
+        }
+
         plt.updateCharac(app, () -> {});
     }
 
@@ -389,14 +409,13 @@ public class Player {
             fin.run();
         });
 
-        // 3. Les Supports (Même logique)
+        // 3. Les Supports
         List<SupportCard> supportsCopie = new ArrayList<>(getSup());
         for (SupportCard supCard : supportsCopie) {
+            if (supCard.getId() == 4007) continue; // Liben géré séparément
+            final SupportCard carte = supCard; // ✅ capture correcte
             manager.ajouterAction(fin -> {
-
-                javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(300));
-                pause.setOnFinished(ev -> fin.run());
-                pause.play();
+                carte.nouveauTour(this, app, fin); // ✅ appelle nouveauTour avec fin comme actionFin
             });
         }
 
@@ -421,7 +440,13 @@ public class Player {
                         guaranteedDices.add(new Dice(Element.HYDRO));
                         guaranteedDices.add(new Dice(Element.HYDRO));
                     }
+                    // ✅ Sacrificial Sword — recharge le dé pour la prochaine manche
+                    Effect sacrificial = c.getData().getEffect(EffectType.Sacrificial_Sword);
+                    if (sacrificial != null) sacrificial.status = 0;
                 }
+            }
+            for (CostReduction cr : switchReductions) {
+                cr.nouveauRound();
             }
             fin.run();
         });
@@ -489,6 +514,10 @@ public class Player {
     //----------------------------------------------
     //             GETTER / SETTER
     //----------------------------------------------
+
+    public void removeSupportCard(SupportCard c) {
+        sup.remove(c); // ✅ modifie directement la vraie liste
+    }
 
     public Character getNextCharacter() {
         for (int i = 0; i < getCharac().length; i++) {

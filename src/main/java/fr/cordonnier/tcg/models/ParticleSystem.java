@@ -87,7 +87,7 @@ public class ParticleSystem {
         }
     }
 
-    public void shot(double startX, double startY, double endX, double endY){
+    public void shot(double startX, double startY, double endX, double endY, Color color){
 
         double deltaX = endX - startX;
         double deltaY = endY - startY;
@@ -102,7 +102,7 @@ public class ParticleSystem {
         for (int i = 0; i < duree; i++){
             final int y = i;
             KeyFrame x = new KeyFrame(Duration.millis(i*duree), actionEvent -> {
-                eteincel(startX + y*vX, startY + y*vY, Color.RED, 50, 2);
+                eteincel(startX + y*vX, startY + y*vY, color, 50, 2);
             });
             timeline.getKeyFrames().add(x);
         }

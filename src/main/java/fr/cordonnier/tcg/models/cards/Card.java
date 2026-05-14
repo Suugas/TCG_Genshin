@@ -107,7 +107,7 @@ public abstract class Card {
         iv.setPreserveRatio(true);
         iv.setCursor(Cursor.HAND);
 
-        StackPane costDisplay = getCostDisplay(getCost().getFirst());
+        VBox costDisplay = getCostDisplay(getCost());
         StackPane.setAlignment(costDisplay, Pos.TOP_LEFT);
         StackPane.setMargin(costDisplay, new Insets(-5, 0, 0, -15));
 
@@ -124,7 +124,7 @@ public abstract class Card {
         iv.setPreserveRatio(true);
         iv.setCursor(Cursor.HAND);
 
-        StackPane costDisplay = getCostDisplay(getCost().getFirst());
+        VBox costDisplay = getCostDisplay(getCost());
 
         // 3. LE CONTENEUR (Modifié pour coller à l'image)
         StackPane cardLayout = new StackPane(iv, costDisplay);
@@ -333,19 +333,23 @@ public abstract class Card {
     }
 
     @JsonIgnore
-    public StackPane getCostDisplay(Cost cost){
-        ImageView iv = cost.getElement().getVisualCost();
-        iv.setFitWidth(50);
-        iv.setPreserveRatio(true);
-        Label c = new Label("" + cost.getQte());
-        c.setStyle("-fx-text-fill: white;" +
-                "-fx-font-weight: bold;" +
-                "-fx-font-size: 40px;" +
-                "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
-        );
-        StackPane.setAlignment(c, Pos.CENTER);
-        StackPane res = new StackPane(iv, c);
-        res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+    public VBox getCostDisplay(List<Cost> costs){
+        VBox res = new  VBox();
+        for (Cost c : costs) {
+            ImageView iv = c.getElement().getVisualCost();
+            iv.setFitWidth(50);
+            iv.setPreserveRatio(true);
+            Label cLabel = new Label("" + c.getQte());
+            cLabel.setStyle("-fx-text-fill: white;" +
+                    "-fx-font-weight: bold;" +
+                    "-fx-font-size: 40px;" +
+                    "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
+            );
+            StackPane.setAlignment(cLabel, Pos.CENTER);
+            StackPane cost = new StackPane(iv, cLabel);
+            cost.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            res.getChildren().add(cost);
+        }
         return res;
     }
 

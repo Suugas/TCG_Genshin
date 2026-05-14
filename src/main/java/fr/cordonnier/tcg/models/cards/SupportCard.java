@@ -16,9 +16,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 public class SupportCard extends Card{
     @JsonIgnore
@@ -27,21 +25,26 @@ public class SupportCard extends Card{
     public int status = 0;
     private int duration;
     public TypeSupport type;
+    @JsonIgnore
+    public List<Dice> libenDices = new ArrayList<>();
 
     // Constructeur vide pour Jackson (JSON)
     public SupportCard() throws Exception {
         super();
         switch (super.getId()){
-            case 4003: this.status = 4;
-            case 4005: this.status = 2; break;
+            case 4003 -> this.status = 4;
+            case 4005 -> this.status = 2;
+            case 4006 -> this.status = 2;
+            case 4007 -> this.status = 0;
+            case 4008 -> this.status = 0;
+            case 4009 -> this.status = 2;
+            case 4010 -> this.status = 0;
         }
     }
 
     // 1. Le constructeur de copie spécifique à Summons
     public SupportCard(SupportCard s) {
         super(s); // Appelle Card(Card c) pour copier l'ID, le nom et le coût
-
-
         // On copie ensuite les attributs propres à l'invocation
         this.status = s.status;
         this.duration = s.duration;
@@ -90,6 +93,7 @@ public class SupportCard extends Card{
 
     @JsonIgnore
     public StackPane getDisplayDuration(){
+        if (getId() == 4010) return new StackPane();
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/sandglass.png"));
         iv.setFitHeight(40);
         iv.setPreserveRatio(true);
@@ -98,7 +102,7 @@ public class SupportCard extends Card{
         res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
         Label duree = new  Label("");
-        List<Integer> listCartes = List.of(4002, 4003, 4004, 4005);
+        List<Integer> listCartes = List.of(4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009);
         boolean conditionCard = listCartes.contains(super.getId());
         if (conditionCard) {
             duree = new Label("" + status);
@@ -120,7 +124,7 @@ public class SupportCard extends Card{
         return res;
     }
 
-    public void nouveauTour(Player p, App app){
+    public void nouveauTour(Player p, App app, Runnable actionFin){
         if (duration > 0){
             duration -= 1;
         }
@@ -144,12 +148,14 @@ public class SupportCard extends Card{
                     }
                     app.displayCardSelector(p, res, 1, "Choose a card");
                 }
+                actionFin.run();
             }
             // People of the Springs
             case 4004 -> {
                 if (status != 0)
                     status -=1;
                 else p.getSup().remove(this);
+                actionFin.run();
             }
             // Paimon
             case 4005 -> {
@@ -159,6 +165,45 @@ public class SupportCard extends Card{
                     p.getPool().getPool().add(new Dice(Element.OMNI));
                 }
                 if (status == 0) p.getSup().remove(this);
+                actionFin.run();
+            }
+            // Liu Su
+            case 4006 -> {
+                if (status > 0) {
+                    status--;
+                    p.getPool().getPool().add(new Dice(Element.OMNI));
+                    p.getPool().getPool().add(new Dice(Element.OMNI));
+                }
+                if (status == 0) p.getSup().remove(this);
+                actionFin.run();
+            }
+            // Liben
+            case 4007 -> {
+                actionFin.run(); // ✅ toujours appeler actionFin
+            }
+            // Timmie
+            case 4008 -> {
+                status++;
+                actionFin.run();
+            }
+            // Liyue Harbor Wharf
+            case 4009 -> {
+                if (status > 0) {
+                    status--;
+                    p.piocherCard(2, app.plt, app, () -> {
+                        if (status == 0) {
+                            p.removeSupportCard(this);
+                            app.plt.updateSupp(app, p);
+                        }
+                        actionFin.run();
+                    });
+                } else {
+                    actionFin.run();
+                }
+            }
+            // Dawn Winery
+            case 4010 -> {
+                actionFin.run();
             }
         }
     }
@@ -187,6 +232,25 @@ public class SupportCard extends Card{
                 this.status = 3;
                 reset.run();
             }
+            case 4006 -> {
+                this.status = 2;
+                app.plt.updateSupp(app, p);
+            }
+            case 4007 -> {
+            }
+            case 4009 -> {
+                this.status = 2;
+                app.plt.updateSupp(app, p);
+            }
+            case 4010 -> {
+                // 2 utilisations par manche, recharge chaque manche
+                p.switchReductions.add(new CostReduction(
+                        List.of(new Cost(Element.UNALIGNED, 1)),
+                        2,
+                        2
+                ));
+                reset.run();
+            }
         }
     }
 
@@ -196,5 +260,27 @@ public class SupportCard extends Card{
 
     public int getDuration() {
         return duration;
+    }
+
+    // ✅ Nouvelle méthode — appelée en fin de manche avant vidage des pools
+    public void collecterDes(Player p) {
+        Set<Element> dejaCollectes = new HashSet<>();
+        for (Dice d : libenDices) dejaCollectes.add(d.getFace());
+
+        for (Dice d : new ArrayList<>(p.getPool().getPool())) {
+            if (status >= 3) break;
+            Element face = d.getFace();
+            if (face == Element.OMNI || face == Element.UNALIGNED
+                    || face == Element.MATCHING || face == Element.ENERGY) continue;
+            if (!dejaCollectes.contains(face)) {
+                p.getPool().getPool().remove(d);
+                libenDices.add(new Dice(face));
+                dejaCollectes.add(face);
+                status++;
+            }
+        }
+        System.out.println("Liben après collecte : status=" + status + " dés=" +
+                libenDices.stream().map(d -> d.getFace().toString())
+                        .collect(java.util.stream.Collectors.joining(", ")));
     }
 }

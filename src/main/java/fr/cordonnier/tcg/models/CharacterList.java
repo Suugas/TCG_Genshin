@@ -9,5 +9,8 @@ public enum CharacterList {
     CYNO,
     ALHAITHAM,
     NOELLE,
-    SUCROSE
+    SUCROSE,
+    KAMISATO_AYAKA,
+    MONA,
+    GANYU
 }

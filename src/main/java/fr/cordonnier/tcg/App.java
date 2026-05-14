@@ -672,16 +672,12 @@ public class App extends Application{
         ActionManager actions = new ActionManager();
         actions.ajouterAction(fin -> {
             PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ROLL_PHASE, this, null)));
-            pauseDemarrage.setOnFinished(e -> {
-                fin.run();
-            });
+            pauseDemarrage.setOnFinished(e -> fin.run());
             pauseDemarrage.play();
         });
         actions.ajouterAction(fin -> {
 
-            // --- 1. CRÉATION DU MONDE 3D ---
             Group monde3D = new Group();
-
             AmbientLight lumiereAmbiante = new AmbientLight(Color.rgb(180, 180, 180));
             PointLight spot = new PointLight(Color.WHITE);
             spot.setTranslateZ(-500);
@@ -705,15 +701,19 @@ public class App extends Application{
 
             int nombreDes = 8;
             boolean[] relanceFaite = {false, false};
-            List<Dice> tousLesDes = new ArrayList<>();
+
+            // ✅ Une liste par joueur pour éviter les décalages d'index
+            List<List<Dice>> desParJoueur = new ArrayList<>();
+            desParJoueur.add(new ArrayList<>());
+            desParJoueur.add(new ArrayList<>());
 
             DropShadow effetSelection = new DropShadow(BlurType.THREE_PASS_BOX, Color.GOLD, 30, 0.6, 0, 0);
 
-            // --- 2. LOGIQUE POUR CHAQUE JOUEUR ---
             for (int pIndex = 0; pIndex < plt.listPlayers.length; pIndex++) {
                 Player p = plt.listPlayers[pIndex];
                 final int indexJoueur = pIndex;
                 boolean estJoueur1 = (pIndex == 0);
+                final List<Dice> desDeceJoueur = desParJoueur.get(pIndex); // ✅ liste propre à ce joueur
 
                 List<Dice> desDuJoueur = new ArrayList<>();
 
@@ -724,23 +724,21 @@ public class App extends Application{
                 btnConfirmer.setStyle("-fx-font-size: 20px; -fx-padding: 10 30; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-border-radius: 5;");
                 btnConfirmer.setOpacity(0);
                 btnConfirmer.setDisable(true);
-
                 btnConfirmer.setLayoutX(w / 2 - 100);
                 btnConfirmer.setLayoutY(estJoueur1 ? 50 : h - 100);
                 if (estJoueur1) btnConfirmer.setRotate(180);
                 layerUI.getChildren().add(btnConfirmer);
 
-                // ✅ Calcul du nombre de dés garantis et à lancer
                 int nbGarantis = p.guaranteedDices.size();
                 int nbALancer = nombreDes - nbGarantis;
                 int[] desArrivés = {0};
 
-                // --- PHASE 1 : Dés garantis posés directement sans animation ---
+                // --- PHASE 1 : Dés garantis ---
                 for (int i = 0; i < nbGarantis; i++) {
                     Dice de = new Dice(p.guaranteedDices.get(i).getFace());
                     de.preparerVue3D(estJoueur1);
                     desDuJoueur.add(de);
-                    tousLesDes.add(de);
+                    desDeceJoueur.add(de); // ✅
                     monde3D.getChildren().add(de.getVue3D());
 
                     int colonne = i % 4;
@@ -749,18 +747,16 @@ public class App extends Application{
                     double baseY = estJoueur1 ? -160 + (ligne * 85) : 80 + (ligne * 85);
                     de.getVue3D().setTranslateX(baseX);
                     de.getVue3D().setTranslateY(baseY);
-
-                    // Teinte cyan pour montrer que ce dé est garanti
                     ((PhongMaterial) de.getVue3D().getMaterial()).setDiffuseColor(Color.CYAN);
                 }
                 p.guaranteedDices.clear();
 
-                // --- PHASE 2 : Dés aléatoires lancés avec animation ---
+                // --- PHASE 2 : Dés aléatoires ---
                 for (int i = nbGarantis; i < nombreDes; i++) {
                     Dice de = new Dice(Dice.lancer());
                     de.preparerVue3D(estJoueur1);
                     desDuJoueur.add(de);
-                    tousLesDes.add(de);
+                    desDeceJoueur.add(de); // ✅
                     monde3D.getChildren().add(de.getVue3D());
 
                     double startX = estJoueur1 ? -(w / 2) - 400 : (w / 2) + 400;
@@ -786,7 +782,6 @@ public class App extends Application{
                             else materielDe.setDiffuseColor(Color.WHITE);
                         });
 
-                        // ✅ Bouton visible quand tous les dés animés sont arrivés
                         desArrivés[0]++;
                         if (desArrivés[0] == nbALancer) {
                             btnConfirmer.setOpacity(1);
@@ -795,17 +790,15 @@ public class App extends Application{
                     });
                 }
 
-                // ✅ Si tous les dés sont garantis, le bouton apparaît immédiatement
                 if (nbALancer == 0) {
                     btnConfirmer.setOpacity(1);
                     btnConfirmer.setDisable(false);
                 }
 
-                // --- 5. LOGIQUE DE RELANCE ET VALIDATION ---
+                // --- LOGIQUE DE RELANCE ET VALIDATION ---
                 btnConfirmer.setOnAction(ev -> {
                     btnConfirmer.setDisable(true);
                     btnConfirmer.setText("Prêt !");
-                    relanceFaite[indexJoueur] = true;
 
                     int desARelancer = 0;
                     for (Dice d : desDuJoueur) {
@@ -814,7 +807,7 @@ public class App extends Application{
 
                     if (desARelancer > 0) {
                         final int totalRebonds = desARelancer;
-                        int rebondsFinis[] = {0};
+                        int[] rebondsFinis = {0};
 
                         for (Dice d : desDuJoueur) {
                             if (d.isClicked) {
@@ -822,14 +815,17 @@ public class App extends Application{
                                 d.relancerDeAnimation(() -> {
                                     rebondsFinis[0]++;
                                     if (rebondsFinis[0] == totalRebonds) {
-                                        verifierFinPhase(relanceFaite, tousLesDes, plt, vue3D, layerUI, fog, fin);
+                                        // ✅ relanceFaite mis à true APRÈS la fin de l'animation
+                                        relanceFaite[indexJoueur] = true;
+                                        verifierFinPhase(relanceFaite, desParJoueur, plt, vue3D, layerUI, fog, fin);
                                     }
                                 });
                                 d.isClicked = false;
                             }
                         }
                     } else {
-                        verifierFinPhase(relanceFaite, tousLesDes, plt, vue3D, layerUI, fog, fin);
+                        relanceFaite[indexJoueur] = true;
+                        verifierFinPhase(relanceFaite, desParJoueur, plt, vue3D, layerUI, fog, fin);
                     }
                 });
             }
@@ -839,55 +835,108 @@ public class App extends Application{
             PauseTransition pause = new PauseTransition();
             pause.setDuration(Duration.seconds(Announcer.getAnnouncer(Announcer.ACTION_PHASE, this, null)));
             pause.setOnFinished(ev -> {
-                Announcer.getAnnouncer(Announcer.TURN, this, nextPlayer);
-                gameState = 1;
-                nextPlayer.playing = true;
-                nextPlayer.skillState = 1;
-                nextPlayer = null;
+                ActionManager actionSupport = new ActionManager();
 
-                // Paimon — début de phase d'action pour les deux joueurs
                 for (Player p : plt.listPlayers) {
-                    SupportCard paimon = p.getSupportCard(4005);
-                    if (paimon != null) {
-                        paimon.nouveauTour(p, this);
-                        plt.updatePool(p, this);
-                        plt.updateSupp(this, p);
-                    }
+                    final Player joueur = p;
+
+                    actionSupport.ajouterAction(fin -> {
+                        int[] duree = {0};
+
+                        SupportCard paimon = joueur.getSupportCard(4005);
+                        if (paimon != null) {
+                            paimon.nouveauTour(joueur, this, () -> {});
+                            plt.updatePool(joueur, this);
+                            plt.updateSupp(this, joueur);
+                            duree[0] += 500;
+                        }
+                        SupportCard liuSu = joueur.getSupportCard(4006);
+                        if (liuSu != null) {
+                            liuSu.nouveauTour(joueur, this, () -> {});
+                            plt.updatePool(joueur, this);
+                            plt.updateSupp(this, joueur);
+                            duree[0] += 500;
+                        }
+                        SupportCard liben = joueur.getSupportCard(4007);
+                        if (liben != null && liben.status >= 3) {
+                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
+                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
+                            plt.updatePool(joueur, this);
+                            joueur.removeSupportCard(liben);
+                            plt.updateSupp(this, joueur);
+                            joueur.piocherCard(2, plt, this, () -> joueur.defausser(List.of(liben), this));
+                            duree[0] += 2000;
+                        }
+                        SupportCard timmie = joueur.getSupportCard(4008);
+                        if (timmie != null && timmie.status >= 3) {
+                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
+                            plt.updatePool(joueur, this);
+                            joueur.removeSupportCard(timmie);
+                            plt.updateSupp(this, joueur);
+                            joueur.piocherCard(1, plt, this, () -> joueur.defausser(List.of(timmie), this));
+                            duree[0] += 2000;
+                        }
+
+                        PauseTransition pauseSupport = new PauseTransition(Duration.millis(duree[0]));
+                        pauseSupport.setOnFinished(event -> fin.run());
+                        pauseSupport.play();
+                    });
                 }
 
-                plt.updateSablier(this);
-                plt.updatePlat(this);
-                plt.updateMain(this);
-                if (finAction != null) {
-                    finAction.run();
-                }
+                actionSupport.jouerProchaineAction(() -> {
+                    if (nextPlayer == null) return;
+
+                    Announcer.getAnnouncer(Announcer.TURN, this, nextPlayer);
+                    gameState = 1;
+                    nextPlayer.playing = true;
+                    nextPlayer.skillState = 1;
+                    nextPlayer = null;
+
+                    plt.updateSablier(this);
+                    plt.updatePlat(this);
+                    plt.updateMain(this);
+                    if (finAction != null) finAction.run();
+                });
             });
             pause.play();
         });
     }
 
-    // --- MÉTHODE DE VALIDATION GLOBALE ---
-    private void verifierFinPhase(boolean[] relanceFaite, List<Dice> tousLesDes, Plateau plt, SubScene vue3D, Pane layerUI, Node fog, Runnable fin) {
+    private void verifierFinPhase(boolean[] relanceFaite, List<List<Dice>> desParJoueur, Plateau plt, SubScene vue3D, Pane layerUI, Node fog, Runnable fin) {
         if (relanceFaite[0] && relanceFaite[1]) {
-            // Les deux joueurs ont validé !
+            // ✅ Chaque joueur reçoit exactement ses dés sans risque de décalage
+            plt.listPlayers[0].getPool().setPool(desParJoueur.get(0));
+            plt.listPlayers[1].getPool().setPool(desParJoueur.get(1));
 
-            // 1. Répartition des dés finaux dans les DicePools respectives
-            List<Dice> desP1 = new ArrayList<>(tousLesDes.subList(0, 8));
-            List<Dice> desP2 = new ArrayList<>(tousLesDes.subList(8, 16));
-
-            // Assigne-les à la DicePool de chaque joueur (utilise ta propre méthode d'assignation)
-            plt.listPlayers[0].getPool().setPool(desP1);
-            plt.listPlayers[1].getPool().setPool(desP2);
-
-            // 2. Nettoyage de l'écran
             gameWindow.getChildren().removeAll(vue3D, layerUI);
             fog.setVisible(false);
-
-            // 3. Mise à jour de l'interface du plateau
             plt.updatePlat(this);
-
-            // 4. Passage à l'Action suivante
             fin.run();
+        }
+    }
+
+    public boolean isAddable(Card c, Deck deck) {
+        return getAddableMessage(c, deck) == null;
+    }
+
+    public String getAddableMessage(Card c, Deck deck) {
+        switch (c.getId()) {
+            case 3034 -> {
+                int nbCryo = 0;
+                for (Character charac : deck.getCarac()) {
+                    if (charac != null && charac.getElement() == Element.CRYO) nbCryo++;
+                }
+                if (nbCryo < 2) return "You need at least 2 Cryo characters in your deck.";
+                return null;
+            }
+            // ✅ Prophecy of Submersion — nécessite Mona
+            case 2008 -> {
+                for (Character charac : deck.getCarac()) {
+                    if (charac != null && charac.getId() == CharacterList.MONA) return null;
+                }
+                return "You need Mona in your deck.";
+            }
+            default -> { return null; }
         }
     }
 
@@ -1078,7 +1127,7 @@ public class App extends Application{
             fog.setVisible(false);
 
             if (p.getSupportCard(4003) != null) {
-                p.getSupportCard(4003).nouveauTour(p, this);
+                p.getSupportCard(4003).nouveauTour(p, this, ()->{});
             }
 
             plt.updatePlat(this);
@@ -1127,42 +1176,46 @@ public class App extends Application{
         plt.updateCharac(this, finAction);
     }
 
-    public void lancerPhaseFin(Plateau plt) {
+    public void lancerPhaseFin() {
         System.out.println("--- FIN DE MANCHE ---");
         if (testFin()) return;
 
+        // ✅ Liben — on stocke les dés restants avant de vider les pools
+        for (Player p : plt.listPlayers) {
+            SupportCard liben = p.getSupportCard(4007);
+            if (liben != null) {
+                liben.collecterDes(p);
+            }
+        }
+        p1.setPool(new DicePool(0).getPool());
+        p2.setPool(new DicePool(0).getPool());
+
         ActionManager manager = new ActionManager();
 
-        manager.ajouterAction(fin ->{
-            PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.END_PHASE, this, null)));
+        manager.ajouterAction(fin -> {
+            PauseTransition pause = new PauseTransition(Duration.seconds(
+                    Announcer.getAnnouncer(Announcer.END_PHASE, this, null)));
             pause.setOnFinished(end -> {
                 gameState = 2;
                 fin.run();
             });
             pause.play();
         });
+
         manager.ajouterAction(fin -> {
-            // 🌟 L'ENCHAÎNEMENT MAGIQUE :
             p1.finManche(plt, this, () -> {
-
                 p2.finManche(plt, this, () -> {
-
-                    // --- Tout le reste de ton code original se trouve ici ! ---
                     plt.updateSumm(this, p1);
                     plt.updateSupp(this, p1);
                     plt.updateSumm(this, p2);
                     plt.updateSupp(this, p2);
 
-                    if (p1 == nextPlayer){
-                        p1.playing = true;
-                        p1.skillState = 1;
-                        p2.playing = false;
-                        p2.skillState = 0;
+                    if (p1 == nextPlayer) {
+                        p1.playing = true; p1.skillState = 1;
+                        p2.playing = false; p2.skillState = 0;
                     } else {
-                        p1.playing = false;
-                        p1.skillState = 0;
-                        p2.playing = true;
-                        p2.skillState = 1;
+                        p1.playing = false; p1.skillState = 0;
+                        p2.playing = true; p2.skillState = 1;
                     }
 
                     gameState = 1;
@@ -1178,39 +1231,31 @@ public class App extends Application{
         });
 
         manager.ajouterAction(fin -> {
-            // On fait piocher les joueurs
-                ActionManager piochage = new ActionManager();
-                piochage.jouerProchaineAction(() -> {
-                    int[] nbPlayerFinit = {0};
-
-                    Runnable verifFin = () -> {
-                        if (nbPlayerFinit[0] == 0) nbPlayerFinit[0]++;
-                        else if (nbPlayerFinit[0] == 1) fin.run();
-                    };
-
-                    for(Player pl: plt.listPlayers) {
-                        int i = 10 - pl.getMain().size();
-                        if (i > 2) i = 2;
-                        pl.piocherCard(i, plt, this, verifFin);
-                    }
-                });
-        }); // PIOCHAGE
+            int[] nbPlayerFinit = {0};
+            Runnable verifFin = () -> {
+                if (nbPlayerFinit[0] == 0) nbPlayerFinit[0]++;
+                else fin.run();
+            };
+            for (Player pl : plt.listPlayers) {
+                int i = Math.min(2, 10 - pl.getMain().size());
+                if (i > 0) pl.piocherCard(i, plt, this, verifFin);
+                else verifFin.run();
+            }
+        });
 
         manager.ajouterAction(fin -> {
-            PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, this, plt.getPlayingPlayer())));
-            pause.setOnFinished(end -> {
-                fin.run();
-            });
+            PauseTransition pause = new PauseTransition(Duration.seconds(
+                    Announcer.getAnnouncer(Announcer.START_ROUND, this, plt.getPlayingPlayer())));
+            pause.setOnFinished(end -> fin.run());
             pause.play();
         });
 
-        manager.ajouterAction(fin -> {
-            rollPhase(fin);
-        });
-
+        // ✅ rollPhase en dernier avec setFinTour dans son callback
         manager.jouerProchaineAction(() -> {
-            p1.setFinTour(false);
-            p2.setFinTour(false);
+            rollPhase(() -> {
+                p1.setFinTour(false);
+                p2.setFinTour(false);
+            });
         });
     }
 
@@ -1481,18 +1526,34 @@ public class App extends Application{
                         view.setCursor(Cursor.HAND);
 
                         view.setOnMouseClicked(e -> {
-                                    // VERIFICATION : La carte est-elle déjà présente ?
-                                    if (deckContientCarte(deckActu, nouvelleCarte.getId()) && nouvelleCarte.getId() != 0) {
-                                        System.out.println("Carte déjà présente dans le deck !");
-                                        // Optionnel : afficher un message d'alerte ici
-                                    } else {
-                                        // REMPLACEMENT
-                                        deckActu.ajouterCard(nouvelleCarte.getId(), indexDansDeck, listCards);
-                                        selectionStage.close();
-                                        rafraichirInterfaceDeck(deckActu); // On met à jour la scène Cust
-                                    }
+                            if (deckContientCarte(deckActu, nouvelleCarte.getId()) && nouvelleCarte.getId() != 0) {
+                                System.out.println("Carte déjà présente dans le deck !");
+                            } else {
+                                String message = getAddableMessage(nouvelleCarte, deckActu);
+                                if (message != null) {
+                                    // ✅ Affichage du message d'erreur
+                                    Label msgLabel = new Label(message);
+                                    msgLabel.setStyle(
+                                            "-fx-background-color: rgba(0,0,0,0.8);" +
+                                                    "-fx-text-fill: red;" +
+                                                    "-fx-font-size: 16px;" +
+                                                    "-fx-font-weight: bold;" +
+                                                    "-fx-padding: 10 20;" +
+                                                    "-fx-background-radius: 5;"
+                                    );
+                                    StackPane overlay = (StackPane) selectionStage.getScene().getRoot();
+                                    overlay.getChildren().add(msgLabel);
+
+                                    PauseTransition pause = new PauseTransition(Duration.seconds(2));
+                                    pause.setOnFinished(ev -> overlay.getChildren().remove(msgLabel));
+                                    pause.play();
+                                } else {
+                                    deckActu.ajouterCard(nouvelleCarte.getId(), indexDansDeck, listCards);
+                                    selectionStage.close();
+                                    rafraichirInterfaceDeck(deckActu);
                                 }
-                        );
+                            }
+                        });
                         catalogue.getChildren().add(view);
                     }
                 }
@@ -1505,7 +1566,9 @@ public class App extends Application{
         VBox mainLayout = new VBox(10, catalogue, btnRetour);
         scroll.setContent(mainLayout);
 
-        selectionStage.setScene(new Scene(scroll, 650, 500));
+        StackPane root = new StackPane(scroll);
+
+        selectionStage.setScene(new Scene(root, 650, 500));
         selectionStage.show();
     }
 
@@ -1559,7 +1622,7 @@ public class App extends Application{
     // Méthode utilitaire pour vérifier l'unicité
     private boolean deckContientCarte(Deck deck, int cardId) {
         for (Card c : deck.getCards()) {
-            if (c != null && c.getId() == cardId && !(c instanceof EventCard)) return true;
+            if (c != null && c.getId() == cardId && !(c instanceof EventCard) && !(c instanceof SupportCard) && !(c instanceof EquipementCard)) return true;
         }
         return false;
     }

@@ -102,43 +102,45 @@ public class Summons extends Card{
         nouveauTour();
         if (p.getSupportCard(4004) != null) {
             this.duration++;
-            p.getSupportCard(4004).nouveauTour(p, app);
+            p.getSupportCard(4004).nouveauTour(p, app, () -> {});
         }
 
-        // 🌟 On laisse 100ms à JavaFX pour dessiner la carte avant de chercher ses coordonnées !
         javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.millis(100));
 
         pause.setOnFinished(e -> {
-
             plt.grid.applyCss();
             plt.grid.layout();
 
             Character cible = plt.getOtherPlayer(p).getFront();
 
             if (cible != null) {
-                // 🌟 1. LES VRAIES COORDONNÉES SONT ICI (Terminé le tir depuis 0,0 !)
                 final double startX = this.getPos()[0];
                 final double startY = this.getPos()[1];
                 double endX = cible.getPos()[0];
                 double endY = cible.getPos()[1];
 
-                // System.out.println("Tir de : " + startX + " - " + startY + " vers " + endX + " - " + endY);
-
-                // 🌟 2. L'ANIMATION VISUELLE
-                switch (getId()){
+                switch (getId()) {
                     case 5000 -> app.particleSystem.explosion(startX, startY, Color.LIGHTGREEN, 100, 20);
-                    case 5001 -> app.particleSystem.shot(startX, startY, endX, endY);
-                    default -> app.particleSystem.shot(startX, startY, endX, endY); // Sécurité
+                    case 5001 -> app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element));
+
+                    // ✅ Reflection — shot + dégâts + suppression
+                    case 5003 -> {
+                        app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(DgtType.HYDRO));
+                        int dmgRecu = cible.calculDmgReceived(damage, DgtType.HYDRO, p, plt, app);
+                        cible.setCurrentHp(cible.getCurrentHp() - dmgRecu);
+                        cible.getData().apply(DgtType.HYDRO);
+                        setDuration(0); // se supprime après l'attaque de fin de phase
+                        plt.updateCharac(app, () -> {});
+                        app.testFin();
+                        return; // ✅ on sort pour ne pas appliquer le bloc default en dessous
+                    }
+
+                    default -> app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element));
                 }
 
-                // 🌟 3. LES VRAIS DÉGÂTS (C'est ça qui te manquait !)
-                // 1. Calculate final damage (after buffs, shields, etc.)
+                // Dégâts standard (pour tous sauf 5003 qui a son propre calcul)
                 int degatsFinaux = cible.calculDmgReceived(this.damage, this.element, p, plt, app);
-
-                // 2. Set new HP
                 cible.setCurrentHp(cible.getCurrentHp() - degatsFinaux);
-
-                // 🌟 4. Mise à jour de l'affichage des PV et vérification des morts
                 plt.updateCharac(app, () -> {});
                 app.testFin();
             }

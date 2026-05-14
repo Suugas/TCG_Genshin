@@ -30,7 +30,7 @@ public class Effect {
 
         String path;
         // Le path
-        List<EffectType> listBuff = List.of(EffectType.WORKOUT, EffectType.Flower_Feather, EffectType.Called_In_For_Cleanup);
+        List<EffectType> listBuff = List.of(EffectType.WORKOUT, EffectType.Flower_Feather, EffectType.Called_In_For_Cleanup, EffectType.Prophecy_of_Submersion);
         if (listBuff.contains(type))
             path = "/images/effect/Icon_Buff.png";
         else

@@ -2,8 +2,10 @@
   {
     "id" : 5000,
     "name" : "Bountiful Core",
-    "element" : "DENDRO",
     "description" : "",
+    "duration" : 1,
+    "damage" : 1,
+    "element" : "DENDRO",
     "drawable" : "false",
     "cost" : [{
       "element": "PYRO  ",
@@ -15,10 +17,38 @@
     "name" : "test1",
     "element" : "PYRO",
     "description" : "",
+    "duration" : 1,
+    "damage" : 1,
     "drawable" : "false",
     "cost" : [{
       "element": "PYRO",
       "qte": 1
+    }]
+  },
+  {
+    "id" : 5002,
+    "name" : "Frostflake Seki no To",
+    "element" : "CRYO",
+    "description" : "End Phase: Deal 2 Cryo DMG.",
+    "duration" : 2,
+    "damage" : 2,
+    "drawable" : "false",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 0
+    }]
+  },
+  {
+    "id" : 5003,
+    "name" : "Reflection",
+    "element" : "HYDRO",
+    "description" : "When your active character receives DMG: Decrease DMG by 1.\nWhen the Usage is depleted, this card will not be discarded.\nEnd Phase: Discard this card, deal 1 Hydro DMG.",
+    "duration" : 1,
+    "damage" : 1,
+    "drawable" : "false",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 0
     }]
   }
 ]

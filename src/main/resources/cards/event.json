@@ -338,5 +338,15 @@
       "element": "MATCHING",
       "qte": 1
     }]
+  },
+  {
+    "id" : 3034,
+    "name" : "Elemental Resonance: Woven Ice",
+    "description" : "Create 1 Cryo Die.\n(You must have at least 2 Cryo characters in your deck to add this card to your deck.)",
+    "drawable" : "true",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 0
+    }]
   }
 ]

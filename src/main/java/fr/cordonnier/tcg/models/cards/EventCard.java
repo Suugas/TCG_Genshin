@@ -100,7 +100,7 @@ public class EventCard extends Card{
                     }
                     ActionManager effet3001 = new ActionManager();
                     effet3001.ajouterAction(fin -> {
-                        p.defausser(listADefausse, plt, app);
+                        p.defausser(listADefausse, app);
                         PauseTransition attente = new PauseTransition(Duration.millis(1500));
                         attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
                         attente.play();
@@ -165,6 +165,11 @@ public class EventCard extends Card{
                 Summons cible = (Summons) ca;
                 cible.setDuration(cible.getDuration() + 1);
                 plt.updateSumm(app, p);
+            }
+            // Elemental Resonance: Woven Ice
+            case 3034 -> {
+                p.getPool().getPool().add(new Dice(Element.CRYO));
+                plt.updatePool(p, app);
             }
         }
     }

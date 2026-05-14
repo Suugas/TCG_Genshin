@@ -53,6 +53,66 @@
     "duration" : -1,
     "description" : "When Action Phase begins: Create Omni Element ×2.\nUsage(s): 2",
     "drawable" : "true",
+    "type" : "COMPANION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 3
+    }]
+  },
+  {
+    "id" : 4006,
+    "name" : "Liu Su",
+    "duration" : -1,
+    "description" : "When Action Phase begins: Create Omni Element ×2.\nUsage(s): 2",
+    "drawable" : "true",
+    "type" : "COMPANION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 1
+    }]
+  },
+  {
+    "id" : 4007,
+    "name" : "Liben",
+    "duration" : -1,
+    "description" : "End Phase: Collect your unused Elemental Dice (Max 1 of each Elemental Type).\nWhen Action Phase begins: If this card has collected 3 Elemental Dice, draw 2 cards and create Omni Element ×2, then discard this card.",
+    "drawable" : "true",
+    "type" : "COMPANION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 0
+    }]
+  },
+  {
+    "id" : 4008,
+    "name" : "Timmie",
+    "duration" : -1,
+    "description" : "Triggers automatically once per Round: This card gains 1 Pigeon. When this card gains 3 Pigeons, discard this card, then draw 1 card and create Omni Element ×1.",
+    "drawable" : "true",
+    "type" : "COMPANION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 0
+    }]
+  },
+  {
+    "id" : 4009,
+    "name" : "Liyue Harbor Wharf",
+    "duration" : -1,
+    "description" : "End Phase: Draw 2 cards.\nUsage(s): 2",
+    "drawable" : "true",
+    "type" : "LOCATION",
+    "cost" : [{
+      "element": "MATCHING",
+      "qte": 2
+    }]
+  },
+  {
+    "id" : 4010,
+    "name" : "Dawn Winery",
+    "duration" : -1,
+    "description" : "When you perform \"Switch Character\": Spend 1 fewer Elemental Die. (Twice per Round)",
+    "drawable" : "true",
     "type" : "LOCATION",
     "cost" : [{
       "element": "MATCHING",

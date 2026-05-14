@@ -329,7 +329,7 @@ public class Plateau {
                         }
                         else {
                             app.gameState = 2;
-                            app.lancerPhaseFin(this);
+                            app.lancerPhaseFin();
                         }
                     });
                 } else {
@@ -346,7 +346,7 @@ public class Plateau {
                             app.nextPlayer = listPlayers[1];
                         }else {
                             app.gameState = 2;
-                            app.lancerPhaseFin(this);
+                            app.lancerPhaseFin();
                         }
                     });
                 }
@@ -471,20 +471,20 @@ public class Plateau {
         // ==========================================
         ActionManager actions = new ActionManager();
 
-        // 🎬 ÉTAPE 1 : Vérifier si le joueur qui vient d'agir est mort (ex: dégâts de recul)
+        // 🎬 ÉTAPE 1 : Joueur actuel mort ?
         actions.ajouterAction(fin -> {
             if (joueurActuel.getFront() != null && !joueurActuel.getFront().isAlive()) {
-                // S'il est mort, on affiche le sélecteur. Le "fin" sera appelé quand il validera.
                 app.displayCharacterSelector(joueurActuel, fin);
             } else {
-                fin.run(); // Sinon, on passe directement à la suite
+                fin.run();
             }
         });
 
-        // 🎬 ÉTAPE 2 : Vérifier si le joueur qui va prendre le tour est mort (ex: tué par l'attaque ou un DOT)
+        // 🎬 ÉTAPE 2 : Adversaire mort ? (même s'il a déjà passé son tour)
         actions.ajouterAction(fin -> {
-            if (prochainJoueur.getFront() != null && !prochainJoueur.getFront().isAlive()) {
-                app.displayCharacterSelector(prochainJoueur, fin);
+            Player adversaire = getOtherPlayer(joueurActuel);
+            if (adversaire.getFront() != null && !adversaire.getFront().isAlive()) {
+                app.displayCharacterSelector(adversaire, fin);
             } else {
                 fin.run();
             }
@@ -651,11 +651,19 @@ public class Plateau {
 
     public boolean conditionEquipement(EquipementCard c, Character charac) {
         System.out.println("Talent : " + charac.getData().talent + " - Weapon : " + charac.getData().weapon + " - Arte : " + charac.getData().arte);
-        switch (c.getType()){
-            case TALENT : if (charac.getData().talent != null) return false;
-            case WEAPON : if (charac.getData().weapon != null) return false;
-            case ARTEFACT : if (charac.getData().arte != null) return false;
+
+        // ✅ Vérification de l'emplacement (avec -> pour éviter le fall-through)
+        switch (c.getType()) {
+            case TALENT -> { if (charac.getData().talent != null) return false; }
+            case WEAPON -> { if (charac.getData().weapon != null) return false; }
+            case ARTEFACT -> { if (charac.getData().arte != null) return false; }
         }
+
+        // ✅ Cartes spécifiques à un personnage
+        if (c.getId() == 2008 && charac.getId() != CharacterList.MONA) return false;
+        if (c.getId() == 2009 && charac.getId() != CharacterList.KAMISATO_AYAKA) return false;
+        if (c.getId() == 2010 && !charac.getArme().equalsIgnoreCase("sword")) return false;
+
         return true;
     }
 
@@ -1010,7 +1018,7 @@ public class Plateau {
         return null;
     }
 
-    public double[] getPos(Node n){
+    public static double[] getPos(Node n){
         Bounds positionGlobale = n.localToScene(n.getBoundsInLocal());
 
         double x = positionGlobale.getMinX();

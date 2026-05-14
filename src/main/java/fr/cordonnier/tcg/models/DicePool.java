@@ -150,18 +150,34 @@ public class DicePool {
                 System.out.println("Energy");
                 if (c.getQte() < p.getFront().getData().getStackUlt()) return null;
                 else ult = true;
-            }else if (c.getElement() == Element.MATCHING){
-                List<Dice> aDelete = new ArrayList<>();
-                for (Dice d: lPoolTmp) {
-                    if (d.getFace() != lPoolTmp.getFirst().getFace()) return null;
-                    else {
-                        System.out.println("dés : " + d);
-                        res.add(d);
-                        aDelete.add(d);
+            } else if (c.getElement() == Element.MATCHING) {
+                // Trouver l'élément majoritaire dans le pool (hors OMNI)
+                Element elementChoisi = null;
+                for (Dice d : lPoolTmp) {
+                    if (d.getFace() != Element.OMNI) {
+                        elementChoisi = d.getFace();
+                        break;
                     }
                 }
-                lPoolTmp.removeAll(aDelete);
-                System.out.println("res : " + res);
+
+                // Si que des OMNI, on prend n'importe quel élément
+                if (elementChoisi == null) elementChoisi = Element.PYRO;
+
+                // On cherche c.getQte() dés de cet élément (ou OMNI)
+                List<Dice> tmpL = new ArrayList<>();
+                Iterator<Dice> it = lPoolTmp.iterator();
+                final Element eleF = elementChoisi;
+
+                while (it.hasNext() && tmpL.size() < c.getQte()) {
+                    Dice d = it.next();
+                    if (d.getFace() == eleF || d.getFace() == Element.OMNI) {
+                        tmpL.add(d);
+                        it.remove();
+                    }
+                }
+
+                if (tmpL.size() == c.getQte()) res.addAll(tmpL);
+                else return null;
             }else {
                 // cas CLASSIC
                 int nbCost = 0;

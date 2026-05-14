@@ -216,58 +216,77 @@ public class Character {
         btnReload.setPreserveRatio(true);
         btnReload.setCursor(Cursor.HAND);
 
-
         VBox menu = new VBox(btnReload);
         menu.setId("MENU_SWITCH");
         menu.setAlignment(Pos.CENTER);
         menu.setStyle("-fx-background-color: rgba(0,0,0,0.5); -fx-background-radius: 5;");
 
-        // 1. BOUTON RELOAD : Fait juste disparaître les boutons
         btnReload.setOnMouseClicked(e -> {
+            // ✅ Coût de base avec réduction Dawn Winery
+            List<Cost> coutBase = List.of(new Cost(Element.UNALIGNED, 1));
+            List<Cost> coutEffectif = Cost.appliquerReduction(coutBase, p.switchReductions);
 
-            // WORKOUT
-            if (p.getSupportCard(4001) != null) { //Collective of Plenty
-                if (this.getData().getEffect(EffectType.WORKOUT) != null && this.getData().getEffect(EffectType.WORKOUT).status != 2)
-                    this.getData().getEffect(EffectType.WORKOUT).setValue(this.getData().getEffect(EffectType.WORKOUT).getValue() + 2);
-                else this.getData().listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
+            if (Cost.calculerQte(coutEffectif) > 0 &&
+                    DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) == null) {
+                System.out.println("Pas assez de dés pour switcher !");
+                e.consume();
+                return;
+            }
 
-                // TRIGGER
-                switch (this.getData().getEffect(EffectType.WORKOUT).status){
-                    case 0 -> {
-                        if (this.getData().getEffect(EffectType.WORKOUT).getValue() >= 3){
-                            CharacterData.heal(this, 1);
-                            this.getData().getEffect(EffectType.WORKOUT).status = 1;
+            Runnable effectuerSwitch = () -> {
+                // ✅ Consommer la réduction si utilisée
+                if (Cost.calculerQte(coutEffectif) < Cost.calculerQte(coutBase)) {
+                    p.switchReductions.forEach(cr -> { if (cr.estDisponible()) cr.consommer(); });
+                }
+
+                // WORKOUT
+                if (p.getSupportCard(4001) != null) {
+                    if (this.getData().getEffect(EffectType.WORKOUT) != null && this.getData().getEffect(EffectType.WORKOUT).status != 2)
+                        this.getData().getEffect(EffectType.WORKOUT).setValue(this.getData().getEffect(EffectType.WORKOUT).getValue() + 2);
+                    else this.getData().listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
+
+                    switch (this.getData().getEffect(EffectType.WORKOUT).status){
+                        case 0 -> {
+                            if (this.getData().getEffect(EffectType.WORKOUT).getValue() >= 3){
+                                CharacterData.heal(this, 1);
+                                this.getData().getEffect(EffectType.WORKOUT).status = 1;
+                            }
                         }
-                    }
-                    case 1 -> {
-                        if (this.getData().getEffect(EffectType.WORKOUT).getValue() >= 5){
-                            this.getData().getEffect(EffectType.WORKOUT).status = 2;
-                            this.getData().getEffect(EffectType.WORKOUT).setValue(5);
+                        case 1 -> {
+                            if (this.getData().getEffect(EffectType.WORKOUT).getValue() >= 5){
+                                this.getData().getEffect(EffectType.WORKOUT).status = 2;
+                                this.getData().getEffect(EffectType.WORKOUT).setValue(5);
+                            }
                         }
                     }
                 }
-            }
 
-            // Flower_Feather
-            if (p.getSupportCard(4002) != null && getData().getEffect(EffectType.Flower_Feather) != null) {
-                if (getData().getEffect(EffectType.Flower_Feather).getValue() == 1)
-                    getData().listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() ==  EffectType.Flower_Feather);
-                else getData().getEffect(EffectType.Flower_Feather).setValue(getData().getEffect(EffectType.Flower_Feather).getValue() - 1);
-                p.getPool().getPool().add(new Dice(this.getElement()));
-                plt.updatePool(p, app);
-            }
+                // Flower_Feather
+                if (p.getSupportCard(4002) != null && getData().getEffect(EffectType.Flower_Feather) != null) {
+                    if (getData().getEffect(EffectType.Flower_Feather).getValue() == 1)
+                        getData().listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() == EffectType.Flower_Feather);
+                    else getData().getEffect(EffectType.Flower_Feather).setValue(getData().getEffect(EffectType.Flower_Feather).getValue() - 1);
+                    p.getPool().getPool().add(new Dice(this.getElement()));
+                    plt.updatePool(p, app);
+                }
 
-            p.boutonSwitchActive = false;
-            p.switchFront(this, plt, app);
+                p.boutonSwitchActive = false;
+                p.switchFront(this, plt, app);
+                displaySkillCharac(p, plt, app);
+                displaySkillCharac(p, plt, app);
+                layout.getChildren().remove(menu);
 
-            displaySkillCharac(p, plt, app);
-            displaySkillCharac(p, plt, app);
-            layout.getChildren().remove(menu);
+                if (p.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
+                    p.conditions.put(Condition.LEAVE_IT_TO_ME, false);
+                } else {
+                    plt.finTour(app);
+                }
+            };
 
-            if (p.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
-                p.conditions.put(Condition.LEAVE_IT_TO_ME, false); // consommé
+            if (Cost.calculerQte(coutEffectif) == 0) {
+                effectuerSwitch.run(); // ✅ Switch gratuit
             } else {
-                plt.finTour(app);
+                app.displayDiceSelector(p, coutEffectif, true, effectuerSwitch);
             }
 
             e.consume();
@@ -329,73 +348,74 @@ public class Character {
     //                  Reaction
     //----------------------------------------------
 
-    public int calculerReaction(Player attaquant, Plateau plt, App app){
-        // 🌟 On définit clairement qui est qui !
+    public int calculerReaction(Player attaquant, Plateau plt, App app) {
         Player defenseur = plt.getOtherPlayer(attaquant);
 
+        // ✅ Bonus Prophecy of Submersion — +2 aux réactions Hydro si Mona active avec artefact
+        boolean prophecyActif = attaquant.getFront() != null
+                && attaquant.getFront().getId() == CharacterList.MONA
+                && attaquant.getFront().getData().arte != null
+                && attaquant.getFront().getData().arte.getId() == 2008;
+
+        int prophecyBonus = prophecyActif ? 2 : 0;
+
         // Melt
-        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.PYRO)){
+        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.PYRO)) {
             data.retirerElement(Element.CRYO);
             data.retirerElement(Element.PYRO);
             return 2;
         }
-        // Vaporize
-        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.PYRO)){
+        // Vaporize ✅ Hydro impliqué
+        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.PYRO)) {
             data.retirerElement(Element.HYDRO);
             data.retirerElement(Element.PYRO);
-            return 2;
+            return 2 + prophecyBonus;
         }
         // Overload
-        if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.ELECTRO)){
+        if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.ELECTRO)) {
             data.retirerElement(Element.ELECTRO);
             data.retirerElement(Element.PYRO);
-            // 🌟 C'est le DÉFENSEUR qui est forcé de changer de personnage
-            if(this == defenseur.getFront()) defenseur.switchNextCarac(plt, app);
+            if (this == defenseur.getFront()) defenseur.switchNextCarac(plt, app);
             return 2;
         }
         // SuperConduct
-        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.ELECTRO)){
-            // 🌟 Dégâts perforants sur le banc du DÉFENSEUR
-            for(Character c: defenseur.getCharac()) {
-                if (c != this && c.isAlive()) {
-                    c.setCurrentHp(c.getCurrentHp() - 1);
-                }
+        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.ELECTRO)) {
+            for (Character c : defenseur.getCharac()) {
+                if (c != this && c.isAlive()) c.setCurrentHp(c.getCurrentHp() - 1);
             }
             data.retirerElement(Element.ELECTRO);
             data.retirerElement(Element.CRYO);
             return 1;
         }
-        // Electro-Charged
-        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.ELECTRO)){
-            // 🌟 Dégâts perforants sur le banc du DÉFENSEUR
-            for(Character c: defenseur.getCharac()) {
-                if (c != this && c.isAlive()) {
-                    c.setCurrentHp(c.getCurrentHp() - 1);
-                }
+        // Electro-Charged ✅ Hydro impliqué
+        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.ELECTRO)) {
+            for (Character c : defenseur.getCharac()) {
+                if (c != this && c.isAlive()) c.setCurrentHp(c.getCurrentHp() - 1);
             }
             data.retirerElement(Element.ELECTRO);
             data.retirerElement(Element.HYDRO);
-            return 1;
+            return 1 + prophecyBonus;
         }
-        // Frozen
-        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.HYDRO)){
+        // Frozen ✅ Hydro impliqué
+        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.HYDRO)) {
             getData().listEffect.add(new Effect(EffectType.FROZEN, 0, 1, 0, EffectTag.DOT));
             data.retirerElement(Element.CRYO);
             data.retirerElement(Element.HYDRO);
-            return 1;
+            return 1 + prophecyBonus;
         }
         // Swirl
-        boolean conditionAnemo = data.elementApplied.contains(Element.ELECTRO) || data.elementApplied.contains(Element.PYRO) || data.elementApplied.contains(Element.HYDRO) || data.elementApplied.contains(Element.CRYO);
-        if (conditionAnemo && data.elementApplied.contains(Element.ANEMO)){
+        boolean conditionAnemo = data.elementApplied.contains(Element.ELECTRO)
+                || data.elementApplied.contains(Element.PYRO)
+                || data.elementApplied.contains(Element.HYDRO)
+                || data.elementApplied.contains(Element.CRYO);
+        if (conditionAnemo && data.elementApplied.contains(Element.ANEMO)) {
             Element ele;
-            if(data.elementApplied.contains(Element.ELECTRO)) ele = Element.ELECTRO;
-            else if(data.elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
-            else if(data.elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
+            if (data.elementApplied.contains(Element.ELECTRO)) ele = Element.ELECTRO;
+            else if (data.elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
+            else if (data.elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
             else ele = Element.CRYO;
-
-            // 🌟 Applique l'élément et 1 dégât au banc du DÉFENSEUR
-            for(Character c: defenseur.getCharac()) {
-                if(c != this && c.isAlive()) {
+            for (Character c : defenseur.getCharac()) {
+                if (c != this && c.isAlive()) {
                     c.getData().elementApplied.add(ele);
                     c.setCurrentHp(c.getCurrentHp() - 1);
                 }
@@ -405,58 +425,49 @@ public class Character {
             return 0;
         }
         // Crystallize
-        boolean conditionGeo = data.elementApplied.contains(Element.ELECTRO) || data.elementApplied.contains(Element.PYRO) || data.elementApplied.contains(Element.HYDRO) || data.elementApplied.contains(Element.CRYO);
-        if (conditionGeo && data.elementApplied.contains(Element.GEO)){
+        boolean conditionGeo = data.elementApplied.contains(Element.ELECTRO)
+                || data.elementApplied.contains(Element.PYRO)
+                || data.elementApplied.contains(Element.HYDRO)
+                || data.elementApplied.contains(Element.CRYO);
+        if (conditionGeo && data.elementApplied.contains(Element.GEO)) {
             Element ele;
-            if(data.elementApplied.contains(Element.ELECTRO)) ele = Element.ELECTRO;
-            else if(data.elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
-            else if(data.elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
+            if (data.elementApplied.contains(Element.ELECTRO)) ele = Element.ELECTRO;
+            else if (data.elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
+            else if (data.elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
             else ele = Element.CRYO;
-
-            // 🌟 C'est l'ATTAQUANT qui gagne le bouclier
-            if (attaquant.getFront() != null) {
-                attaquant.getFront().addShieldCrystallize(attaquant);
-            }
-
+            if (attaquant.getFront() != null) attaquant.getFront().addShieldCrystallize(attaquant);
             data.retirerElement(ele);
             data.retirerElement(Element.GEO);
             return 1;
         }
         // Burning
-        if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.DENDRO)){
-            // 🌟 C'est l'ATTAQUANT qui reçoit l'invocation
-            if (attaquant.getSum().size() < 4){
+        if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.DENDRO)) {
+            if (attaquant.getSum().size() < 4)
                 attaquant.useCard(new Summons(app.getCardByID(5001), 1, 1, DgtType.PYRO), plt, app, null);
-            }
             data.retirerElement(Element.PYRO);
             data.retirerElement(Element.DENDRO);
             return 1;
         }
-        // Bloom
-        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.DENDRO)){
-            // 🌟 C'est l'ATTAQUANT qui reçoit le buff et l'invocation
+        // Bloom ✅ Hydro impliqué
+        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.DENDRO)) {
             if (!attaquant.checkEffect(EffectType.DENDRO_CORE_BUFF)) {
                 for (Character c : attaquant.getCharac()) {
-                    if (c != null && c.getData() != null) {
+                    if (c != null && c.getData() != null)
                         c.getData().listEffect.add(new Effect(EffectType.DENDRO_CORE_BUFF, 2, 1, 0, EffectTag.BUFF));
-                    }
                 }
-                if (attaquant.getSum().size() < 4) {
+                if (attaquant.getSum().size() < 4)
                     attaquant.useCard(new Summons(app.getCardByID(5000), 1, 2, DgtType.DENDRO), plt, app, null);
-                }
             }
             data.retirerElement(Element.HYDRO);
             data.retirerElement(Element.DENDRO);
-            return 1;
+            return 1 + prophecyBonus;
         }
         // Quicken
-        if (data.elementApplied.contains(Element.ELECTRO) && data.elementApplied.contains(Element.DENDRO)){
-            // 🌟 C'est l'ATTAQUANT qui gagne le buff
+        if (data.elementApplied.contains(Element.ELECTRO) && data.elementApplied.contains(Element.DENDRO)) {
             if (!attaquant.checkEffect(EffectType.Catalyzing_Field_Buff)) {
                 for (Character c : attaquant.getCharac()) {
-                    if (c != null && c.getData() != null) {
+                    if (c != null && c.getData() != null)
                         c.getData().listEffect.add(new Effect(EffectType.Catalyzing_Field_Buff, 1, 2, 0, EffectTag.BUFF));
-                    }
                 }
             }
             data.retirerElement(Element.ELECTRO);
@@ -476,79 +487,79 @@ public class Character {
     //                  DEGATS
     //----------------------------------------------
 
-    public int calculDmgBuff(DgtType dgtType, Player attaquant, Plateau plt, App app){
+    public int calculDmgBuff(DgtType dgtType, Player attaquant, Plateau plt, App app) {
         int dmgBuff = 0;
 
         boolean dendroCoreDeclenche = false;
         boolean quickenDeclenche = false;
         boolean Called_In_For_Cleanup = false;
 
-        // 1. LECTURE (Sécurisée)
-        for (Effect e: getData().listEffect){
+        for (Effect e : getData().listEffect) {
             // DendroCore
-            if(e.getType() == EffectType.DENDRO_CORE_BUFF && EnumSet.of(DgtType.ELECTRO, DgtType.PYRO).contains(dgtType)){
+            if (e.getType() == EffectType.DENDRO_CORE_BUFF
+                    && EnumSet.of(DgtType.ELECTRO, DgtType.PYRO).contains(dgtType)) {
                 dmgBuff += 2;
                 dendroCoreDeclenche = true;
             }
             // Quicken
-            if (e.getType() == EffectType.Catalyzing_Field_Buff && EnumSet.of(DgtType.ELECTRO, DgtType.DENDRO).contains(dgtType)){
+            if (e.getType() == EffectType.Catalyzing_Field_Buff
+                    && EnumSet.of(DgtType.ELECTRO, DgtType.DENDRO).contains(dgtType)) {
                 dmgBuff += 1;
                 quickenDeclenche = true;
             }
             // Workout
-            if (e.getType() == EffectType.WORKOUT && e.getValue() == 1){
+            if (e.getType() == EffectType.WORKOUT && e.getValue() == 1) {
                 e.setValue(2);
                 this.getData().getEffect(EffectType.WORKOUT).status = 2;
                 dmgBuff += 1;
             }
             // Called In For Cleanup
-            if (e.getType() == EffectType.Called_In_For_Cleanup){
+            if (e.getType() == EffectType.Called_In_For_Cleanup) {
                 dmgBuff += e.getValue();
                 Called_In_For_Cleanup = true;
-                System.out.println("Called In For Cleanup");
+            }
+            // ✅ Sacrificial Sword — +1 DMG
+            if (e.getType() == EffectType.Sacrificial_Sword) {
+                dmgBuff += 1;
             }
         }
 
-        // 2. NETTOYAGE : C'est sur l'ATTAQUANT qu'on enlève les buffs, pas sur le défenseur !
         if (dendroCoreDeclenche) {
-            for (Character c: attaquant.getCharac()) {
-                if (c != null && c.getData() != null) {
+            for (Character c : attaquant.getCharac()) {
+                if (c != null && c.getData() != null)
                     c.getData().listEffect.removeIf(effect -> effect.getType() == EffectType.DENDRO_CORE_BUFF);
-                }
             }
         }
-
         if (quickenDeclenche) {
-            for (Character c: attaquant.getCharac()){
+            for (Character c : attaquant.getCharac()) {
                 if (c != null && c.getData() != null) {
-                    for (Effect ef: c.getData().listEffect) {
+                    for (Effect ef : c.getData().listEffect)
                         if (ef.getType() == EffectType.Catalyzing_Field_Buff) ef.triggerEffect();
-                    }
                     c.getData().listEffect.removeIf(effect -> effect.getDuration() <= 0);
                 }
             }
         }
-        if (Called_In_For_Cleanup){
-            attaquant.getFront().getData().listEffect.removeIf(effect -> effect.getType() == EffectType.Called_In_For_Cleanup);
+        if (Called_In_For_Cleanup) {
+            attaquant.getFront().getData().listEffect
+                    .removeIf(effect -> effect.getType() == EffectType.Called_In_For_Cleanup);
         }
 
         return dmgBuff;
     }
 
-    public int calculDmgReceived(int dmg, DgtType type, Player p,Plateau plt, App app){
+    public int calculDmgReceived(int dmg, DgtType type, Player p, Plateau plt, App app) {
         int res = dmg;
-        // si les dgt percent retourner directement les dgt reçu, AUCUNE REDUCTION
         if (type == DgtType.PIERCING) return dmg;
 
         // Réduction SHIELD_CRYSTALLIZE
         int shieldValue = 0;
-        for(Effect e: getData().listEffect) if (e.getType() == EffectType.SHIELD_Crystallize) shieldValue += e.getValue();
+        for (Effect e : getData().listEffect)
+            if (e.getType() == EffectType.SHIELD_Crystallize) shieldValue += e.getValue();
 
-        if (dmg >= shieldValue){
+        if (dmg >= shieldValue) {
             res -= shieldValue;
-            // On supprime les shields
             getData().listEffect.removeIf(e -> e.getType() == EffectType.SHIELD_Crystallize);
-        }else {
+        } else {
             int dgtAReduire = dmg;
             Iterator<Effect> iterateur = getData().listEffect.iterator();
             while (iterateur.hasNext()) {
@@ -559,14 +570,30 @@ public class Character {
                         e.setShield_Crystallize(shieldValue - dgtAReduire);
                         dgtAReduire = 0;
                     }
-                    iterateur.remove(); // Supprime proprement sans décaler la lecture
+                    iterateur.remove();
                 }
             }
             res = 0;
         }
 
-        // Augmentation DENDRO_CORE
-        if (isFrozen() && EnumSet.of(DgtType.PHYSICAL, DgtType.PYRO).contains(type)){
+        // ✅ Reflection de Mona — réduit les dégâts reçus de 1
+        for (Player pl : plt.listPlayers) {
+            for (Character c : pl.getCharac()) {
+                if (c == this) { // ce personnage est le défenseur
+                    for (fr.cordonnier.tcg.models.cards.Summons s : pl.getSum()) {
+                        if (s.getId() == 5003 && res > 0) {
+                            res = Math.max(0, res - 1);
+                            s.setDuration(0);
+                            plt.updateSumm(app, pl);
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Augmentation FROZEN
+        if (isFrozen() && EnumSet.of(DgtType.PHYSICAL, DgtType.PYRO).contains(type)) {
             res += 2;
             getData().listEffect.removeIf(e -> e.getType() == EffectType.FROZEN);
         }

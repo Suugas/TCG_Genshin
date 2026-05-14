@@ -60,47 +60,69 @@ public class EquipementCard extends Card{
     public void activation(Player p, Plateau plt, App app, Card card, Character charac) {
         switch (super.getId()) {
 
-            // Wine-Stained Tricorne
             case 2004 -> {
-                CostReduction reduction = new CostReduction(
-                        List.of(new Cost(Element.HYDRO, 1)),
-                        1,
-                        1
-                );
+                CostReduction reduction = new CostReduction(List.of(new Cost(Element.HYDRO, 1)), 1, 1);
                 charac.getData().costReductions.add(reduction);
                 this.costReductionRef = reduction;
             }
-
-            // Broken Rime's Echo
             case 2005 -> {
-                CostReduction reduction = new CostReduction(
-                        List.of(new Cost(Element.CRYO, 1)),
-                        1,
-                        1
-                );
+                CostReduction reduction = new CostReduction(List.of(new Cost(Element.CRYO, 1)), 1, 1);
                 charac.getData().costReductions.add(reduction);
                 this.costReductionRef = reduction;
             }
-            // Blizzard Strayer
             case 2006 -> {
-                // 1. Réduction de 1 dé CRYO par manche
-                CostReduction reduction = new CostReduction(
-                        List.of(new Cost(Element.CRYO, 1)),
-                        1,
-                        1
-                );
+                CostReduction reduction = new CostReduction(List.of(new Cost(Element.CRYO, 1)), 1, 1);
                 charac.getData().costReductions.add(reduction);
                 this.costReductionRef = reduction;
             }
-            // Heart of Depth
             case 2007 -> {
-                CostReduction reduction = new CostReduction(
-                        List.of(new Cost(Element.HYDRO, 1)),
-                        1,
-                        1
-                );
+                CostReduction reduction = new CostReduction(List.of(new Cost(Element.HYDRO, 1)), 1, 1);
                 charac.getData().costReductions.add(reduction);
                 this.costReductionRef = reduction;
+            }
+            // Prophecy of Submersion — déclenche l'ult de Mona avec animation
+            case 2008 -> {
+                Player adversaire = plt.getOtherPlayer(p);
+                if (adversaire.getFront() != null) {
+                    for (Skill s : charac.getData().getSkills()) {
+                        if (s.getId().equals("ult_1")) {
+                            int dmg = s.getDmg() + charac.calculDmgBuff(DgtType.HYDRO, p, plt, app);
+
+                            // Illusory Bubble si déjà actif
+                            if (charac.getData().getEffect(EffectType.Illusory_Bubble_Buff) != null) {
+                                dmg *= 2;
+                                charac.getData().listEffect
+                                        .removeIf(e -> e.getType() == EffectType.Illusory_Bubble_Buff);
+                            }
+
+                            adversaire.getFront().getData().apply(DgtType.HYDRO);
+
+                            // ✅ Animation sans finTour via la surcharge
+                            s.animation(dmg, DgtType.HYDRO, adversaire.getFront(), p, plt, app,
+                                    () -> {
+                                        // Illusory Bubble créé après l'animation
+                                        charac.getData().listEffect.add(
+                                                new Effect(EffectType.Illusory_Bubble_Buff, 1, -1, 0, EffectTag.BUFF));
+                                        plt.updateCharac(app, () -> {});
+                                    },
+                                    () -> {} // ✅ pas de finTour
+                            );
+                            break;
+                        }
+                    }
+                }
+            }
+            // Kanten Senmyou Blessing
+            case 2009 -> {
+                p.switchReductions.add(new CostReduction(
+                        List.of(new Cost(Element.UNALIGNED, 1)), 1, 1));
+            }
+            // Sacrificial Sword
+            case 2010 -> {
+                // +1 DMG géré dans calculDmgBuff via l'effet
+                charac.getData().listEffect.add(
+                        new Effect(EffectType.Sacrificial_Sword, 1, -1, 0, EffectTag.BUFF)
+                );
             }
         }
     }

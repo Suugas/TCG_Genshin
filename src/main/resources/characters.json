@@ -385,5 +385,144 @@
         }
       ]
     }
+  },
+  {
+    "id": "KAMISATO_AYAKA",
+    "name": "Kamisato Ayaka",
+    "element": "CRYO",
+    "arme" : "sword",
+    "maxHp": 10,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Kamisato Art: Kabuki",
+          "description" : "Deals 2 Physical DMG.",
+          "costs" : [{"element" : "CRYO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 2,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Kamisato Art: Hyouka",
+          "description" : "Deals 3 Cryo DMG.",
+          "costs" : [{"element" : "CRYO", "qte" : 3}],
+          "dgtType" : "CRYO",
+          "dmg" : 3,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Kamisato Art: Soumetsu",
+          "description" : "Deals 4 Cryo DMG, summons 1 Frostflake Seki no To.\n\nFrostflake Seki no To\nEnd Phase: Deal 2 Cryo DMG.\nUsage(s): 2",
+          "costs" : [{"element" : "CRYO", "qte" : 3}, {"element" : "ENERGY", "qte" : 3}],
+          "dgtType" : "CRYO",
+          "dmg" : 4,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
+    }
+  },
+  {
+    "id": "MONA",
+    "name": "Mona",
+    "element": "HYDRO",
+    "arme" : "Catalyst",
+    "maxHp": 10,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Ripple of Fate",
+          "description" : "Deals 1 Hydro DMG.",
+          "costs" : [{"element" : "HYDRO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "HYDRO",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Mirror Reflection of Doom",
+          "description" : "Deals 1 Hydro DMG, summons 1 Reflection.\n\nReflection\nWhen your active character receives DMG: Decrease DMG taken by 1.\nUsage(s): 1. When the Usage is depleted, this card will not be discarded.\nEnd Phase: Discard this card, deal 1 Hydro DMG.",
+          "costs" : [{"element" : "HYDRO", "qte" : 3}],
+          "dgtType" : "HYDRO",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Stellaris Phantasm",
+          "description" : "Deals 4 Hydro DMG, creates 1 Illusory Bubble.\n\nIllusory Bubble\nWhen dealing Skill DMG: Remove this status and double the DMG dealt for this instance.",
+          "costs" : [{"element" : "HYDRO", "qte" : 3}, {"element" : "ENERGY", "qte" : 3}],
+          "dgtType" : "HYDRO",
+          "dmg" : 4,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
+    }
+  },
+  {
+    "id": "GANYU",
+    "name": "Ganyu",
+    "element": "CRYO",
+    "arme" : "bow",
+    "maxHp": 12,
+    "data" :{
+      "stackUlt" : 0,
+      "currentHp" : 10,
+      "skills" : [
+        {
+          "id": "atk_1",
+          "name" : "Liutian Archery",
+          "description" : "Deals 2 Physical DMG.",
+          "costs" : [{"element" : "CRYO", "qte" : 1}, {"element": "UNALIGNED", "qte" : 2}],
+          "dgtType" : "PHYSICAL",
+          "dmg" : 2,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "skill_1",
+          "name" : "Trail of the Qilin",
+          "description" : "Deals 1 Cryo DMG, creates 1 Ice Lotus.\n\nIce Lotus\nWhen your active character receives DMG: Decreases DMG taken by 1.\nUsage(s): 2",
+          "costs" : [{"element" : "CRYO", "qte" : 3}],
+          "dgtType" : "CRYO",
+          "dmg" : 1,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "atk_2",
+          "name" : "Frostflake Arrow",
+          "description" : "Deals 2 Cryo DMG, deals 2 Piercing DMG to all opposing characters on standby.",
+          "costs" : [{"element" : "CRYO", "qte" : 5}],
+          "dgtType" : "CRYO",
+          "dmg" : 2,
+          "heal" : 0,
+          "giveUltStack" : "true"
+        },
+        {
+          "id": "ult_1",
+          "name" : "Celestial Shower",
+          "description" : "Deals 2 Cryo DMG, deals 1 Piercing DMG to all opposing characters on standby, summons 1 Sacred Cryo Pearl.\n\nSacred Cryo Pearl\nEnd Phase: Deal 1 Cryo DMG, deal 1 Piercing DMG to all opposing characters on standby.\nUsage(s): 2",
+          "costs" : [{"element" : "CRYO", "qte" : 3}, {"element" : "ENERGY", "qte" : 3}],
+          "dgtType" : "CRYO",
+          "dmg" : 2,
+          "heal" : 0,
+          "giveUltStack" : "false"
+        }
+      ]
+    }
   }
 ]
