@@ -20,6 +20,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+import java.util.List;
 import java.util.Stack;
 
 public class Summons extends Card{
@@ -167,7 +168,10 @@ public class Summons extends Card{
 
     @JsonIgnore
     public StackPane getDisplayDuration(){
-        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/sandglass.png"));
+        List<Integer> shield = List.of(5003);
+        ImageView iv;
+        if (shield.contains(getId())) iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/shield.png"));
+        else iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/sandglass.png"));
         iv.setFitHeight(40);
         iv.setPreserveRatio(true);
         Label duree = new Label("" + this.duration);

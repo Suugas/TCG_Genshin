@@ -17,7 +17,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -60,7 +60,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -103,7 +103,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -146,7 +146,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -189,7 +189,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -232,7 +232,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -275,7 +275,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -318,7 +318,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -361,7 +361,7 @@
           "dgtType" : "ANEMO",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -404,7 +404,7 @@
           "dgtType" : "PHYSICAL",
           "dmg" : 2,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",
@@ -447,7 +447,7 @@
           "dgtType" : "HYDRO",
           "dmg" : 1,
           "heal" : 0,
-          "giveUltStack" : "false"
+          "giveUltStack" : "true"
         },
         {
           "id": "skill_1",

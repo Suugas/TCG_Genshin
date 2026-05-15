@@ -16,6 +16,7 @@ public class Dice {
     public boolean isClicked = false;
     private MeshView vue3D;
     private Rotate rx, ry, rz;
+    private boolean estJoueur1; // ✅ nécessaire pour le mapping
 
     public Dice(){}
 
@@ -42,35 +43,55 @@ public class Dice {
     }
 
     public void preparerVue3D(boolean estJoueur1) {
+        this.estJoueur1 = estJoueur1; // ✅ on mémorise
         this.vue3D = Dice3D.createOctahedron(40f);
         this.rx = new Rotate(0, Rotate.X_AXIS);
         this.ry = new Rotate(0, Rotate.Y_AXIS);
         this.rz = new Rotate(0, Rotate.Z_AXIS);
         this.vue3D.getTransforms().addAll(rx, ry, rz);
-
-        if (estJoueur1) {
-            this.rz.setAngle(180);
-        }
+        if (estJoueur1) this.rz.setAngle(180);
     }
 
-    // ✅ Switch sur l'Element directement pour éviter les problèmes d'ordinal
+    // ✅ Mapping corrigé — différent selon joueur 1 (rz=180) ou joueur 2 (rz=0)
     private double[] calculerAnglesCibles() {
         double tours = 1080;
         double cibleX = tours;
         double cibleY = tours;
 
-        switch (this.face) {
-            case OMNI:    cibleX -= 35; cibleY -= 45;  break;
-            case HYDRO:   cibleX -= 35; cibleY -= 135; break;
-            case ELECTRO: cibleX -= 35; cibleY += 135; break;
-            case DENDRO:  cibleX -= 35; cibleY += 45;  break;
-            case CRYO:    cibleX += 35; cibleY -= 45;  break;
-            case PYRO:    cibleX += 35; cibleY -= 135; break;
-            case GEO:     cibleX += 35; cibleY += 135; break;
-            case ANEMO:   cibleX += 35; cibleY += 45;  break;
-            default: break;
+        if (estJoueur1) {
+            // Joueur 1 (rz=180) — les faces haut/bas sont inversées
+            switch (this.face) {
+                case OMNI:    cibleX -= 35; cibleY -= 45;  break; // case 0
+                case HYDRO:   cibleX -= 35; cibleY -= 135; break; // case 1
+                case ELECTRO: cibleX -= 35; cibleY += 135; break; // case 2
+                case DENDRO:  cibleX -= 35; cibleY += 45;  break; // case 3
+                case CRYO:    cibleX += 35; cibleY -= 45;  break; // case 4
+                case PYRO:    cibleX += 35; cibleY -= 135; break; // case 5
+                case GEO:     cibleX += 35; cibleY += 135; break; // case 6
+                case ANEMO:   cibleX += 35; cibleY += 45;  break; // case 7
+                default: break;
+            }
+        } else {
+            // Joueur 2 (rz=0) — mapping réel vérifié empiriquement
+            switch (this.face) {
+                case ANEMO:   cibleX -= 35; cibleY -= 45;  break; // case 0
+                case GEO:     cibleX -= 35; cibleY -= 135; break; // case 1
+                case PYRO:    cibleX -= 35; cibleY += 135; break; // case 2
+                case CRYO:    cibleX -= 35; cibleY += 45;  break; // case 3
+                case DENDRO:  cibleX += 35; cibleY -= 45;  break; // case 4
+                case ELECTRO: cibleX += 35; cibleY -= 135; break; // case 5
+                case HYDRO:   cibleX += 35; cibleY += 135; break; // case 6
+                case OMNI:    cibleX += 35; cibleY += 45;  break; // case 7
+                default: break;
+            }
         }
         return new double[]{cibleX, cibleY};
+    }
+
+    public void setRotationToFace() {
+        double[] angles = calculerAnglesCibles();
+        rx.setAngle(angles[0] % 360);
+        ry.setAngle(angles[1] % 360);
     }
 
     public void lancerDeAnimation(double startX, double startY, double targetX, double targetY, Runnable onFinish) {
@@ -128,23 +149,9 @@ public class Dice {
         relance.play();
     }
 
-    //----------------------------------------------
-    //             GETTER / SETTER
-    //----------------------------------------------
+    public MeshView getVue3D() { return vue3D; }
+    public Element getFace() { return face; }
 
-    public MeshView getVue3D() {
-        return vue3D;
-    }
-
-    public Element getFace(){
-        return face;
-    }
-
-    //----------------------------------------------
-    //                  toString
-    //----------------------------------------------
-
-    public String toString(){
-        return face.toString();
-    }
+    @Override
+    public String toString() { return face.toString(); }
 }

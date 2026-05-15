@@ -576,10 +576,21 @@ public class Character {
             res = 0;
         }
 
-        // ✅ Reflection de Mona — réduit les dégâts reçus de 1
+        // ✅ Ice Lotus de Ganyu — shield 2 usages, réduit les dégâts de 1 par usage
+        Effect iceLotus = getData().getEffect(EffectType.Ice_Lotus);
+        if (iceLotus != null && res > 0) {
+            res = Math.max(0, res - 1);
+            iceLotus.setValue(iceLotus.getValue() - 1);
+            if (iceLotus.getValue() <= 0) {
+                getData().listEffect.removeIf(e -> e.getType() == EffectType.Ice_Lotus);
+            }
+            plt.updateCharac(app, () -> {});
+        }
+
+        // Reflection de Mona — réduit les dégâts reçus de 1
         for (Player pl : plt.listPlayers) {
             for (Character c : pl.getCharac()) {
-                if (c == this) { // ce personnage est le défenseur
+                if (c == this) {
                     for (fr.cordonnier.tcg.models.cards.Summons s : pl.getSum()) {
                         if (s.getId() == 5003 && res > 0) {
                             res = Math.max(0, res - 1);

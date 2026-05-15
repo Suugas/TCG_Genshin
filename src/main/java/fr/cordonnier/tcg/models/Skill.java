@@ -132,40 +132,89 @@ public class Skill {
         this.animation(dmg, typeEffectifFinal, charac, p, plt, app,
                 () -> {
                     // Ult Ayaka → Frostflake Seki no To
-                    if (playingCharacter.getId() == CharacterList.KAMISATO_AYAKA && this.id.equals("ult_1")) {
+                    if (playingCharacter.getId() == CharacterList.KAMISATO_AYAKA
+                            && this.id.equals("ult_1")) {
                         fr.cordonnier.tcg.models.cards.Card cardSeki = app.getCardByID(5002);
                         if (cardSeki != null) {
-                            p.useCard(new fr.cordonnier.tcg.models.cards.Summons(cardSeki, 2, 2, DgtType.CRYO), plt, app, null);
+                            p.useCard(new fr.cordonnier.tcg.models.cards.Summons(
+                                    cardSeki, 2, 2, DgtType.CRYO), plt, app, null);
                             plt.updateSumm(app, p);
-                        } else System.err.println("Carte 5002 introuvable !");
+                        } else System.err.println("Carte 5002 (Frostflake Seki no To) introuvable !");
                     }
 
                     // Skill Mona → Reflection
-                    if (playingCharacter.getId() == CharacterList.MONA && this.id.equals("skill_1")) {
+                    if (playingCharacter.getId() == CharacterList.MONA
+                            && this.id.equals("skill_1")) {
                         fr.cordonnier.tcg.models.cards.Card cardReflection = app.getCardByID(5003);
                         if (cardReflection != null) {
-                            p.useCard(new fr.cordonnier.tcg.models.cards.Summons(cardReflection, 1, 1, DgtType.HYDRO), plt, app, null);
+                            p.useCard(new fr.cordonnier.tcg.models.cards.Summons(
+                                    cardReflection, 1, 1, DgtType.HYDRO), plt, app, null);
                             plt.updateSumm(app, p);
-                        } else System.err.println("Carte 5003 introuvable !");
+                        } else System.err.println("Carte 5003 (Reflection) introuvable !");
                     }
 
                     // Ult Mona → Illusory Bubble
-                    if (playingCharacter.getId() == CharacterList.MONA && this.id.equals("ult_1")) {
+                    if (playingCharacter.getId() == CharacterList.MONA
+                            && this.id.equals("ult_1")) {
                         playingCharacter.getData().listEffect.add(
                                 new Effect(EffectType.Illusory_Bubble_Buff, 1, -1, 0, EffectTag.BUFF));
                         plt.updateCharac(app, () -> {});
                     }
 
-                    // ✅ Sacrificial Sword — 1 dé élémentaire après skill_1 (Once per Round)
+                    // ✅ Ganyu skill_1 — Trail of the Qilin : Ice Lotus (shield 2 usages)
+                    if (playingCharacter.getId() == CharacterList.GANYU
+                            && this.id.equals("skill_1")) {
+                        Effect iceLotus = playingCharacter.getData().getEffect(EffectType.Ice_Lotus);
+                        if (iceLotus == null) {
+                            playingCharacter.getData().listEffect.add(
+                                    new Effect(EffectType.Ice_Lotus, 2, -1, 0, EffectTag.SHIELD));
+                        } else {
+                            iceLotus.setValue(2);
+                        }
+                        plt.updateCharac(app, () -> {});
+                    }
+
+                    // ✅ Ganyu atk_2 — Frostflake Arrow : 2 PIERCING sur le banc adverse
+                    if (playingCharacter.getId() == CharacterList.GANYU
+                            && this.id.equals("atk_2")) {
+                        for (Character c : plt.getOtherPlayer(p).getCharac()) {
+                            if (c != null && c != charac && c.isAlive()) {
+                                c.setCurrentHp(c.getCurrentHp() -
+                                        c.calculDmgReceived(2, DgtType.PIERCING, p, plt, app));
+                            }
+                        }
+                        plt.updateCharac(app, () -> {});
+                    }
+
+                    // ✅ Ganyu ult_1 — Celestial Shower : 1 PIERCING banc + Sacred Cryo Pearl
+                    if (playingCharacter.getId() == CharacterList.GANYU
+                            && this.id.equals("ult_1")) {
+                        for (Character c : plt.getOtherPlayer(p).getCharac()) {
+                            if (c != null && c != charac && c.isAlive()) {
+                                c.setCurrentHp(c.getCurrentHp() -
+                                        c.calculDmgReceived(1, DgtType.PIERCING, p, plt, app));
+                            }
+                        }
+                        fr.cordonnier.tcg.models.cards.Card pearl = app.getCardByID(5004);
+                        if (pearl != null) {
+                            p.useCard(new fr.cordonnier.tcg.models.cards.Summons(
+                                    pearl, 2, 1, DgtType.CRYO), plt, app, null);
+                            plt.updateSumm(app, p);
+                        } else System.err.println("Carte 5004 (Sacred Cryo Pearl) introuvable !");
+                        plt.updateCharac(app, () -> {});
+                    }
+
+                    // Sacrificial Sword — 1 dé élémentaire après skill_1 (Once per Round)
                     Effect sacrificial = playingCharacter.getData().getEffect(EffectType.Sacrificial_Sword);
                     if (this.id.equals("skill_1") && sacrificial != null && sacrificial.status == 0) {
                         p.getPool().getPool().add(new Dice(playingCharacter.getElement()));
                         plt.updatePool(p, app);
-                        sacrificial.status = 1; // consommé pour ce round
+                        sacrificial.status = 1;
                     }
 
                     // When the Crane Returned
-                    if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false) && id.contains("skill")) {
+                    if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false)
+                            && id.contains("skill")) {
                         p.conditions.put(Condition.CRANE_EFFECT, false);
                         Character next = p.getNextCharacter();
                         if (next != null) p.switchFront(next, plt, app);

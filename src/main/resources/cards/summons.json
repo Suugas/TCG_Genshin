@@ -50,5 +50,15 @@
       "element": "MATCHING",
       "qte": 0
     }]
+  },
+  {
+    "id": 5004,
+    "name": "Sacred Cryo Pearl",
+    "element": "CRYO",
+    "description": "End Phase: Deal 1 Cryo DMG, deal 1 Piercing DMG to all opposing characters on standby. Usage(s): 2",
+    "duration": 2,
+    "damage": 1,
+    "drawable": "false",
+    "cost": [{"element": "MATCHING", "qte": 0}]
   }
 ]

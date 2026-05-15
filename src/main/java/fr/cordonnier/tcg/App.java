@@ -738,7 +738,7 @@ public class App extends Application{
                     Dice de = new Dice(p.guaranteedDices.get(i).getFace());
                     de.preparerVue3D(estJoueur1);
                     desDuJoueur.add(de);
-                    desDeceJoueur.add(de); // ✅
+                    desDeceJoueur.add(de);
                     monde3D.getChildren().add(de.getVue3D());
 
                     int colonne = i % 4;
@@ -747,7 +747,9 @@ public class App extends Application{
                     double baseY = estJoueur1 ? -160 + (ligne * 85) : 80 + (ligne * 85);
                     de.getVue3D().setTranslateX(baseX);
                     de.getVue3D().setTranslateY(baseY);
+                    de.setRotationToFace(); // ✅ affiche la bonne face sans animation
                     ((PhongMaterial) de.getVue3D().getMaterial()).setDiffuseColor(Color.CYAN);
+                    System.out.println("Dé garanti → face: " + de.getFace());
                 }
                 p.guaranteedDices.clear();
 
@@ -904,9 +906,12 @@ public class App extends Application{
 
     private void verifierFinPhase(boolean[] relanceFaite, List<List<Dice>> desParJoueur, Plateau plt, SubScene vue3D, Pane layerUI, Node fog, Runnable fin) {
         if (relanceFaite[0] && relanceFaite[1]) {
-            // ✅ Chaque joueur reçoit exactement ses dés sans risque de décalage
             plt.listPlayers[0].getPool().setPool(desParJoueur.get(0));
             plt.listPlayers[1].getPool().setPool(desParJoueur.get(1));
+
+            // ✅ Debug — à supprimer une fois vérifié
+            System.out.println("Pool P1: " + plt.listPlayers[0].getPool().toString());
+            System.out.println("Pool P2: " + plt.listPlayers[1].getPool().toString());
 
             gameWindow.getChildren().removeAll(vue3D, layerUI);
             fog.setVisible(false);
