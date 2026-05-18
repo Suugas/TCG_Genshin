@@ -22,6 +22,7 @@ public abstract class Plateau{
     public GridPane grid;
     public boolean cardClicked;
     public static int actuEffect = 0;
+    public StackPane sablier;
 
 
     public Plateau(Player p1, Player p2) {

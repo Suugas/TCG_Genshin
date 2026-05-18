@@ -7,6 +7,7 @@ import fr.cordonnier.tcg.models.cards.EventCard;
 import fr.cordonnier.tcg.models.cards.Summons;
 import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.character.CharacterList;
 import fr.cordonnier.tcg.models.character.Skill;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -150,20 +151,34 @@ public class Network {
                     Card paramCard = null;
                     if (message.split(".")[2].split(":")[0] != "null") {
                         Player player = app.getPlayers()[Integer.parseInt(message.split(".")[2].split(":")[0])];
-                        List<Card> listCard;
-                        switch (message.split(".")[3].split(":")[1]) {
-                            case "main" -> paramCard = player.getCardMainById(Integer.parseInt(message.split(".")[3].split(":")[2]));
-                            case "summ" -> paramCard = player.getCardSummById(Integer.parseInt(message.split(".")[3].split(":")[2]));
-                            case "supp" -> paramCard = player.getCardSuppById(Integer.parseInt(message.split(".")[3].split(":")[2]));
+                        switch (message.split(".")[2].split(":")[1]) {
+                            case "main" ->
+                                    paramCard = player.getCardMainById(Integer.parseInt(message.split(".")[2].split(":")[2]));
+                            case "summ" ->
+                                    paramCard = player.getCardSummById(Integer.parseInt(message.split(".")[2].split(":")[2]));
+                            case "supp" ->
+                                    paramCard = player.getCardSuppById(Integer.parseInt(message.split(".")[2].split(":")[2]));
                         }
                     }
                     // Charac
                     Character paramCharac = null;
                     if (message.split(".")[3].split(":")[0] != "null") {
-
+                        Player player = app.getPlayers()[Integer.parseInt(message.split(".")[3].split(":")[0])];
+                        if (player.getCharacterById(CharacterList.getCharacterList(message.split(".")[3].split(":")[1])) != null)
+                            paramCharac = player.getCharacterById(CharacterList.getCharacterList(message.split(".")[3].split(":")[1]));
                     }
                     app.getPlayers()[0].getCardMainById(Integer.parseInt(message.split(".")[1])).afterExec(app.getPlayers()[0], this.jeu, paramCard, paramCharac);
-                };
+                }
+                ;
+            }
+            case "endRound" -> {
+                app.getPlayers()[0].endRound(this.jeu, jeu.plt);
+            }
+            case "switch" -> {
+                Character charac = app.getPlayers()[0].getCharacterById(CharacterList.getCharacterList(message.split(".")[1]));
+                if (charac != null && charac != app.getPlayers()[0].getFront()) {
+
+                }
             }
         }
     }

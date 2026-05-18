@@ -12,7 +12,9 @@ import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.jeu.Jeu;
+import fr.cordonnier.tcg.models.plateau.Plateau;
 import fr.cordonnier.tcg.utils.ActionManager;
+import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.animation.*;
 import javafx.scene.Node;
@@ -348,6 +350,62 @@ public class Player {
         jeu.plt.updateCharac(jeu, () -> {});
     }
 
+    /**
+     * Appelé quand ce joueur déclare la fin de son tour (clic sur le sablier).
+     * Contient toute la logique qui était dans le setOnMouseClicked du sablier.
+     */
+    public void endRound(Jeu jeu, Plateau plt) {
+        if (jeu.gameState != 1 || jeu.entre2Tour) return;
+        jeu.entre2Tour = true;
+
+        plt.resetActionVariables(jeu, this);
+        plt.resetPlayer(jeu);
+
+        ActionManager manager = new ActionManager();
+
+        if (plt.isPlayer1(this)) {
+            // --- C'est le joueur 1 qui passe ---
+            manager.ajouterAction(fin -> {
+                PauseTransition pause = new PauseTransition(
+                        Duration.seconds(Announcer.getAnnouncer(Announcer.ENDING_ROUND, jeu, this))
+                );
+                pause.setOnFinished(e -> fin.run());
+                pause.play();
+            });
+            manager.jouerProchaineAction(() -> {
+                plt.sablier.getChildren().stream()
+                        .filter(n -> "action".equals(n.getId()))
+                        .findFirst()
+                        .ifPresent(fleche -> ((ImageView) fleche).setRotate(180));
+                plt.finTour(jeu);
+                if (jeu.nextPlayer == null) {
+                    jeu.nextPlayer = plt.listPlayers[0];
+                } else {
+                    jeu.gameState = 2;
+                    jeu.lancerPhaseFin();
+                }
+            });
+        } else {
+            // --- C'est le joueur 2 qui passe ---
+            manager.ajouterAction(fin -> {
+                PauseTransition pause = new PauseTransition(
+                        Duration.seconds(Announcer.getAnnouncer(Announcer.ENDING_ROUND, jeu, this))
+                );
+                pause.setOnFinished(e -> fin.run());
+                pause.play();
+            });
+            manager.jouerProchaineAction(() -> {
+                plt.finTour(jeu);
+                if (jeu.nextPlayer == null) {
+                    jeu.nextPlayer = plt.listPlayers[1];
+                } else {
+                    jeu.gameState = 2;
+                    jeu.lancerPhaseFin();
+                }
+            });
+        }
+    }
+
     public void finTour(Jeu jeu){
         for (Character c: getCharac()){
             if (c != null && c.getData() != null) {
@@ -613,9 +671,9 @@ public class Player {
         return pioche;
     }
 
-    public Character getCharacterById(String id){
+    public Character getCharacterById(CharacterList id){
         for (Character c: getCharac()){
-            if (c.getId().equals(id)) return c;
+            if (c.getId() == id) return c;
         }
         return null;
     }

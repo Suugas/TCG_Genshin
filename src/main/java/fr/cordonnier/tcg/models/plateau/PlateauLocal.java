@@ -24,7 +24,6 @@ import java.util.Random;
 public class PlateauLocal extends Plateau{
 
     public String srcSablier;
-    public StackPane sablier;
 
     public PlateauLocal(Player p1, Player p2, Jeu jeu) {
         super(p1, p2);
@@ -190,61 +189,13 @@ public class PlateauLocal extends Plateau{
             _10.setOpacity(0);
         }
 
-        ActionManager manager = new ActionManager();
 
-        sablier.setOnMouseClicked(event ->{
+        sablier.setOnMouseClicked(event -> {
             if (jeu.gameState == 1 && !jeu.entre2Tour) {
-                jeu.entre2Tour = true;
-
                 Player joueurActif = getPlayingPlayer();
-
-                resetActionVariables(jeu, joueurActif);
-                resetPlayer(jeu);
-
-                if (joueurActif == null) {
-                    jeu.entre2Tour = false;
-                    return; // Si personne ne joue, on annule tout
-                }
-
-                if (listPlayers[0].playing) {
-                    manager.ajouterAction(fin -> {
-                        PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ENDING_ROUND, jeu, listPlayers[0])));
-                        pause.setOnFinished(e -> {
-                            fin.run();
-                        });
-                        pause.play();
-                    });
-                    manager.jouerProchaineAction(() -> {
-                        fleche.setRotate(180);
-                        finTour(jeu);
-                        if (jeu.nextPlayer == null) {
-                            jeu.nextPlayer = listPlayers[0];
-                        }
-                        else {
-                            jeu.gameState = 2;
-                            jeu.lancerPhaseFin();
-                        }
-                    });
-                } else {
-                    manager.ajouterAction(end -> {
-                        PauseTransition pause = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ENDING_ROUND, jeu, listPlayers[1])));
-                        pause.setOnFinished(e -> {
-                            end.run();
-                        });
-                        pause.play();
-                    });
-                    manager.jouerProchaineAction(() -> {
-                        finTour(jeu);
-                        if (jeu.nextPlayer == null) {
-                            jeu.nextPlayer = listPlayers[1];
-                        }else {
-                            jeu.gameState = 2;
-                            jeu.lancerPhaseFin();
-                        }
-                    });
-                }
-            }
-            else if(jeu.gameState == 2){
+                if (joueurActif == null) return;
+                joueurActif.endRound(jeu, this);
+            } else if (jeu.gameState == 2) {
                 horsAction.setOpacity(1);
                 fleche.setOpacity(0);
                 _01.setOpacity(0);
