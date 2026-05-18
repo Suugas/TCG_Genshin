@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import fr.cordonnier.tcg.models.Character;
+import fr.cordonnier.tcg.models.character.Character;
 
 public class LoadCharacter {
 

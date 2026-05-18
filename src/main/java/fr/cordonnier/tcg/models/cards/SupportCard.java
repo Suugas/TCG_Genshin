@@ -1,18 +1,18 @@
 package fr.cordonnier.tcg.models.cards;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
-import fr.cordonnier.tcg.models.Character;
+import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.effect.Effect;
+import fr.cordonnier.tcg.models.effect.EffectTag;
+import fr.cordonnier.tcg.models.effect.EffectType;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
@@ -58,7 +58,7 @@ public class SupportCard extends Card{
         return new SupportCard(this);
     }
 
-    public StackPane affichageCardZone(Player p, Plateau plt, App app){
+    public StackPane affichageCardZone(){
         String path = "/images/cards/cards/Support/" + this.getId() + "_Card.png";
         ImageView iv = new ImageView(ImageCache.getImage(path));
 
@@ -91,40 +91,7 @@ public class SupportCard extends Card{
         return affichageZone;
     }
 
-    @JsonIgnore
-    public StackPane getDisplayDuration(){
-        if (getId() == 4010) return new StackPane();
-        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/sandglass.png"));
-        iv.setFitHeight(40);
-        iv.setPreserveRatio(true);
-
-        StackPane res = new StackPane();
-        res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-
-        Label duree = new  Label("");
-        List<Integer> listCartes = List.of(4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009);
-        boolean conditionCard = listCartes.contains(super.getId());
-        if (conditionCard) {
-            duree = new Label("" + status);
-            iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/chronometre.png"));
-            iv.setFitHeight(40);
-            iv.setPreserveRatio(true);
-            res.getChildren().addAll(iv, duree);
-        }
-        else if (getDuration() != -1) {
-            duree = new Label(String.valueOf(getDuration()));
-            res.getChildren().addAll(iv, duree);
-        }
-        duree.setStyle("-fx-text-fill: white;" +
-                "-fx-font-weight: bold;" +
-                "-fx-font-size: 25px;" +
-                "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
-        );
-
-        return res;
-    }
-
-    public void nouveauTour(Player p, App app, Runnable actionFin){
+    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin){
         if (duration > 0){
             duration -= 1;
         }
@@ -138,7 +105,7 @@ public class SupportCard extends Card{
                     p.getSup().remove(this);
                     List<Card> aPioche = new ArrayList<>();
                     List<Card> res = new ArrayList<>();
-                    for (Card c : app.listCards[3]){
+                    for (Card c : jeu.getApp().listCards[3]){
                         if (Cost.calculerQte(c.getCost()) == 2) aPioche.add(c);
                     }
                     for (int i=1; i<=3; i++) {
@@ -146,7 +113,7 @@ public class SupportCard extends Card{
                         int random = (int)(rand.nextDouble()*aPioche.size());
                         res.add(aPioche.get(random));
                     }
-                    app.displayCardSelector(p, res, 1, "Choose a card");
+                    jeu.displayCardSelector(p, res, 1, "Choose a card");
                 }
                 actionFin.run();
             }
@@ -190,10 +157,10 @@ public class SupportCard extends Card{
             case 4009 -> {
                 if (status > 0) {
                     status--;
-                    p.piocherCard(2, app.plt, app, () -> {
+                    p.piocherCard(2, jeu, () -> {
                         if (status == 0) {
                             p.removeSupportCard(this);
-                            app.plt.updateSupp(app, p);
+                            jeu.plt.updateSupp(jeu, p);
                         }
                         actionFin.run();
                     });
@@ -208,10 +175,10 @@ public class SupportCard extends Card{
         }
     }
 
-    public void activation(Player p, Plateau plt, App app, Card card, Character c) {
+    public void activation(Player p, Jeu jeu, Card card, Character c) {
         Runnable reset =  () -> {
-            plt.updateSupp(app, p);
-            plt.updateCharac(app, () -> {});
+            jeu.plt.updateSupp(jeu, p);
+            jeu.plt.updateCharac(jeu, () -> {});
         };
         switch (super.getId()) {
             case 4002 -> {
@@ -234,13 +201,13 @@ public class SupportCard extends Card{
             }
             case 4006 -> {
                 this.status = 2;
-                app.plt.updateSupp(app, p);
+                jeu.plt.updateSupp(jeu, p);
             }
             case 4007 -> {
             }
             case 4009 -> {
                 this.status = 2;
-                app.plt.updateSupp(app, p);
+                jeu.plt.updateSupp(jeu, p);
             }
             case 4010 -> {
                 // 2 utilisations par manche, recharge chaque manche
@@ -257,6 +224,39 @@ public class SupportCard extends Card{
     //*****************************
     //          Get/Set
     //*****************************
+
+    @JsonIgnore
+    public StackPane getDisplayDuration(){
+        if (getId() == 4010) return new StackPane();
+        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/sandglass.png"));
+        iv.setFitHeight(40);
+        iv.setPreserveRatio(true);
+
+        StackPane res = new StackPane();
+        res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+
+        Label duree = new  Label("");
+        List<Integer> listCartes = List.of(4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009);
+        boolean conditionCard = listCartes.contains(super.getId());
+        if (conditionCard) {
+            duree = new Label("" + status);
+            iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/chronometre.png"));
+            iv.setFitHeight(40);
+            iv.setPreserveRatio(true);
+            res.getChildren().addAll(iv, duree);
+        }
+        else if (getDuration() != -1) {
+            duree = new Label(String.valueOf(getDuration()));
+            res.getChildren().addAll(iv, duree);
+        }
+        duree.setStyle("-fx-text-fill: white;" +
+                "-fx-font-weight: bold;" +
+                "-fx-font-size: 25px;" +
+                "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
+        );
+
+        return res;
+    }
 
     public int getDuration() {
         return duration;

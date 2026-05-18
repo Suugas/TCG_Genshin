@@ -1,36 +1,19 @@
 package fr.cordonnier.tcg.models.cards;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
-import fr.cordonnier.tcg.models.Character;
+import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.scene.Node;
-import javafx.application.Application;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
-import javafx.stage.Stage;
-import javafx.scene.control.Button;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.geometry.Side;
 import javafx.geometry.Insets;
-import javafx.scene.control.ScrollPane;
-import javax.swing.event.ListDataEvent;
-import javafx.scene.Node;
-import javafx.scene.shape.Rectangle;
-import javafx.scene.paint.Color;
-import javafx.stage.Modality;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.Cursor;
-import javafx.util.Pair;
 
-import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 
 public abstract class Card {
@@ -70,33 +53,37 @@ public abstract class Card {
     // 2. La méthode magique qui sera écrasée par les enfants
     public abstract Card copier();
 
-    public void executerCarte(Player p, Plateau plt, App app, Card card) {
+    public void executerCarte(Player p, Jeu jeu, Card card, Character charac) {
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
-        plt.cardClicked = false;
-        plt.updateCharac(app, () -> {});
+        jeu.plt.cardClicked = false;
+        jeu.plt.updateCharac(jeu, () -> {});
 
         // ✅ On calcule le coût effectif avec les réductions du personnage actif
         List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
 
-        Runnable action = () -> {
-            p.getFront().getData().costReductions.forEach(cr -> {
-                if (cr.estDisponible()) cr.consommer();
-            });
-            p.useCard(this, plt, app, null);
-            plt.updateMainP(app, p);
-            if (!(this instanceof Summons)) activation(p, plt, app, null, null);
-        };
+        Runnable action = afterExec(p, jeu, card, charac);
 
         if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
         } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
                 || coutEffectif.getFirst().getElement() == Element.MATCHING) {
-            app.displayDiceSelector(p, coutEffectif, true, action);
+            jeu.displayDiceSelector(p, coutEffectif, true, action);
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }
+    }
+
+    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
+        return () -> {
+            p.getFront().getData().costReductions.forEach(cr -> {
+                if (cr.estDisponible()) cr.consommer();
+            });
+            p.useCard(this, jeu, null);
+            jeu.plt.updateMainP(jeu, p);
+            if (!(this instanceof Summons)) activation(p, jeu, null, null);
+        };
     }
 
     public Node affichageCard(){
@@ -117,7 +104,18 @@ public abstract class Card {
         return cardLayout;
     }
 
-    public StackPane affichageCardJeu(Player p, Plateau plt, App app){
+    public Node affichageDosCard(){
+        String path = "/images/cards/verso_card.png";
+
+        ImageView iv = new ImageView(ImageCache.getImage(path));
+        iv.setFitWidth(120);
+        iv.setPreserveRatio(true);
+        iv.setCursor(Cursor.HAND);
+
+        return iv;
+    }
+
+    public StackPane affichageCardJeu(Player p, Jeu jeu){
 
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/" + this.getId() + "_Card.jpg"));
         iv.setFitWidth(133);
@@ -147,17 +145,17 @@ public abstract class Card {
 
                     // 1. LE GRAND NETTOYAGE D'ABORD !
                     // On efface tout ce qui traînait avant (y compris les anciens indicateurs)
-                    plt.resetActionVariables(app, app.plt.getPlayingPlayer());
+                    jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
 
                     if (this instanceof Summons || this instanceof SupportCard) {
-                        plt.displayIndicSummSupp(p, app, this);
+                        jeu.plt.displayIndicSummSupp(p, jeu, this);
                     }else if(this instanceof EquipementCard){
-                        plt.displayIndicEquipement(p, app, (EquipementCard)this);
+                        jeu.plt.displayIndicEquipement(p, jeu, (EquipementCard)this);
                     }else if(this instanceof EventCard){
                         switch (id){
-                            case 3000 -> plt.displayIndic3000(p, app, (EventCard)this);
-                            case 3004 -> plt.displayIndicWoodenSword(p, app, (EventCard) this);
-                            case 3033 -> plt.displayIndicQuickKnit(p, app, (EventCard) this);
+                            case 3000 -> jeu.plt.displayIndic3000(p, jeu, (EventCard)this);
+                            case 3004 -> jeu.plt.displayIndicWoodenSword(p, jeu, (EventCard) this);
+                            case 3033 -> jeu.plt.displayIndicQuickKnit(p, jeu, (EventCard) this);
                         }
                     }
                     // (Astuce : tu pourras rajouter "|| this instanceof SupportCard" plus tard si besoin)
@@ -170,63 +168,28 @@ public abstract class Card {
                     }
 
                     // 4. METTRE À JOUR LE PLATEAU (APRÈS LE RESET !)
-                    plt.cardClicked = true;
-                    // plt.cardSelected = this; // Si tu as ajouté cet attribut dans Plateau
+                    jeu.plt.cardClicked = true;
+                    // plt.cardSelected = this; // Si tu as ajouté cet attribut dans PlateauLocal
 
                     // 5. AFFICHER LE MENU SUR CETTE CARTE
-                    afficherMenuActions(cardLayout, p, plt, app);
+                    afficherMenuActions(cardLayout, p, jeu);
 
                 } else {
                     // 6. FERMER LE MENU SI ON RECLIQUE DESSUS
                     cardLayout.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
-                    plt.removeIndicSummons();
-                    plt.removeIndicEquipement(p);
-                    plt.removeIndic3000(p);
-                    plt.cardClicked = false;
+                    jeu.plt.removeIndicSummons();
+                    jeu.plt.removeIndicEquipement(p);
+                    jeu.plt.removeIndic3000(p);
+                    jeu.plt.cardClicked = false;
                     // plt.cardSelected = null;
                 }
             }
         });        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
-
-        /*
-        cardLayout.setOnMouseEntered(e -> {
-            cardLayout.setStyle("-fx-border-color: yellow; -fx-border-width: 2px; -fx-border-radius: 5%;");
-            cardLayout.setTranslateY(-100);
-            if (cardLayout.getParent() instanceof HBox) {
-                HBox mainBox = (HBox) cardLayout.getParent();
-
-                // On cherche la position (l'index) de NOTRE carte dans la main
-                int monIndex = mainBox.getChildren().indexOf(cardLayout);
-
-                // On parcourt toutes les cartes de la main
-                for (int i = 0; i < mainBox.getChildren().size(); i++) {
-                    Node autreCarte = mainBox.getChildren().get(i);
-                    if (i > monIndex) {
-                        // Les cartes qui sont après moi se décalent vers la droite
-                        autreCarte.setTranslateX(90);
-                    }
-                }
-            }
-        });
-        cardLayout.setOnMouseExited(e -> {
-            cardLayout.setStyle("-fx-border-width: 0px;");
-            if (cardLayout.getParent() instanceof HBox) {
-                HBox mainBox = (HBox) cardLayout.getParent();
-
-                // On remet TOUTES les cartes à leur position d'origine (0)
-                for (Node autreCarte : mainBox.getChildren()) {
-                    autreCarte.setTranslateX(0);
-                }
-            }
-            cardLayout.setTranslateY(0);
-        });
-
-         */
         affichageInGame = cardLayout;
         return affichageInGame;
     }
 
-    private void afficherMenuActions(StackPane layout, Player p, Plateau plt, App app) {
+    private void afficherMenuActions(StackPane layout, Player p, Jeu jeu) {
         ImageView btnValid = new ImageView(ImageCache.getImage("/images/valid.png"));
         ImageView btnInfo = new ImageView(ImageCache.getImage("/images/info.png"));
         ImageView btnDelete = new ImageView(ImageCache.getImage("/images/trash.png"));
@@ -250,16 +213,16 @@ public abstract class Card {
 
         // 1. BOUTON VALIDE : Fait juste disparaître les boutons
         btnValid.setOnMouseClicked(e -> {
-            this.executerCarte(p, plt, app, null);
+            this.executerCarte(p, jeu, null, null);
             e.consume();
         });
         // 2. BOUTON INFO : En attente pour plus tard
         btnInfo.setOnMouseClicked(e -> {
-            plt.cardClicked = false;
+            jeu.plt.cardClicked = false;
             System.out.println("TODO : Afficher les détails de la carte " + this.getName());
             // On peut fermer le menu après avoir cliqué, si tu le souhaites :
-            plt.removeIndicSummons();
-            plt.removeIndic3000(p);
+            jeu.plt.removeIndicSummons();
+            jeu.plt.removeIndic3000(p);
             layout.getChildren().remove(menu);
             e.consume();
         });
@@ -268,19 +231,19 @@ public abstract class Card {
         btnDelete.setOnMouseClicked(e -> {
             // On ferme le petit menu d'abord
             layout.getChildren().remove(menu);
-            plt.removeIndicSummons();
-            plt.removeIndic3000(p);
-            plt.cardClicked = false;
+            jeu.plt.removeIndicSummons();
+            jeu.plt.removeIndic3000(p);
+            jeu.plt.cardClicked = false;
 
             // On vérifie s'il a ASSEZ de dés au total avant même d'ouvrir la fenêtre
-            app.displayDiceSelector(p, List.of(new Cost(Element.UNALIGNED, 1)), false, () -> {
+            jeu.displayDiceSelector(p, List.of(new Cost(Element.UNALIGNED, 1)), false, () -> {
                 // Ce code ne s'exécutera QUE quand le joueur cliquera sur "Valider" !
                 System.out.println("Carte mise à la poubelle : " + this.getName());
 
-                if (p.getSupportCard(4002) != null) p.getSupportCard(4002).activation(p, plt, app, null, null);
+                if (p.getSupportCard(4002) != null) p.getSupportCard(4002).activation(p, jeu, null, null);
 
                 p.getMain().remove(this);
-                plt.updateMain(app);
+                jeu.plt.updateMain(jeu);
                 p.selectedDices.clear();
             });
             e.consume();
@@ -306,10 +269,10 @@ public abstract class Card {
         return l;
     }
 
-    public abstract void activation(Player p, Plateau plt, App app, Card card, Character c);
+    public abstract void activation(Player p, Jeu jeu, Card card, Character c);
 
-    public void updateElse(Player p, Plateau plt, App app){
-        for(Card c: p.getMain()) if (c != this) c.affichageInGame = c.affichageCardJeu(p, plt, app);
+    public void updateElse(Player p, Jeu jeu){
+        for(Card c: p.getMain()) if (c != this) c.affichageInGame = c.affichageCardJeu(p, jeu);
     }
 
     //----------------------------------------------

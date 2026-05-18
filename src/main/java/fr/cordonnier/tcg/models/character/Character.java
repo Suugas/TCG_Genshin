@@ -1,6 +1,12 @@
-package fr.cordonnier.tcg.models;
+package fr.cordonnier.tcg.models.character;
 
+import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.EquipementCard;
+import fr.cordonnier.tcg.models.effect.Effect;
+import fr.cordonnier.tcg.models.effect.EffectTag;
+import fr.cordonnier.tcg.models.effect.EffectType;
+import fr.cordonnier.tcg.models.jeu.Jeu;
+import fr.cordonnier.tcg.models.plateau.PlateauCoop;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.ImageCache;
@@ -11,17 +17,14 @@ import javafx.animation.*;
 import javafx.geometry.Bounds;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
-import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 
-import fr.cordonnier.tcg.App;
 import javafx.util.Duration;
 
-import java.sql.DatabaseMetaData;
 import java.util.*;
 
 //@JsonIgnoreProperties(ignoreUnknown = true)
@@ -60,7 +63,7 @@ public class Character {
         return iv;
     }
 
-    public StackPane affichageCardJeu(Player p, Plateau plt, App app, Runnable actionSuivante){
+    public StackPane affichageCardJeu(Player p, Jeu jeu, Runnable actionSuivante){
         if (getData().getCurrentHp() <= 0){
             return new StackPane(affichageCard());
         }
@@ -108,42 +111,42 @@ public class Character {
         // --- RENDRE LA CARTE CLIQUABLE ---
         cardLayout.setOnMouseClicked(event -> {
             // On update les cartes si elles sont cliqués
-            if (plt.cardClicked && app.gameState == 1){
-                plt.cardClicked = false;
-                plt.updateMain(app);
+            if (jeu.plt.cardClicked && jeu.gameState == 1){
+                jeu.plt.cardClicked = false;
+                jeu.plt.updateMain(jeu);
             }
             if (p.getFront() == null) {
-                if (app.gameState == 0){
+                if (jeu.gameState == 0){
                     System.out.println(p);
                     this.data.setInFront(true);
                     System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
-                    if (plt.getOtherPlayer(p).getFront() != null) {
+                    if (jeu.plt.getOtherPlayer(p).getFront() != null) {
                         ActionManager actionManager = new ActionManager();
                         actionManager.ajouterAction(fin -> {
-                            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, app, plt.getPlayingPlayer())));
+                            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, jeu, jeu.plt.getPlayingPlayer())));
                             pauseDemarrage.setOnFinished(e -> {
                                 fin.run();
                             });
                             pauseDemarrage.play();
                         });
                         actionManager.jouerProchaineAction(() -> {
-                            app.rollPhase(() -> {
+                            jeu.rollPhase(() -> {
                             });
                         });
                     };
-                    plt.updateCharac(app, () -> {});
-                    displaySkillCharac(p, plt, app);
-                }else if (app.gameState == 2 || app.gameState == 1){
+                    jeu.plt.updateCharac(jeu, () -> {});
+                    displaySkillCharac(p, jeu);
+                }else if (jeu.gameState == 2 || jeu.gameState == 1){
                     System.out.println(p);
                     this.data.setInFront(true);
                     System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
-                    plt.updateCharac(app, () -> {});
-                    displaySkillCharac(p, plt, app);
+                    jeu.plt.updateCharac(jeu, () -> {});
+                    displaySkillCharac(p, jeu);
                     actionSuivante.run();
                 }
             }
             if (p.isPlaying()) {    //------------------Quand JOUE------------------------------
-                if(app.gameState == 1) {
+                if(jeu.gameState == 1) {
 
                     // CAS 1 : LE JOUEUR EST EN TRAIN D'ÉQUIPER UNE CARTE
                     if (p.carteSelected != null) {
@@ -161,8 +164,8 @@ public class Character {
                     if (!p.getFront().isAlive()) {
                         p.getFront().setFront(false);
                         setFront(true);
-                        plt.updateCharac(app, () -> {});
-                        displaySkillCharac(p, plt, app);
+                        jeu.plt.updateCharac(jeu, () -> {});
+                        displaySkillCharac(p, jeu);
                         return; // 🌟 On s'arrête ici
                     }
 
@@ -174,7 +177,7 @@ public class Character {
                                 .anyMatch(n -> "INDIC_EQUIPEMENT".equals(n.getId()));
                         if (aIndicateur) return;
 
-                        plt.resetActionVariables(app, app.plt.getPlayingPlayer());
+                        jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
 
                         // On vérifie si CETTE carte a déjà le menu d'ouvert
                         boolean aDejaLeMenu = cardLayout.getChildren().stream()
@@ -190,8 +193,8 @@ public class Character {
 
                             // On ouvre CE menu
                             p.boutonSwitchActive = true;
-                            plt.updateMainP(app, p);
-                            displaySwitchMenu(cardLayout, p, plt, app);
+                            jeu.plt.updateMainP(jeu, p);
+                            displaySwitchMenu(cardLayout, p, jeu);
 
                         } else {
                             // On ferme CE menu si on reclique dessus
@@ -209,7 +212,7 @@ public class Character {
         return affichageInGame;
     }
 
-    private void displaySwitchMenu(StackPane layout, Player p, Plateau plt, App app){
+    private void displaySwitchMenu(StackPane layout, Player p, Jeu jeu){
         ImageView btnReload = new ImageView(new Image("/images/reload.png"));
 
         btnReload.setFitWidth(35);
@@ -267,26 +270,26 @@ public class Character {
                         getData().listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() == EffectType.Flower_Feather);
                     else getData().getEffect(EffectType.Flower_Feather).setValue(getData().getEffect(EffectType.Flower_Feather).getValue() - 1);
                     p.getPool().getPool().add(new Dice(this.getElement()));
-                    plt.updatePool(p, app);
+                    jeu.plt.updatePool(p, jeu);
                 }
 
                 p.boutonSwitchActive = false;
-                p.switchFront(this, plt, app);
-                displaySkillCharac(p, plt, app);
-                displaySkillCharac(p, plt, app);
+                p.switchFront(this, jeu);
+                displaySkillCharac(p, jeu);
+                displaySkillCharac(p, jeu);
                 layout.getChildren().remove(menu);
 
                 if (p.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
                     p.conditions.put(Condition.LEAVE_IT_TO_ME, false);
                 } else {
-                    plt.finTour(app);
+                    jeu.plt.finTour(jeu);
                 }
             };
 
             if (Cost.calculerQte(coutEffectif) == 0) {
                 effectuerSwitch.run(); // ✅ Switch gratuit
             } else {
-                app.displayDiceSelector(p, coutEffectif, true, effectuerSwitch);
+                jeu.displayDiceSelector(p, coutEffectif, true, effectuerSwitch);
             }
 
             e.consume();
@@ -295,9 +298,9 @@ public class Character {
         layout.getChildren().add(menu);
     }
 
-    public void displaySkillCharac(Player p, Plateau plt, App app){
-        if (p == plt.listPlayers[0]) plt.viderCase(3, 0);
-        else plt.viderCase(3, 3);
+    public void displaySkillCharac(Player p, Jeu jeu){
+        if (p == jeu.plt.listPlayers[0]) jeu.plt.viderCase(3, 0);
+        else jeu.plt.viderCase(3, 3);
 
         if (p.getFront() == null) return;
 
@@ -306,23 +309,24 @@ public class Character {
                 return;
             }
             case 1 -> {
-                // Assemblage et affichage
                 HBox skillsBox = new HBox(5);
-                for (Skill s: getData().getSkills()) skillsBox.getChildren().add(s.getDisplaySkill(app, p, this));
+                if (!(jeu.plt instanceof PlateauCoop && jeu.plt.isPlayer1(p))) {
+                    // Assemblage et affichage
+                    for (Skill s : getData().getSkills()) skillsBox.getChildren().add(s.getDisplaySkill(jeu, p, this));
+                }
                 skillsBox.setAlignment(Pos.BOTTOM_CENTER);
                 skillsBox.setId("skills_" + p.getName());
 
                 if (p.skillsBox != null) {
-                    plt.grid.getChildren().remove(p.skillsBox);
+                    jeu.plt.grid.getChildren().remove(p.skillsBox);
                 }
-
-                if (p == plt.listPlayers[0]) {
-                    plt.viderCase(3, 0);
+                if (p == jeu.plt.listPlayers[0]) {
+                    jeu.plt.viderCase(3, 0);
                     skillsBox.setRotate(180);
-                    plt.grid.add(skillsBox, 3, 0);
+                    jeu.plt.grid.add(skillsBox, 3, 0);
                 } else {
-                    plt.viderCase(3, 3);
-                    plt.grid.add(skillsBox, 3, 3);
+                    jeu.plt.viderCase(3, 3);
+                    jeu.plt.grid.add(skillsBox, 3, 3);
                 }
                 p.skillsBox = skillsBox;
             }
@@ -335,9 +339,9 @@ public class Character {
         }
     }
 
-    public void disableDisplaySkillCharac(Player p, Plateau plt, App app){
-        if(p == plt.listPlayers[0]) plt.viderCase(3, 0);
-        else plt.viderCase(3, 3);
+    public void disableDisplaySkillCharac(Player p, Jeu jeu){
+        if(p == jeu.plt.listPlayers[0]) jeu.plt.viderCase(3, 0);
+        else jeu.plt.viderCase(3, 3);
     }
 
     public void applyEffect(Effect e){
@@ -348,8 +352,8 @@ public class Character {
     //                  Reaction
     //----------------------------------------------
 
-    public int calculerReaction(Player attaquant, Plateau plt, App app) {
-        Player defenseur = plt.getOtherPlayer(attaquant);
+    public int calculerReaction(Player attaquant, Jeu jeu) {
+        Player defenseur = jeu.plt.getOtherPlayer(attaquant);
 
         // ✅ Bonus Prophecy of Submersion — +2 aux réactions Hydro si Mona active avec artefact
         boolean prophecyActif = attaquant.getFront() != null
@@ -375,7 +379,7 @@ public class Character {
         if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.ELECTRO)) {
             data.retirerElement(Element.ELECTRO);
             data.retirerElement(Element.PYRO);
-            if (this == defenseur.getFront()) defenseur.switchNextCarac(plt, app);
+            if (this == defenseur.getFront()) defenseur.switchNextCarac(jeu);
             return 2;
         }
         // SuperConduct
@@ -443,7 +447,7 @@ public class Character {
         // Burning
         if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.DENDRO)) {
             if (attaquant.getSum().size() < 4)
-                attaquant.useCard(new Summons(app.getCardByID(5001), 1, 1, DgtType.PYRO), plt, app, null);
+                attaquant.useCard(new Summons(jeu.getApp().getCardByID(5001), 1, 1, DgtType.PYRO), jeu, null);
             data.retirerElement(Element.PYRO);
             data.retirerElement(Element.DENDRO);
             return 1;
@@ -456,7 +460,7 @@ public class Character {
                         c.getData().listEffect.add(new Effect(EffectType.DENDRO_CORE_BUFF, 2, 1, 0, EffectTag.BUFF));
                 }
                 if (attaquant.getSum().size() < 4)
-                    attaquant.useCard(new Summons(app.getCardByID(5000), 1, 2, DgtType.DENDRO), plt, app, null);
+                    attaquant.useCard(new Summons(jeu.getApp().getCardByID(5000), 1, 2, DgtType.DENDRO), jeu, null);
             }
             data.retirerElement(Element.HYDRO);
             data.retirerElement(Element.DENDRO);
@@ -487,7 +491,7 @@ public class Character {
     //                  DEGATS
     //----------------------------------------------
 
-    public int calculDmgBuff(DgtType dgtType, Player attaquant, Plateau plt, App app) {
+    public int calculDmgBuff(DgtType dgtType, Player attaquant) {
         int dmgBuff = 0;
 
         boolean dendroCoreDeclenche = false;
@@ -547,7 +551,7 @@ public class Character {
         return dmgBuff;
     }
 
-    public int calculDmgReceived(int dmg, DgtType type, Player p, Plateau plt, App app) {
+    public int calculDmgReceived(int dmg, DgtType type, Player p, Jeu jeu) {
         int res = dmg;
         if (type == DgtType.PIERCING) return dmg;
 
@@ -584,18 +588,18 @@ public class Character {
             if (iceLotus.getValue() <= 0) {
                 getData().listEffect.removeIf(e -> e.getType() == EffectType.Ice_Lotus);
             }
-            plt.updateCharac(app, () -> {});
+            jeu.plt.updateCharac(jeu, () -> {});
         }
 
         // Reflection de Mona — réduit les dégâts reçus de 1
-        for (Player pl : plt.listPlayers) {
+        for (Player pl : jeu.plt.listPlayers) {
             for (Character c : pl.getCharac()) {
                 if (c == this) {
                     for (fr.cordonnier.tcg.models.cards.Summons s : pl.getSum()) {
                         if (s.getId() == 5003 && res > 0) {
                             res = Math.max(0, res - 1);
                             s.setDuration(0);
-                            plt.updateSumm(app, pl);
+                            jeu.plt.updateSumm(jeu, pl);
                         }
                     }
                     break;
@@ -609,7 +613,7 @@ public class Character {
             getData().listEffect.removeIf(e -> e.getType() == EffectType.FROZEN);
         }
 
-        res += calculerReaction(p, plt, app);
+        res += calculerReaction(p, jeu);
         return res;
     }
 
@@ -617,7 +621,7 @@ public class Character {
     //                  ANIMATION
     //----------------------------------------------
 
-    public void subirAttaqueAnimation(App app, Runnable actionDeFin) {
+    public void subirAttaqueAnimation(Jeu jeu, Runnable actionDeFin) {
         if (this.affichageInGame != null) {
 
             final double distanceRecul = 40;
@@ -677,7 +681,7 @@ public class Character {
     //                   EFFECT
     //----------------------------------------------
 
-    public void declencherEffetsApresAction(Player p, Plateau plt) {
+    public void declencherEffetsApresAction(Player p) {
         // WORKOUT (Collective of Plenty)
         if (p.getSupportCard(4001) != null) {
             Effect workout = this.getData().getEffect(EffectType.WORKOUT);

@@ -1,4 +1,4 @@
-package fr.cordonnier.tcg.models;
+package fr.cordonnier.tcg.utils;
 
 import javafx.scene.paint.Color;
 

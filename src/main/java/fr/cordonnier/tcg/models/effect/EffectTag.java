@@ -1,4 +1,4 @@
-package fr.cordonnier.tcg.models;
+package fr.cordonnier.tcg.models.effect;
 
 public enum EffectTag {
     SHIELD,

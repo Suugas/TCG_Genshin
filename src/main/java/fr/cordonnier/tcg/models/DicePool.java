@@ -53,6 +53,7 @@ public class DicePool {
     public Node affichagePool(){
         VBox vB = new VBox(0);
         for(Dice d: pool) vB.getChildren().add(d.affichageCost());
+        vB.setAlignment(Pos.TOP_CENTER);
         return vB;
     }
 
@@ -82,37 +83,6 @@ public class DicePool {
             res.getChildren().add(dice);
         }
         return res;
-    }
-
-    public int compterDice(Element ele){
-        int res = 0;
-        for(Dice d: pool){
-            if ((d.getFace() == ele) || d.getFace() == Element.OMNI){
-                res++;
-            }
-        }
-        return res;
-    }
-
-    public void ajouterDice(Dice d){
-        if(pool.size() < 16){
-            pool.add(d);
-            System.out.println("Vous venez d'obtenir un dé : " + d.getFace());
-        }else{
-            System.out.println("Vous ne pouvez plus gagner de dé");
-        }
-    }
-
-    public void retirerDice(List<Cost> cost){
-        for(Cost c: cost){
-            int i = 0;
-            while(c.getElement() != pool.get(i).getFace()){
-                i++;
-            }
-            if (i != cost.size()){
-                pool.remove(i);
-            }
-        }
     }
 
     public static Dice rechercherDice(Element faceCherchee, List<Dice> lPool) {
@@ -204,27 +174,6 @@ public class DicePool {
         for (Dice d: list){
             d.isClicked = false;
         }
-    }
-
-    /**
-     * rechercher un Element qui n'est pas celui du front ni Omni
-     * @param p je joueur qui possède le pool
-     * @return le dé recherché
-     */
-    public static Dice rechercherDiceVoulu(Player p){
-        for (Dice d: p.getPool().getPool()){
-            if (!(d.getFace() == p.getFront().getElement() || d.getFace() == Element.OMNI)){
-                return d;
-            }
-        }
-        return null;
-    }
-
-    public static Dice getDice(Element ele, List<Dice> list){
-        for(Dice d: list){
-            if (d.getFace() == ele || d.getFace() == Element.OMNI) return d;
-        }
-        return null;
     }
 
     public List<Dice> getPool() {

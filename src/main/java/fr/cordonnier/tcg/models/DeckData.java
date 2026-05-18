@@ -2,6 +2,7 @@ package fr.cordonnier.tcg.models;
 
 import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import fr.cordonnier.tcg.models.character.CharacterList;
 
 public class DeckData {
     public int id;
