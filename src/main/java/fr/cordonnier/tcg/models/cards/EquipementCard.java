@@ -54,7 +54,7 @@ public class EquipementCard extends Card{
             action.run();
         } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
                 || coutEffectif.getFirst().getElement() == Element.MATCHING) {
-            jeu.displayDiceSelector(p, coutEffectif, true, action);
+            jeu.displayDiceSelector(p, coutEffectif, true, action, getDescription());
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }

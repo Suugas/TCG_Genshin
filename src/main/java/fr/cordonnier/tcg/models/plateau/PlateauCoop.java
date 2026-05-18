@@ -283,6 +283,14 @@ public class PlateauCoop extends Plateau{
         updatePool(listPlayers[1], jeu);
     }
 
+    @Override
+    public void updateDescription(Node description, Player p) {
+        viderCase(1, 3);
+        if (description != null) {
+            grid.add(description, 1, 3);
+        }
+    }
+
     //---------------------------------------------
     //                  Disable
     //---------------------------------------------
@@ -445,6 +453,8 @@ public class PlateauCoop extends Plateau{
             removeIndic3000(joueurActif);
             removeIndicWoodenSword(joueurActif);
             removeIndicQuickKnit(joueurActif);
+            removeIndicEquipement(joueurActif);
+            updateDescription(null, joueurActif);
         }
         removeIndicSummons();
     }

@@ -284,6 +284,22 @@ public class PlateauLocal extends Plateau{
         updatePool(listPlayers[1], jeu);
     }
 
+    @Override
+    public void updateDescription(Node description, Player p) {
+        if (p == listPlayers[0]) {
+            viderCase(1, 0);
+            if (description != null) {
+                description.setRotate(180);
+                grid.add(description, 1, 0);
+            }
+        }else {
+            viderCase(1, 3);
+            if (description != null) {
+                grid.add(description, 1, 3);
+            }
+        }
+    }
+
     //---------------------------------------------
     //                  Disable
     //---------------------------------------------
@@ -437,6 +453,8 @@ public class PlateauLocal extends Plateau{
             removeIndic3000(joueurActif);
             removeIndicWoodenSword(joueurActif);
             removeIndicQuickKnit(joueurActif);
+            removeIndicEquipement(joueurActif);
+            updateDescription(null, joueurActif);
         }
         removeIndicSummons();
     }

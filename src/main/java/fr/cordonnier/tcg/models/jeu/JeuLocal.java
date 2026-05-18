@@ -820,6 +820,7 @@ public class JeuLocal extends Jeu {
                     nextPlayer.playing = true;
                     nextPlayer.skillState = 1;
                     nextPlayer = null;
+                    plt.getPlayingPlayer().getFront().displaySkillCharac(plt.getPlayingPlayer(), this);
 
                     plt.updateSablier(this);
                     plt.updatePlat(this);
@@ -843,7 +844,10 @@ public class JeuLocal extends Jeu {
         }
     }
 
-    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action){
+    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action, Node description) {
+        Pos positionDescription = (plt.isPlayer1(p) ? Pos.TOP_LEFT : Pos.BOTTOM_LEFT);
+        Pos positionValider = (plt.isPlayer1(p) ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER);
+        Double rotation = (plt.isPlayer1(p) ? 180.0 : 0.0);
         plt.removeIndicEquipement(p);
         plt.removeIndic3000(p);
         // cache les interfaces
@@ -854,6 +858,13 @@ public class JeuLocal extends Jeu {
 
         double largeur = 216;                                               // largeur de la fenêtre
         FlowPane dices = p.getPool().displayPoolForSelector(p, largeur, costs);    // l'affichage des dés
+
+        // Description
+        StackPane descriptionAction = new StackPane(description);
+        StackPane.setAlignment(descriptionAction, positionDescription);
+        descriptionAction.setId("selectDice");
+        descriptionAction.setMaxSize(300, 600);
+        descriptionAction.setRotate(rotation);
 
         // Bouton de fermeture
         Label outButtom = new Label(">");
@@ -869,7 +880,7 @@ public class JeuLocal extends Jeu {
 
         // Bouton Valider
         Button validerBtn = new Button("Valider ma sélection");
-        StackPane.setAlignment(validerBtn, Pos.BOTTOM_CENTER);
+        StackPane.setAlignment(validerBtn, positionValider);
         validerBtn.setOnAction(e -> {
             // 1. Ici, tu pourras appeler ta méthode pour vérifier si p.selectedDices correspond à coutAttendu
             // Pour l'exemple, on va dire que c'est toujours valide si le joueur a sélectionné le bon nombre de dés
@@ -893,6 +904,7 @@ public class JeuLocal extends Jeu {
                 System.out.println("Sélection invalide !"); // Tu pourras faire trembler la fenêtre en rouge ici
             }
         });
+        validerBtn.setRotate(rotation);
 
         // définition du PlaceHolder
         Region placeholder = new Region();
@@ -901,13 +913,15 @@ public class JeuLocal extends Jeu {
         placeholder.setStyle("-fx-background-color: rgba(200, 140, 86, 0.75);");
 
         StackPane window = new StackPane(placeholder, dices, outButtom, validerBtn);
+        placeholder.setRotate(rotation);
+        dices.setRotate(rotation);
         dices.setAlignment(Pos.CENTER);
         window.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         window.setMaxWidth(largeur);
         window.setId("selectDice");
         StackPane.setMargin(window, new Insets(plt.grid.getMaxHeight()/5, 0, plt.grid.getMinHeight()/5, 0));
         StackPane.setAlignment(window, Pos.CENTER_RIGHT);
-        this.gameWindow.getChildren().add( window);
+        this.gameWindow.getChildren().addAll(window, descriptionAction);
         fog.setVisible(true);
     }
 
@@ -1050,7 +1064,6 @@ public class JeuLocal extends Jeu {
                         p2.playing = true; p2.skillState = 1;
                     }
 
-                    gameState = 1;
                     p1.setPool(new DicePool(0).getPool());
                     p2.setPool(new DicePool(0).getPool());
                     plt.updatePool(p1, this);

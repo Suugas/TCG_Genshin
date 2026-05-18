@@ -66,7 +66,7 @@ public abstract class Jeu {
 
     public abstract void verifierFinPhase(boolean[] relanceFaite, List<List<Dice>> desParJoueur, SubScene vue3D, Pane layerUI, Node fog, Runnable fin);
 
-    public abstract void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action);
+    public abstract void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action, Node description);
 
     public abstract void displayCardSelector(Player p, List<Card> cartes, int nbCads, String titre);
 

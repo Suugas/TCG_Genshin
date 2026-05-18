@@ -139,6 +139,8 @@ public abstract class Plateau{
 
     public abstract void updatePlat(Jeu jeu);
 
+    public abstract void updateDescription(Node description, Player p);
+
     //---------------------------------------------
     //                  Disable
     //---------------------------------------------
@@ -191,6 +193,7 @@ public abstract class Plateau{
             removeIndicWoodenSword(joueurActif);
             removeIndicQuickKnit(joueurActif);
             removeIndicEquipement(joueurActif);
+            updateDescription(null, p);
         }
         removeIndicSummons();
     }
@@ -242,7 +245,7 @@ public abstract class Plateau{
 
     // ÉQUIPEMENT
     public void displayIndicEquipement(Player p, Jeu jeu, EquipementCard c) {
-        for (fr.cordonnier.tcg.models.character.Character charac: p.getCharac()) {
+        for (Character charac: p.getCharac()) {
             if (charac.affichageInGame == null) continue;
             if (conditionEquipement(c, charac)) {
                 // SETUP
@@ -268,7 +271,7 @@ public abstract class Plateau{
 
                 affichage.setOnMouseClicked(event -> {
                     // TRÈS IMPORTANT : On arrête l'animation pour libérer la mémoire
-                    removeIndicEquipement(p);
+                    resetActionVariables(jeu, p);
                     System.out.println("Zone d'invocation cliquée : On joue " + c.getName());
                     c.executerCarte(p, jeu, null, charac);
                     event.consume();

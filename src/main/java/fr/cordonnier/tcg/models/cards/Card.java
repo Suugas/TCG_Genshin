@@ -4,14 +4,18 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.jeu.Jeu;
+import fr.cordonnier.tcg.models.plateau.Plateau;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.scene.Node;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
 import javafx.scene.layout.*;
 import javafx.scene.image.ImageView;
 import javafx.geometry.Insets;
 import javafx.scene.Cursor;
+import javafx.scene.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +73,8 @@ public abstract class Card {
             action.run();
         } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
                 || coutEffectif.getFirst().getElement() == Element.MATCHING) {
-            jeu.displayDiceSelector(p, coutEffectif, true, action);
+            jeu.plt.resetActionVariables(jeu, p);
+            jeu.displayDiceSelector(p, coutEffectif, true, action, getDescription());
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }
@@ -177,13 +182,12 @@ public abstract class Card {
                 } else {
                     // 6. FERMER LE MENU SI ON RECLIQUE DESSUS
                     cardLayout.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
-                    jeu.plt.removeIndicSummons();
-                    jeu.plt.removeIndicEquipement(p);
-                    jeu.plt.removeIndic3000(p);
+                    jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
                     jeu.plt.cardClicked = false;
                     // plt.cardSelected = null;
                 }
             }
+            if (jeu.gameState == 1) jeu.plt.updateDescription(getDescription(), p);
         });        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
         affichageInGame = cardLayout;
         return affichageInGame;
@@ -245,7 +249,7 @@ public abstract class Card {
                 p.getMain().remove(this);
                 jeu.plt.updateMain(jeu);
                 p.selectedDices.clear();
-            });
+            }, getDescription());
             e.consume();
         });
 
@@ -313,6 +317,49 @@ public abstract class Card {
             cost.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             res.getChildren().add(cost);
         }
+        return res;
+    }
+
+    public Node getDescription() {
+        Text nom = new Text(name);
+        nom.setWrappingWidth(210);
+        nom.setStyle("-fx-fill: lightgray; " +
+                "-fx-font-size: 18px;" +
+                "-fx-font-weight: bold;");
+
+        Text text = new Text(description);
+        text.setStyle("-fx-fill: white; -fx-font-size: 18px;" +
+                "-fx-font-weight: bold");
+        text.setWrappingWidth(210);
+
+        VBox textDescription = new VBox(5, nom, text);
+        textDescription.setPadding(new Insets(5, 5, 5, 10));
+
+        ScrollPane scroll = new ScrollPane(textDescription);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);  // ✅ pas de scroll horizontal
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setPrefWidth(250);
+        scroll.setMaxHeight(250);
+        scroll.setStyle(
+                "-fx-background: transparent;" +
+                        "-fx-background-color: transparent;"
+        );
+
+        Region background = new Region();
+        background.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE); // ✅ remplit le StackPane
+        background.setStyle(
+                "-fx-background-color: rgba(42, 51, 58.6, 0.95);" +
+                        "-fx-background-radius: 5%;" +
+                        "-fx-border-color: gray;" +
+                        "-fx-border-width: 1px;" +
+                        "-fx-border-radius: 5%;"
+        );
+
+        StackPane res = new StackPane(background, scroll);
+        res.setPrefWidth(270);  // ✅ taille pilotée par le StackPane
+        res.setMaxHeight(300);
+
         return res;
     }
 

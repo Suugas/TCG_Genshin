@@ -148,7 +148,7 @@ public class Character {
             }
             if (p.isPlaying()) {    //------------------Quand JOUE------------------------------
                 if(jeu.gameState == 1) {
-
+                    jeu.plt.resetActionVariables(jeu, p);
                     // CAS 1 : LE JOUEUR EST EN TRAIN D'ÉQUIPER UNE CARTE
                     if (p.carteSelected != null) {
                         if (p.carteSelected instanceof EquipementCard) {
@@ -290,7 +290,7 @@ public class Character {
             if (Cost.calculerQte(coutEffectif) == 0) {
                 effectuerSwitch.run(); // ✅ Switch gratuit
             } else {
-                jeu.displayDiceSelector(p, coutEffectif, true, effectuerSwitch);
+                jeu.displayDiceSelector(p, coutEffectif, true, effectuerSwitch, null);
             }
 
             e.consume();
@@ -303,11 +303,10 @@ public class Character {
         if (p == jeu.plt.listPlayers[0]) jeu.plt.viderCase(3, 0);
         else jeu.plt.viderCase(3, 3);
 
-        if (p.getFront() == null) return;
+        if (p.getFront() == null || jeu.gameState != 1) return;
 
         switch (p.skillState){
             case 0 -> {
-                return;
             }
             case 1 -> {
                 HBox skillsBox = new HBox(5);

@@ -845,7 +845,7 @@ public class JeuCoop extends Jeu {
         }
     }
 
-    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action){
+    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action, Node description){
         plt.removeIndicEquipement(p);
         plt.removeIndic3000(p);
         // cache les interfaces
@@ -856,6 +856,8 @@ public class JeuCoop extends Jeu {
 
         double largeur = 216;                                               // largeur de la fenêtre
         FlowPane dices = p.getPool().displayPoolForSelector(p, largeur, costs);    // l'affichage des dés
+
+
 
         // Bouton de fermeture
         Label outButtom = new Label(">");

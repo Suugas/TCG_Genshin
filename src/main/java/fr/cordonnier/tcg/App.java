@@ -317,7 +317,9 @@ public class App extends Application{
     }
 
     public void showGame(Boolean gameMode){
-        new Network(this, primaryStage, gameMode);
+        Jeu jeu = new JeuLocal(this, primaryStage);
+        jeu.launch();
+        //new Network(this, primaryStage, gameMode);
     }
 
     public boolean isAddable(Card c, Deck deck) {

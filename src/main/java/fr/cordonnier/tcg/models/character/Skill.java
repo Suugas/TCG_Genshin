@@ -7,15 +7,16 @@ import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.models.jeu.JeuCoop;
+import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.animation.*;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
+import javafx.scene.Node;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
@@ -32,6 +33,8 @@ public class Skill {
     private boolean giveUltStack;
     @JsonIgnore
     public VBox skillView;
+    @JsonIgnore
+    private Node costView;
 
     public Skill(){
         costs = new ArrayList<>();
@@ -58,7 +61,8 @@ public class Skill {
         for(Cost c: coutEffectif){
             costDisplay.getChildren().add(c.getCostDisplay(c.isReduit()));
         }
-        costDisplay.setAlignment(Pos.CENTER);
+        costDisplay.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        this.costView = costDisplay;
 
         // Affichage du Skill
         String BorderColor = "#c88c56";
@@ -95,11 +99,59 @@ public class Skill {
                     Character targetCharacter = adversaire.getFront();
                     if (targetCharacter != null) this.lancerSkill(targetCharacter, p, jeu);
                     else System.err.println("Error: No active character to attack.");
-                });
+                }, getDisplayDescription(charac));
             }
         });
         this.skillView = res;
         return this.skillView;
+    }
+
+    public Node getDisplayDescription(Character charac){
+        // titre
+        Text title = new Text(getName());
+        title.setStyle(
+                "-fx-fill: lightgray;" +
+                        "-fx-font-size: 20;" +
+                        "-fx-font-weight: bold");
+        // icon
+        ImageView icon = new ImageView(ImageCache.getImage("/images/cards/characters/skills/" + charac.getId() + "_" + this.id + ".png"));
+        icon.setFitWidth(50);
+        icon.setPreserveRatio(true);
+        // cost
+        StackPane cost = new StackPane(this.costView);
+        cost.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        cost.setAlignment(Pos.TOP_LEFT);
+        // entete
+        VBox entete1 = new VBox(title, cost);
+        entete1.setAlignment(Pos.TOP_LEFT);
+        HBox entete2 = new HBox(2, icon, entete1);
+        entete2.setAlignment(Pos.TOP_LEFT);
+        entete2.setPadding(new Insets(10));
+        entete2.setStyle("-fx-background-color: rgba(22, 31, 38.6, 0.95);" +
+                "-fx-background-radius: 4%;");
+        // texte
+        Text texte = new Text(getDescription());
+        texte.setStyle(
+                "-fx-fill: white;" +
+                        "-fx-font-size: 20;" +
+                        "-fx-font-weight: bold");
+        title.setWrappingWidth(270);
+        texte.setWrappingWidth(270);
+        // box
+        VBox description = new VBox(5, entete2, texte);
+        description.setAlignment(Pos.CENTER);
+        description.setMaxSize(280, Region.USE_PREF_SIZE);
+        description.setPadding(new Insets(10, 10, 10, 10));
+        StackPane.setAlignment(description, Pos.TOP_LEFT);
+        StackPane.setMargin(description, new Insets(80, 0, 20, 40));
+        description.setStyle(
+                "-fx-background-color: rgba(42, 51, 58.6, 0.95);" +
+                        "-fx-background-radius: 5%;" +
+                        "-fx-border-color: gray; " +
+                        "-fx-border-width: 1px; " +
+                        "-fx-border-radius: 5%;");
+        description.setPrefSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return description;
     }
 
     public void lancerSkill(Character charac, Player p, Jeu jeu) {
@@ -279,21 +331,57 @@ public class Skill {
         translate3.setToY(-15);
         rotate3.setByAngle(0);
 
-        parallel1.setOnFinished(actionEvent -> parallel2.play());
+        if (playingCharacter.getId() == CharacterList.GANYU && id.equals("atk_2")) {
+            ActionManager animation = new ActionManager();
+            animation.ajouterAction(fin -> {
+                jeu.particleSystem.implosion(playingCharacter.getPos()[0], playingCharacter.getPos()[1], DgtType.getColor(dgtType), 200, 500);
+                PauseTransition pauseTir = new PauseTransition(Duration.millis(700));
+                pauseTir.setOnFinished(e -> {
+                    fin.run();
+                });
+                pauseTir.play();
+            });
+            animation.ajouterAction(fin -> {
+                jeu.particleSystem.shot(playingCharacter.getPos()[0], playingCharacter.getPos()[1], c.getPos()[0], c.getPos()[1], DgtType.getColor(dgtType), 5);
+                PauseTransition pauseTir = new PauseTransition(Duration.millis(200));
+                pauseTir.setOnFinished(e -> {
+                    fin.run();
+                });
+                pauseTir.play();
+            });
+            animation.jouerProchaineAction(() -> {
+                for (Character charac : jeu.plt.getOtherPlayer(p).getCharac())
+                    jeu.particleSystem.eteincel(charac.getPos()[0], charac.getPos()[1], DgtType.getColor(dgtType), 100, 5, 6);
+                c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, typeEffectif, p, jeu));
+                playingCharacter.declencherEffetsApresAction(p);
+                jeu.plt.updateCharacPlayer(jeu.plt.getOtherPlayer(p), jeu, () -> {
+                });
+                // :white_check_mark: apresAttaque remplace plt.finTour(app)
+                c.subirAttaqueAnimation(jeu, apresAttaque);
+                PauseTransition pauseTir = new PauseTransition(Duration.millis(500));
+                pauseTir.setOnFinished(e -> {
+                    actionFin.run();
+                });
+                pauseTir.play();
+            });
+        }else {
+            parallel1.setOnFinished(actionEvent -> parallel2.play());
 
-        parallel2.setOnFinished(actionEvent -> {
-            parallel3.play();
-            jeu.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(typeEffectif), 100, 10, 5);
-            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, typeEffectif, p, jeu));
-            playingCharacter.declencherEffetsApresAction(p);
-            jeu.plt.updateCharacPlayer(jeu.plt.getOtherPlayer(p), jeu, () -> {});
-            // ✅ apresAttaque remplace plt.finTour(jeu)
-            c.subirAttaqueAnimation(jeu, apresAttaque);
-        });
+            parallel2.setOnFinished(actionEvent -> {
+                parallel3.play();
+                jeu.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(typeEffectif), 100, 10, 5);
+                c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, typeEffectif, p, jeu));
+                playingCharacter.declencherEffetsApresAction(p);
+                jeu.plt.updateCharacPlayer(jeu.plt.getOtherPlayer(p), jeu, () -> {
+                });
+                // ✅ apresAttaque remplace plt.finTour(jeu)
+                c.subirAttaqueAnimation(jeu, apresAttaque);
+            });
 
-        parallel3.setOnFinished(actionEvent -> actionFin.run());
+            parallel3.setOnFinished(actionEvent -> actionFin.run());
 
-        parallel1.play();
+            parallel1.play();
+        }
     }
 
     //----------------------------------------------
