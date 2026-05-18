@@ -1,27 +1,21 @@
 package fr.cordonnier.tcg.models.cards;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import fr.cordonnier.tcg.App;
-import fr.cordonnier.tcg.models.Character;
+import fr.cordonnier.tcg.models.jeu.Jeu;
+import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.DgtType;
-import fr.cordonnier.tcg.models.Plateau;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.geometry.Rectangle2D;
-import javafx.scene.Cursor;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
 import java.util.List;
-import java.util.Stack;
 
 public class Summons extends Card{
     private int duration;
@@ -61,7 +55,7 @@ public class Summons extends Card{
         return new Summons(this);
     }
 
-    public StackPane affichageCardZone(Player p, Plateau plt, App app){
+    public StackPane affichageCardZone(){
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/Summon/" + this.getId() + "_Card.png"));
 
         // 4. REDIMENSIONNEMENT FINAL
@@ -99,20 +93,20 @@ public class Summons extends Card{
         }
     }
 
-    public void activation(Player p, Plateau plt, App app, Card card, Character c) {
+    public void activation(Player p, Jeu jeu, Card card, Character c) {
         nouveauTour();
         if (p.getSupportCard(4004) != null) {
             this.duration++;
-            p.getSupportCard(4004).nouveauTour(p, app, () -> {});
+            p.getSupportCard(4004).nouveauTour(p, jeu, () -> {});
         }
 
         javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.millis(100));
 
         pause.setOnFinished(e -> {
-            plt.grid.applyCss();
-            plt.grid.layout();
+            jeu.plt.grid.applyCss();
+            jeu.plt.grid.layout();
 
-            Character cible = plt.getOtherPlayer(p).getFront();
+            Character cible = jeu.plt.getOtherPlayer(p).getFront();
 
             if (cible != null) {
                 final double startX = this.getPos()[0];
@@ -121,29 +115,29 @@ public class Summons extends Card{
                 double endY = cible.getPos()[1];
 
                 switch (getId()) {
-                    case 5000 -> app.particleSystem.explosion(startX, startY, Color.LIGHTGREEN, 100, 20);
-                    case 5001 -> app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
+                    case 5000 -> jeu.particleSystem.explosion(startX, startY, Color.LIGHTGREEN, 100, 20);
+                    case 5001 -> jeu.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
 
                     // ✅ Reflection — shot + dégâts + suppression
                     case 5003 -> {
-                        app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(DgtType.HYDRO), 20);
-                        int dmgRecu = cible.calculDmgReceived(damage, DgtType.HYDRO, p, plt, app);
+                        jeu.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(DgtType.HYDRO), 20);
+                        int dmgRecu = cible.calculDmgReceived(damage, DgtType.HYDRO, p, jeu);
                         cible.setCurrentHp(cible.getCurrentHp() - dmgRecu);
                         cible.getData().apply(DgtType.HYDRO);
                         setDuration(0); // se supprime après l'attaque de fin de phase
-                        plt.updateCharac(app, () -> {});
-                        app.testFin();
+                        jeu.plt.updateCharac(jeu, () -> {});
+                        jeu.testFin();
                         return; // ✅ on sort pour ne pas appliquer le bloc default en dessous
                     }
 
-                    default -> app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
+                    default -> jeu.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
                 }
 
                 // Dégâts standard (pour tous sauf 5003 qui a son propre calcul)
-                int degatsFinaux = cible.calculDmgReceived(this.damage, this.element, p, plt, app);
+                int degatsFinaux = cible.calculDmgReceived(this.damage, this.element, p, jeu);
                 cible.setCurrentHp(cible.getCurrentHp() - degatsFinaux);
-                plt.updateCharac(app, () -> {});
-                app.testFin();
+                jeu.plt.updateCharac(jeu, () -> {});
+                jeu.testFin();
             }
         });
         pause.play();

@@ -1,18 +1,17 @@
 package fr.cordonnier.tcg.models.cards;
 
-import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
-import fr.cordonnier.tcg.models.Character;
+import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.effect.Effect;
+import fr.cordonnier.tcg.models.effect.EffectTag;
+import fr.cordonnier.tcg.models.effect.EffectType;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ActionManager;
-import fr.cordonnier.tcg.utils.GameAction;
 import javafx.animation.PauseTransition;
-import javafx.scene.control.skin.SliderSkin;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
-import java.util.function.Consumer;
 
 public class EventCard extends Card{
 
@@ -33,33 +32,39 @@ public class EventCard extends Card{
         return new EventCard(this);
     }
 
-    public void executerCarte(Player p, Plateau plt, App app, Card card, Character charac) {
+    @Override
+    public void executerCarte(Player p, Jeu jeu, Card card, Character charac) {
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
-        plt.cardClicked = false;
+        jeu.plt.cardClicked = false;
 
         // ✅ Même correction ici
         List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
 
-        Runnable action = () -> {
-            p.useCard(this, plt, app, null);
-            plt.updateMainP(app, p);
-            plt.updateCharac(app, () -> {});
-            activation(p, plt, app, card, charac);
-        };
+        Runnable action = afterExec(p, jeu, card, charac);
 
         if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
         } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
                 || coutEffectif.getFirst().getElement() == Element.MATCHING) {
-            app.displayDiceSelector(p, coutEffectif, true, action);
+            jeu.displayDiceSelector(p, coutEffectif, true, action);
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }
     }
 
-    public void activation(Player p, Plateau plt, App app, Card ca, Character charac) {
+    @Override
+    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
+        return () -> {
+            p.useCard(this, jeu, null);
+            jeu.plt.updateMainP(jeu, p);
+            jeu.plt.updateCharac(jeu, () -> {});
+            activation(p, jeu, card, charac);
+        };
+    }
+
+    public void activation(Player p, Jeu jeu, Card ca, Character charac) {
         switch (super.getId()){
             // "A Blessing From 'M'""A Blessing From 'M'"
             case 3000 -> {
@@ -85,9 +90,9 @@ public class EventCard extends Card{
                     persoAHeal.setCurrentHp(persoAHeal.getCurrentHp() + 2);
                 }
                 p.getSum().remove(card);
-                plt.updateSumm(app, p);
-                plt.updatePool(p, app);
-                plt.updateCharac(app, () -> {});
+                jeu.plt.updateSumm(jeu, p);
+                jeu.plt.updatePool(p, jeu);
+                jeu.plt.updateCharac(jeu, () -> {});
             }
             // "An Adventure Through the Morning Mist"
             case 3001 -> {
@@ -100,12 +105,12 @@ public class EventCard extends Card{
                     }
                     ActionManager effet3001 = new ActionManager();
                     effet3001.ajouterAction(fin -> {
-                        p.defausser(listADefausse, app);
+                        p.defausser(listADefausse, jeu);
                         PauseTransition attente = new PauseTransition(Duration.millis(1500));
                         attente.setOnFinished(e -> fin.run()); // "L'attente est finie, passe à la suite !"
                         attente.play();
                     });
-                    effet3001.jouerProchaineAction(() -> {p.piocherCard(listADefausse.size(), plt, app, ()->{});
+                    effet3001.jouerProchaineAction(() -> {p.piocherCard(listADefausse.size(), jeu, ()->{});
                     });
                 }
             }
@@ -114,7 +119,7 @@ public class EventCard extends Card{
                 if (p.getFront().getData().getEffect(EffectType.Called_In_For_Cleanup) == null)
                     p.getFront().applyEffect(new Effect(EffectType.Called_In_For_Cleanup, 1, -1, 1, EffectTag.BUFF));
                 else p.getFront().getData().getEffect(EffectType.Called_In_For_Cleanup).setValue(2);
-                app.plt.updateCharacPlayer(p, app, () -> {});
+                jeu.plt.updateCharacPlayer(p, jeu, () -> {});
             }
             // Yumemi Style Special Snacks
             case 3003 -> {}
@@ -139,8 +144,8 @@ public class EventCard extends Card{
                 p.getPool().getPool().add(d2);
 
                 // 3. Mise à jour de l'affichage
-                plt.updateCharac(app, () -> {});
-                plt.updatePool(p, app);
+                jeu.plt.updateCharac(jeu, () -> {});
+                jeu.plt.updatePool(p, jeu);
             }
             // When The Crane Returned
             case 3007 -> {
@@ -152,24 +157,24 @@ public class EventCard extends Card{
             }
             // Strategize
             case 3031 -> {
-                p.piocherCard(2, plt, app, () -> {});
+                p.piocherCard(2, jeu, () -> {});
             }
             // The Bestest Travel Companion!
             case 3032 -> {
                 p.getPool().getPool().add(new Dice(Element.OMNI));
                 p.getPool().getPool().add(new Dice(Element.OMNI));
-                plt.updatePool(p, app);
+                jeu.plt.updatePool(p, jeu);
             }
             // Quick Knit
             case 3033 -> {
                 Summons cible = (Summons) ca;
                 cible.setDuration(cible.getDuration() + 1);
-                plt.updateSumm(app, p);
+                jeu.plt.updateSumm(jeu, p);
             }
             // Elemental Resonance: Woven Ice
             case 3034 -> {
                 p.getPool().getPool().add(new Dice(Element.CRYO));
-                plt.updatePool(p, app);
+                jeu.plt.updatePool(p, jeu);
             }
         }
     }

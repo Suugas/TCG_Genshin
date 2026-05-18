@@ -6,12 +6,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.character.CharacterList;
 import javafx.geometry.Pos;
-import javafx.scene.Cursor;
 import javafx.scene.Node;
-import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -43,7 +41,7 @@ public class Deck {
     /**
      * Méthode pour ajouter un Personnage au deck
      *
-     * @param p le personnage a ajouter
+     * @param id le personnage à ajouter
      * @param place où ajouter le personnage
      */
     public boolean ajouterCharacter(CharacterList id, int place, List<Character> listCarac){
@@ -111,8 +109,8 @@ public class Deck {
 
     /**
      * Méthode pour retirer une Carte au deck
-     * @param id l'id de la carte a retirer
-     * @return si OUI ou NON la carte a était retirer
+     * @param place l'id de la carte a retirer
+     * @return si OUI ou NON la carte a été retirer
      */
     public boolean retirerCard(int place){
         // Test si place est bien dans le deck

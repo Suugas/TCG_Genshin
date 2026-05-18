@@ -1,10 +1,9 @@
-package fr.cordonnier.tcg.models;
+package fr.cordonnier.tcg.models.effect;
 
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 

@@ -1,17 +1,17 @@
-package fr.cordonnier.tcg.models;
+package fr.cordonnier.tcg.models.character;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.EquipementCard;
+import fr.cordonnier.tcg.models.effect.Effect;
+import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 
-import java.awt.*;
 import java.util.*;
 import java.util.List;
 
@@ -232,6 +232,11 @@ public class CharacterData {
 
     public boolean isDead(){
         return (currentHp <= 0);
+    }
+
+    public Skill getSkillById(String skillId){
+        for (Skill skill : skills) if (skill.getId().equals(skillId)) return skill;
+        return null;
     }
 
     //----------------------------------------------

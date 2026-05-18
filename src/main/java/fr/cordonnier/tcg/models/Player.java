@@ -5,8 +5,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.cards.*;
+import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.character.CharacterList;
+import fr.cordonnier.tcg.models.effect.Effect;
+import fr.cordonnier.tcg.models.effect.EffectTag;
+import fr.cordonnier.tcg.models.effect.EffectType;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.animation.*;
@@ -64,7 +69,7 @@ public class Player {
         pool.lancerDices();
     }
 
-    public void piocherCard(int x, Plateau plt, App app, Runnable finAction){
+    public void piocherCard(int x, Jeu jeu, Runnable finAction){
         int cartesAPiocher = Math.min(x, pioche.size()); // Sécurité si le deck est presque vide
         if (cartesAPiocher == 0) return;
 
@@ -87,22 +92,22 @@ public class Player {
             main.add(c);
 
             // 🌟 On lance l'animation en lui donnant son "numéro" dans la file
-            animePiocheCard(c, plt, app, y, cartesAPiocher, validerNbCartesPioche);
+            animePiocheCard(c, jeu, y, cartesAPiocher, validerNbCartesPioche);
         }
     }
 
-    public void animePiocheCard(Card c, Plateau plt, App app, int index, int cartesAPiocher, Runnable finAction){
+    public void animePiocheCard(Card c, Jeu jeu, int index, int cartesAPiocher, Runnable finAction){
         // 1. Position de la pioche (Départ)
         Node piocheVisuelle = null;
-        String idRecherche = (this == plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
-        for (Node n : plt.grid.getChildren()) {
+        String idRecherche = (this == jeu.plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
+        for (Node n : jeu.plt.grid.getChildren()) {
             if (idRecherche.equals(n.getId())) {
                 piocheVisuelle = n;
                 break;
             }
         }
         if (piocheVisuelle == null) return;
-        double[] posStart = plt.getPos(piocheVisuelle);
+        double[] posStart = jeu.plt.getPos(piocheVisuelle);
 
         // 2. Création de la fausse carte (Dos visible)
         ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
@@ -112,12 +117,12 @@ public class Player {
         fausseCarte.setLayoutX(posStart[0] - 50);
         fausseCarte.setLayoutY(posStart[1] - 70);
 
-        plt.grid.getChildren().add(fausseCarte);
+        jeu.plt.grid.getChildren().add(fausseCarte);
         fausseCarte.setViewOrder(-10.0); // Toujours au-dessus
 
         // 3. Calculs des trajectoires
-        double screenWidth = plt.grid.getWidth();
-        double screenHeight = plt.grid.getHeight();
+        double screenWidth = jeu.plt.grid.getWidth();
+        double screenHeight = jeu.plt.grid.getHeight();
 
         // --- Le Centre du Joueur ---
         double spacing = 150; // Espace entre les cartes
@@ -126,11 +131,11 @@ public class Player {
 
         // 🌟 NOUVEAU CALCUL DU CENTRE Y 🌟
         // Joueur 1 = 25% de l'écran (haut) / Joueur 2 = 75% de l'écran (bas)
-        double targetCenterY = (this == plt.listPlayers[0]) ? screenHeight * 0.5 - 180 : screenHeight * 0.5 + 180;
+        double targetCenterY = (this == jeu.plt.listPlayers[0]) ? screenHeight * 0.5 - 180 : screenHeight * 0.5 + 180;
 
         // --- La Main (Arrivée) ---
         double endX = screenWidth / 2;
-        double endY = (this == plt.listPlayers[0]) ? 100 : screenHeight - 100;
+        double endY = (this == jeu.plt.listPlayers[0]) ? 100 : screenHeight - 100;
 
         // 4. LES ANIMATIONS
         PauseTransition delay = new PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
@@ -145,7 +150,7 @@ public class Player {
             fausseCarte.setImage(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
 
             // Si c'est le Joueur 1, on s'assure que la carte est tournée pour lui faire face
-            if (this == plt.listPlayers[0]) fausseCarte.setRotate(180);
+            if (this == jeu.plt.listPlayers[0]) fausseCarte.setRotate(180);
         });
 
         ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fausseCarte);
@@ -162,9 +167,9 @@ public class Player {
         );
 
         sequence.setOnFinished(e -> {
-            plt.grid.getChildren().remove(fausseCarte);
+            jeu.plt.grid.getChildren().remove(fausseCarte);
             if (index == cartesAPiocher - 1) {
-                plt.updateMainP(app, this);
+                jeu.plt.updateMainP(jeu, this);
             }
             finAction.run();
         });
@@ -172,31 +177,31 @@ public class Player {
         sequence.play();
     }
 
-    public void defausser(List<Card> cards, App app){
+    public void defausser(List<Card> cards, Jeu jeu){
         for(int i = 0; i < cards.size(); i++){
             Card c = cards.get(i);
             if (main.contains(c)) main.remove(c);
             pioche.add(c); // On la remet sous le deck
 
-            animeDefausseCard(c, app.plt, app, i, cards.size());
+            animeDefausseCard(c, jeu, i, cards.size());
         }
         // On met à jour la main IMMÉDIATEMENT pour que les cartes disparaissent de l'UI
         // pendant que leurs "fantômes" s'envolent vers le deck
-        app.plt.updateMainP(app, this);
+        jeu.plt.updateMainP(jeu, this);
     }
 
-    public void animeDefausseCard(Card c, Plateau plt, App app, int index, int total){
+    public void animeDefausseCard(Card c, Jeu jeu, int index, int total){
         // 1. Position de la pioche (Arrivée)
         Node piocheVisuelle = null;
-        String idRecherche = (this == plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
-        for (Node n : plt.grid.getChildren()) {
+        String idRecherche = (this == jeu.plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
+        for (Node n : jeu.plt.grid.getChildren()) {
             if (idRecherche.equals(n.getId())) {
                 piocheVisuelle = n;
                 break;
             }
         }
         if (piocheVisuelle == null) return;
-        double[] posDeck = plt.getPos(piocheVisuelle);
+        double[] posDeck = jeu.plt.getPos(piocheVisuelle);
 
         // 2. Création de la fausse carte
         ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
@@ -205,18 +210,18 @@ public class Player {
         fausseCarte.setManaged(false);
 
         // On retourne la carte visuellement dès le début si c'est le J1
-        if (this == plt.listPlayers[0]) fausseCarte.setRotate(180);
+        if (this == jeu.plt.listPlayers[0]) fausseCarte.setRotate(180);
 
         // Position de départ (Centre approximatif de la main)
-        double screenWidth = plt.grid.getWidth();
-        double screenHeight = plt.grid.getHeight();
+        double screenWidth = jeu.plt.grid.getWidth();
+        double screenHeight = jeu.plt.grid.getHeight();
         double startX = screenWidth / 2;
-        double startY = (this == plt.listPlayers[0]) ? 100 : screenHeight - 100;
+        double startY = (this == jeu.plt.listPlayers[0]) ? 100 : screenHeight - 100;
 
         fausseCarte.setLayoutX(startX - 50);
         fausseCarte.setLayoutY(startY - 70);
 
-        plt.grid.getChildren().add(fausseCarte);
+        jeu.plt.grid.getChildren().add(fausseCarte);
         fausseCarte.setViewOrder(-10.0);
 
         // 3. Calculs des trajectoires
@@ -225,7 +230,7 @@ public class Player {
         double targetCenterX = centerOffsetX + (index * spacing);
 
         // 🌟 NOUVEAU CALCUL DU CENTRE Y 🌟
-        double targetCenterY = (this == plt.listPlayers[0]) ? screenHeight * 0.25 : screenHeight * 0.75;
+        double targetCenterY = (this == jeu.plt.listPlayers[0]) ? screenHeight * 0.25 : screenHeight * 0.75;
 
         // 4. LES ANIMATIONS
         javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
@@ -252,18 +257,18 @@ public class Player {
                 delay, vol1, pauseLecture, flipOut, flipIn, vol2
         );
 
-        sequence.setOnFinished(e -> plt.grid.getChildren().remove(fausseCarte));
+        sequence.setOnFinished(e -> jeu.plt.grid.getChildren().remove(fausseCarte));
         sequence.play();
     }
 
-    public void useCard(Card c, Plateau plt, App app, Character charac){
+    public void useCard(Card c, Jeu jeu, Character charac){
         // SUMMONS
         if(c instanceof Summons){
-            useSummons((Summons)c, plt, app);
+            useSummons((Summons)c, jeu);
         }
         // SUPPORT
         else if (c instanceof SupportCard){
-            useSupportCard((SupportCard)c, plt, app);
+            useSupportCard((SupportCard)c, jeu);
         }
         // ÉQUIPEMENT
         else if (c instanceof EquipementCard){
@@ -271,40 +276,40 @@ public class Player {
             switch (equipementCard.getType()) {
                 case ARTEFACT -> {
                     charac.getData().arte = (EquipementCard) c;
-                    c.activation(this, plt, app, null, charac);
+                    c.activation(this, jeu, null, charac);
                 }
                 case WEAPON -> {
                     charac.getData().weapon = (EquipementCard) c;
-                    c.activation(this, plt, app, null, charac);
+                    c.activation(this, jeu, null, charac);
                 }
                 case TALENT -> {
                     charac.getData().talent = (EquipementCard) c;
-                    c.activation(this, plt, app, null, charac);
+                    c.activation(this, jeu, null, charac);
                 }
             }
             main.remove(c);
-            plt.updateSumm(app, this);
+            jeu.plt.updateSumm(jeu, this);
         }
         // EVENT
         else if (c instanceof EventCard){
             main.remove(c);
         }
-        plt.updateMain(app);
+        jeu.plt.updateMain(jeu);
     }
 
-    public void useSummons(Summons c, Plateau plt, App app){
+    public void useSummons(Summons c, Jeu jeu){
         this.sum.add(c);
         main.remove(c);
-        plt.updateSumm(app, this);
+        jeu.plt.updateSumm(jeu, this);
     }
 
-    public void useSupportCard(SupportCard c, Plateau plt, App app){
+    public void useSupportCard(SupportCard c, Jeu jeu){
         this.sup.add(c);
         main.remove(c);
-        plt.updateSupp(app, this);
+        jeu.plt.updateSupp(jeu, this);
     }
 
-    public void switchNextCarac(Plateau plt, App app){
+    public void switchNextCarac(Jeu jeu){
         int id = 0;
         for (Character c: getCharac()){
             if (c.getFront()){
@@ -314,11 +319,11 @@ public class Player {
         }
         id++;
         if (id > 2) id = 0;
-        switchFront(getCharac()[id], plt, app);
+        switchFront(getCharac()[id], jeu);
         System.out.println("Le perso " + getCharac()[id] + " est désormais en front");
     }
 
-    public void switchFront(Character c, Plateau plt, App app) {
+    public void switchFront(Character c, Jeu jeu) {
         Character ancienFront = getFront();
         ancienFront.setFront(false);
 
@@ -340,10 +345,10 @@ public class Player {
             }
         }
 
-        plt.updateCharac(app, () -> {});
+        jeu.plt.updateCharac(jeu, () -> {});
     }
 
-    public void finTour(Plateau plt, App app){
+    public void finTour(Jeu jeu){
         for (Character c: getCharac()){
             if (c != null && c.getData() != null) {
                 for (Effect e: c.getData().listEffect) if (e.getTag() == EffectTag.DOT) e.triggerEffect();
@@ -352,7 +357,7 @@ public class Player {
         }
     }
 
-    public void finManche(Plateau plt, App app, Runnable onFinished){
+    public void finManche(Jeu jeu, Runnable onFinished){
         ActionManager manager = new ActionManager();
 
         // 1. Les DOTs (Poison, Brûlure, etc.)
@@ -365,7 +370,7 @@ public class Player {
                         manager.ajouterAction(fin -> {
                             if (e.getType() != EffectType.FROZEN) {
                                 e.triggerEffect(); // Applique les dégâts
-                                plt.updateCharac(app, () -> {
+                                jeu.plt.updateCharac(jeu, () -> {
                                 }); // Met à jour les PV à l'écran
 
                                 // On fait une pause de 500ms pour laisser le joueur voir les dégâts !
@@ -389,13 +394,13 @@ public class Player {
         List<Summons> summonsCopie = new ArrayList<>(getSum());
         for (Summons s : summonsCopie) {
             manager.ajouterAction(fin -> {
-                s.activation(this, plt, app, null, null); // Lance le missile ou l'explosion
+                s.activation(this, jeu, null, null); // Lance le missile ou l'explosion
 
                 // On simule le temps de vol du missile (ex: 800ms) avant de passer à l'invocation suivante
                 javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(1500));
                 pause.setOnFinished(ev -> {
-                    if (!plt.getOtherPlayer(this).getFront().isAlive()){
-                        app.displayCharacterSelector(plt.getOtherPlayer(this), fin);
+                    if (!jeu.plt.getOtherPlayer(this).getFront().isAlive()){
+                        jeu.displayCharacterSelector(jeu.plt.getOtherPlayer(this), fin);
                     }else fin.run();
                 });
                 pause.play();
@@ -405,7 +410,7 @@ public class Player {
         // On supprime les invocations dont la durée est à 0 et on met à jour le visuel
         manager.ajouterAction(fin -> {
             this.sum.removeIf(c -> c instanceof Summons && ((Summons)c).getDuration() == 0);
-            plt.updateSumm(app, this);
+            jeu.plt.updateSumm(jeu, this);
             fin.run();
         });
 
@@ -415,13 +420,13 @@ public class Player {
             if (supCard.getId() == 4007) continue; // Liben géré séparément
             final SupportCard carte = supCard; // ✅ capture correcte
             manager.ajouterAction(fin -> {
-                carte.nouveauTour(this, app, fin); // ✅ appelle nouveauTour avec fin comme actionFin
+                carte.nouveauTour(this, jeu, fin); // ✅ appelle nouveauTour avec fin comme actionFin
             });
         }
 
         manager.ajouterAction(fin -> {
             this.sup.removeIf(c -> c instanceof SupportCard && ((SupportCard)c).getDuration() == 0);
-            plt.updateSupp(app, this);
+            jeu.plt.updateSupp(jeu, this);
             fin.run();
         });
 
@@ -455,7 +460,7 @@ public class Player {
         manager.jouerProchaineAction(() -> {
             // Quand la file est totalement vide, on met à jour le personnage actif et on rend la main
             if (getFront() != null) {
-                getFront().displaySkillCharac(this, plt, app);
+                getFront().displaySkillCharac(this, jeu);
             }
             if (onFinished != null) onFinished.run();
         });
@@ -480,13 +485,13 @@ public class Player {
     /**
      * Méthode pour convertir un dé en dé voulu
      */
-    public void convertirDiceVoulu(Plateau plt, List<Dice> dices, App app){
+    public void convertirDiceVoulu(List<Dice> dices, Jeu jeu){
         for (Dice d: dices){
             d.changerFace(getFront().getElement());
         }
     }
 
-    public void hideSkills(Plateau plt, App app){
+    public void hideSkills(Jeu jeu){
             if (skillState == 0) return;
             else if (skillsBox != null) {
                 Timeline transition = new Timeline(new KeyFrame(Duration.millis(50),
@@ -494,7 +499,7 @@ public class Player {
                         new KeyValue(skillsBox.translateXProperty(), 200)
                 ));
                 transition.setOnFinished(ev -> {
-                    getFront().disableDisplaySkillCharac(this, plt, app);
+                    getFront().disableDisplaySkillCharac(this, jeu);
                 });
                 transition.play();
             }
@@ -606,6 +611,28 @@ public class Player {
 
     public List<Card> getPioche() {
         return pioche;
+    }
+
+    public Character getCharacterById(String id){
+        for (Character c: getCharac()){
+            if (c.getId().equals(id)) return c;
+        }
+        return null;
+    }
+
+    public Card getCardMainById(int id){
+        for (Card c: getMain()) if (c.getId() == id) return c;
+        return null;
+    }
+
+    public Card getCardSummById(int id){
+        for (Card c: getSum()) if (c.getId() == id) return c;
+        return null;
+    }
+
+    public Card getCardSuppById(int id){
+        for (Card c: getSup()) if (c.getId() == id) return c;
+        return null;
     }
 
     public boolean checkCost(List<Dice> cost) {

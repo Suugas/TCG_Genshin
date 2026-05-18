@@ -1,9 +1,13 @@
 package fr.cordonnier.tcg.models.cards;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
-import fr.cordonnier.tcg.models.Character;
+import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.character.Skill;
+import fr.cordonnier.tcg.models.effect.Effect;
+import fr.cordonnier.tcg.models.effect.EffectTag;
+import fr.cordonnier.tcg.models.effect.EffectType;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -31,33 +35,42 @@ public class EquipementCard extends Card{
         return c;
     }
 
-    public void executerCarte(Player p, Plateau plt, App app, Character c) {
+    public void executerCarte(Player p, Jeu jeu, Card card, Character c) {
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
-        plt.cardClicked = false;
+        jeu.plt.cardClicked = false;
 
         // ✅ Même correction
         List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
 
         Runnable action = () -> {
-            p.useCard(this, plt, app, c);
-            plt.updateMainP(app, p);
-            plt.updateCharac(app, () -> {});
+            p.useCard(this, jeu, c);
+            jeu.plt.updateMainP(jeu, p);
+            jeu.plt.updateCharac(jeu, () -> {});
         };
 
         if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
         } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
                 || coutEffectif.getFirst().getElement() == Element.MATCHING) {
-            app.displayDiceSelector(p, coutEffectif, true, action);
+            jeu.displayDiceSelector(p, coutEffectif, true, action);
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }
     }
 
     @Override
-    public void activation(Player p, Plateau plt, App app, Card card, Character charac) {
+    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
+        return () -> {
+            p.useCard(this, jeu, charac);
+            jeu.plt.updateMainP(jeu, p);
+            jeu.plt.updateCharac(jeu, () -> {});
+        };
+    }
+
+    @Override
+    public void activation(Player p, Jeu jeu, Card card, Character charac) {
         switch (super.getId()) {
 
             case 2004 -> {
@@ -82,11 +95,11 @@ public class EquipementCard extends Card{
             }
             // Prophecy of Submersion — déclenche l'ult de Mona avec animation
             case 2008 -> {
-                Player adversaire = plt.getOtherPlayer(p);
+                Player adversaire = jeu.plt.getOtherPlayer(p);
                 if (adversaire.getFront() != null) {
                     for (Skill s : charac.getData().getSkills()) {
                         if (s.getId().equals("ult_1")) {
-                            int dmg = s.getDmg() + charac.calculDmgBuff(DgtType.HYDRO, p, plt, app);
+                            int dmg = s.getDmg() + charac.calculDmgBuff(DgtType.HYDRO, p);
 
                             // Illusory Bubble si déjà actif
                             if (charac.getData().getEffect(EffectType.Illusory_Bubble_Buff) != null) {
@@ -98,12 +111,12 @@ public class EquipementCard extends Card{
                             adversaire.getFront().getData().apply(DgtType.HYDRO);
 
                             // ✅ Animation sans finTour via la surcharge
-                            s.animation(dmg, DgtType.HYDRO, adversaire.getFront(), p, plt, app,
+                            s.animation(dmg, DgtType.HYDRO, adversaire.getFront(), p, jeu,
                                     () -> {
                                         // Illusory Bubble créé après l'animation
                                         charac.getData().listEffect.add(
                                                 new Effect(EffectType.Illusory_Bubble_Buff, 1, -1, 0, EffectTag.BUFF));
-                                        plt.updateCharac(app, () -> {});
+                                        jeu.plt.updateCharac(jeu, () -> {});
                                     },
                                     () -> {} // ✅ pas de finTour
                             );

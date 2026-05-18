@@ -1,4 +1,4 @@
-package fr.cordonnier.tcg.models;
+package fr.cordonnier.tcg.models.character;
 
 public enum CharacterList {
     EXEMPLE,
