@@ -122,11 +122,11 @@ public class Summons extends Card{
 
                 switch (getId()) {
                     case 5000 -> app.particleSystem.explosion(startX, startY, Color.LIGHTGREEN, 100, 20);
-                    case 5001 -> app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element));
+                    case 5001 -> app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
 
                     // ✅ Reflection — shot + dégâts + suppression
                     case 5003 -> {
-                        app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(DgtType.HYDRO));
+                        app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(DgtType.HYDRO), 20);
                         int dmgRecu = cible.calculDmgReceived(damage, DgtType.HYDRO, p, plt, app);
                         cible.setCurrentHp(cible.getCurrentHp() - dmgRecu);
                         cible.getData().apply(DgtType.HYDRO);
@@ -136,7 +136,7 @@ public class Summons extends Card{
                         return; // ✅ on sort pour ne pas appliquer le bloc default en dessous
                     }
 
-                    default -> app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element));
+                    default -> app.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
                 }
 
                 // Dégâts standard (pour tous sauf 5003 qui a son propre calcul)

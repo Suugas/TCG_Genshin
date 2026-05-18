@@ -3,6 +3,7 @@ package fr.cordonnier.tcg.models;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.cards.Summons;
+import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.animation.*;
 import javafx.geometry.Pos;
@@ -225,70 +226,99 @@ public class Skill {
     }
 
     public void animation(int dmg, DgtType typeEffectif, Character c, Player p, Plateau plt, App app, Runnable actionFin, Runnable apresAttaque) {
-        Character playingCharacter = p.getFront();
-        final double[] posEnd = c.getPos();
-        double dX = posEnd[0] - playingCharacter.getPos()[0];
-        double dY = posEnd[1] - playingCharacter.getPos()[1];
+        if (c.getId() == CharacterList.GANYU && id.equals("atk_2")) {
+                    Character playingCharacter = p.getFront();
+                    ActionManager animation =  new ActionManager();
+                    animation.ajouterAction(fin->{
+                        app.particleSystem.implosion(playingCharacter.getPos()[0], playingCharacter.getPos()[1], DgtType.getColor(dgtType), 200, 500);
+                        PauseTransition pause = new PauseTransition(Duration.millis(700));
+                        pause.setOnFinished(e -> {fin.run();});
+                        pause.play();
+                    });
+                    animation.ajouterAction(fin->{
+                        app.particleSystem.shot(playingCharacter.getPos()[0], playingCharacter.getPos()[1], c.getPos()[0], c.getPos()[1], DgtType.getColor(dgtType), 5);
+                        PauseTransition pause = new PauseTransition(Duration.millis(200));
+                        pause.setOnFinished(e -> {fin.run();});
+                        pause.play();
+                    });
+                    animation.jouerProchaineAction(()->{
+                        for (Character charac: app.plt.getOtherPlayer(p).getCharac()) app.particleSystem.eteincel(charac.getPos()[0], charac.getPos()[1], DgtType.getColor(dgtType), 100, 5, 6);
+                        c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, typeEffectif, p, plt, app));
+                        playingCharacter.declencherEffetsApresAction(p, plt);
+                        plt.updateCharacPlayer(plt.getOtherPlayer(p), app, () -> {
+                        });
+                        // ✅ apresAttaque remplace plt.finTour(app)
+                        c.subirAttaqueAnimation(app, apresAttaque);
+                        PauseTransition pause = new PauseTransition(Duration.millis(500));
+                        pause.setOnFinished(e -> {actionFin.run();});
+                        pause.play();
+                    });
+            }
+        else {
+            Character playingCharacter = p.getFront();
+            final double[] posEnd = c.getPos();
+            double dX = posEnd[0] - playingCharacter.getPos()[0];
+            double dY = posEnd[1] - playingCharacter.getPos()[1];
 
-        playingCharacter.affichageInGame.setViewOrder(-1);
-        playingCharacter.affichageInGame.getParent().setViewOrder(-1);
-        PauseTransition pause = new PauseTransition(Duration.millis(500));
+            playingCharacter.affichageInGame.setViewOrder(-1);
+            playingCharacter.affichageInGame.getParent().setViewOrder(-1);
+            PauseTransition pause = new PauseTransition(Duration.millis(500));
 
-        ScaleTransition scale1 = new ScaleTransition(Duration.millis(500), playingCharacter.affichageInGame);
-        TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), playingCharacter.affichageInGame);
-        RotateTransition rotate1 = new RotateTransition(Duration.millis(300), playingCharacter.affichageInGame);
-        ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
+            ScaleTransition scale1 = new ScaleTransition(Duration.millis(500), playingCharacter.affichageInGame);
+            TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), playingCharacter.affichageInGame);
+            RotateTransition rotate1 = new RotateTransition(Duration.millis(300), playingCharacter.affichageInGame);
+            ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
 
-        ScaleTransition scale2 = new ScaleTransition(Duration.millis(200), playingCharacter.affichageInGame);
-        TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), playingCharacter.affichageInGame);
-        ParallelTransition parallel2 = new ParallelTransition(scale2, translate2);
+            ScaleTransition scale2 = new ScaleTransition(Duration.millis(200), playingCharacter.affichageInGame);
+            TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), playingCharacter.affichageInGame);
+            ParallelTransition parallel2 = new ParallelTransition(scale2, translate2);
 
-        RotateTransition rotate3 = new RotateTransition(Duration.millis(100), playingCharacter.affichageInGame);
-        TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), playingCharacter.affichageInGame);
-        ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
+            RotateTransition rotate3 = new RotateTransition(Duration.millis(100), playingCharacter.affichageInGame);
+            TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), playingCharacter.affichageInGame);
+            ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
 
-        scale1.setToX(1.5);
-        scale1.setToY(1.5);
+            scale1.setToX(1.5);
+            scale1.setToY(1.5);
 
-        if (plt.isPlayer1(p)) {
-            translate1.setToY(dY / 4);
-            translate1.setToX(dX / 4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
-        } else {
-            translate1.setToY(-dY / 4);
-            translate1.setToX(-dX / 4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
+            if (plt.isPlayer1(p)) {
+                translate1.setToY(dY / 4);
+                translate1.setToX(dX / 4);
+                rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
+            } else {
+                translate1.setToY(-dY / 4);
+                translate1.setToX(-dX / 4);
+                rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
+            }
+            scale2.setToY(1);
+            scale2.setToX(1);
+            if (plt.isPlayer1(p)) {
+                translate2.setToY(-dY * (5 / 4));
+                translate2.setToX(-dX * (5 / 4));
+            } else {
+                translate2.setToY(dY * (5 / 4));
+                translate2.setToX(dX * (5 / 4));
+            }
+            translate3.setToX(0);
+            translate3.setToY(-15);
+            rotate3.setByAngle(0);
+
+            parallel1.setOnFinished(actionEvent -> parallel2.play());
+
+            parallel2.setOnFinished(actionEvent -> {
+                parallel3.play();
+                app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(typeEffectif), 100, 10, 5);
+                c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, typeEffectif, p, plt, app));
+                playingCharacter.declencherEffetsApresAction(p, plt);
+                plt.updateCharacPlayer(plt.getOtherPlayer(p), app, () -> {
+
+                });
+                // ✅ apresAttaque remplace plt.finTour(app)
+                c.subirAttaqueAnimation(app, apresAttaque);
+            });
+
+            parallel3.setOnFinished(actionEvent -> actionFin.run());
+            parallel1.play();
         }
-
-        scale2.setToY(1);
-        scale2.setToX(1);
-        if (plt.isPlayer1(p)) {
-            translate2.setToY(-dY * (5 / 4));
-            translate2.setToX(-dX * (5 / 4));
-        } else {
-            translate2.setToY(dY * (5 / 4));
-            translate2.setToX(dX * (5 / 4));
-        }
-
-        translate3.setToX(0);
-        translate3.setToY(-15);
-        rotate3.setByAngle(0);
-
-        parallel1.setOnFinished(actionEvent -> parallel2.play());
-
-        parallel2.setOnFinished(actionEvent -> {
-            parallel3.play();
-            app.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(typeEffectif), 100, 10);
-            c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, typeEffectif, p, plt, app));
-            playingCharacter.declencherEffetsApresAction(p, plt);
-            plt.updateCharacPlayer(plt.getOtherPlayer(p), app, () -> {});
-            // ✅ apresAttaque remplace plt.finTour(app)
-            c.subirAttaqueAnimation(app, apresAttaque);
-        });
-
-        parallel3.setOnFinished(actionEvent -> actionFin.run());
-
-        parallel1.play();
     }
 
     //----------------------------------------------

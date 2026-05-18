@@ -19,6 +19,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 
 import fr.cordonnier.tcg.App;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 import java.sql.DatabaseMetaData;
@@ -107,6 +108,7 @@ public class Character {
 
         // --- RENDRE LA CARTE CLIQUABLE ---
         cardLayout.setOnMouseClicked(event -> {
+            app.particleSystem.implosion(this.getPos()[0], this.getPos()[1], Color.AZURE, 500, 2000);
             // On update les cartes si elles sont cliqués
             if (plt.cardClicked && app.gameState == 1){
                 plt.cardClicked = false;
