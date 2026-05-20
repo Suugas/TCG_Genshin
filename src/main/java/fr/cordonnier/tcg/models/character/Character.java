@@ -255,7 +255,7 @@ public class Character {
             if (Cost.calculerQte(coutEffectif) == 0) {
                 effectuerSwitch.run(); // ✅ Switch gratuit
             } else {
-                jeu.displayDiceSelector(p, coutEffectif, true, effectuerSwitch, null);
+                jeu.displayDiceSelector(p, coutEffectif, true, effectuerSwitch, new Pane());
             }
 
             e.consume();
