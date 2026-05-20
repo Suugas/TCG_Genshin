@@ -20,23 +20,27 @@ import java.io.*;
 import java.net.Socket;
 
 public class Network {
-    private static final String SERVER_IP   = "100.64.80.195";
-    private static final int    SERVER_PORT = 5000;
+
+    private final String        serverIp;   // ✅ plus de static final
+    private final int           serverPort;
 
     private Socket              socket;
     private PrintWriter         out;
     private BufferedReader      in;
     private Jeu                 jeu;
-    private volatile int        playerID = 0; // ✅ volatile
+    private volatile int        playerID = 0;
     private final App           app;
     private final boolean       gameMode;
     private Label               txt;
     private Stage               primaryStageRef;
 
-    public Network(App app, Stage primaryStage, Boolean gameMode) {
+    // ✅ Nouveau constructeur avec IP et port en paramètres
+    public Network(App app, Stage primaryStage, Boolean gameMode, String serverIp, int serverPort) {
         this.app             = app;
         this.gameMode        = gameMode;
         this.primaryStageRef = primaryStage;
+        this.serverIp        = serverIp;
+        this.serverPort      = serverPort;
 
         txt = new Label("CONNEXION ...");
         txt.setStyle(
@@ -55,7 +59,7 @@ public class Network {
 
         Thread connectThread = new Thread(() -> {
             try {
-                socket = new Socket(SERVER_IP, SERVER_PORT);
+                socket = new Socket(serverIp, serverPort); // ✅ utilise les champs
                 out    = new PrintWriter(new BufferedWriter(new OutputStreamWriter(socket.getOutputStream())), true);
                 in     = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
@@ -156,25 +160,18 @@ public class Network {
                 }
             }
             case "over" -> app.getPlayers()[0].over = true;
-
-            // ✅ start — on crée, configure, puis lance dans le bon ordre
             case "start" -> {
                 int whoStarts = Integer.parseInt(parts[1]);
-
                 txt.setText("Lancement...");
                 txt.setStyle(
                         "-fx-text-fill: green;" +
                                 "-fx-font-size: 24px;" +
                                 "-fx-font-weight: bold;"
                 );
-
                 PauseTransition pause = new PauseTransition(Duration.millis(1000));
                 pause.setOnFinished(e -> {
-                    // ✅ 1. Créer le JeuCoop
                     this.jeu = new JeuCoop(app, primaryStageRef, this);
-                    // ✅ 2. Setter l'id AVANT launch()
                     ((JeuCoop) jeu).setIdStartPlayer(whoStarts);
-                    // ✅ 3. Lancer seulement après
                     this.jeu.launch();
                 });
                 pause.play();

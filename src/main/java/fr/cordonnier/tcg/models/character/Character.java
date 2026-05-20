@@ -6,6 +6,7 @@ import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.jeu.Jeu;
+import fr.cordonnier.tcg.models.jeu.JeuLocal;
 import fr.cordonnier.tcg.models.plateau.PlateauCoop;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.Announcer;
@@ -53,7 +54,7 @@ public class Character {
     }
 
     public Node affichageCard(){
-        String path = "/images/cards/characters/" + this.getId() + "_character_card.png";
+        String path = "/images/cards/characters/" + this.getId().toString() + "_character_card.png";
 
         Image img = ImageCache.getImage(path);
         ImageView iv = new ImageView(img);
@@ -69,7 +70,7 @@ public class Character {
             return new StackPane(affichageCard());
         }
         data.affichageElementApplied();
-        String path = "/images/cards/characters/" + this.getId() + "_character_card.png";
+        String path = "/images/cards/characters/" + this.getId().toString() + "_character_card.png";
 
         // 1. L'image de fond
         Image img = ImageCache.getImage(path);
@@ -116,7 +117,7 @@ public class Character {
                 jeu.plt.cardClicked = false;
                 jeu.plt.updateMain(jeu);
             }
-            if (p.getFront() == null && jeu.plt != null && !jeu.plt.isPlayer1(p)) {
+            if (p.getFront() == null && jeu.plt != null && (!jeu.plt.isPlayer1(p) || jeu instanceof JeuLocal)) {
                 if (jeu.gameState == 0){
                     System.out.println(p);
                     this.data.setInFront(true);
@@ -208,13 +209,13 @@ public class Character {
         });
 
         cardLayout.setCursor(Cursor.HAND);
-        if (p.getFront() == null && jeu.plt != null && !jeu.plt.isPlayer1(p)) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
+        if (p.getFront() == null && jeu.plt != null && (!jeu.plt.isPlayer1(p) || jeu instanceof JeuLocal)) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
         affichageInGame = cardLayout;
         return affichageInGame;
     }
 
     private void displaySwitchMenu(StackPane layout, Player p, Jeu jeu){
-        ImageView btnReload = new ImageView(new Image("/images/reload.png"));
+        ImageView btnReload = new ImageView(ImageCache.getImage("/images/reload.png"));
 
         btnReload.setFitWidth(35);
         btnReload.setPreserveRatio(true);

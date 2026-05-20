@@ -31,4 +31,8 @@ public enum CharacterList {
             default -> null;
         };
     }
+
+    public String toString(){
+        return name().toLowerCase();
+    }
 }

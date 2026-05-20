@@ -195,7 +195,7 @@ public class PlateauCoop extends Plateau{
 
 
         sablier.setOnMouseClicked(event -> {
-            if (jeu.gameState == 1 && !jeu.entre2Tour) {
+            if (jeu.gameState == 1 && !jeu.entre2Tour && getPlayingPlayer() == listPlayers[1]) {
                 Player joueurActif = getPlayingPlayer();
                 if (joueurActif == null) return;
                 jeu.sendToNet("endRound");

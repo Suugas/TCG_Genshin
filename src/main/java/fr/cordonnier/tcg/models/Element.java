@@ -1,5 +1,6 @@
 package fr.cordonnier.tcg.models;
 
+import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.animation.KeyFrame;
 import javafx.scene.Cursor;
 import javafx.scene.effect.Bloom;
@@ -67,7 +68,7 @@ public enum Element {
             case GEO -> nom = "geo";
             default -> nom = "omni";
         }
-        iv.setImage(new Image(getClass().getResourceAsStream("/images/dices/faces/" + nom + "_face.png")));
+        iv.setImage(ImageCache.getImage("/images/dices/faces/" + nom + "_face.png"));
         iv.setCursor(Cursor.HAND);
         iv.setFitWidth(50);
         iv.setPreserveRatio(true);
@@ -96,7 +97,7 @@ public enum Element {
     }
 
     public ImageView getVisualCost(){
-        ImageView iv = new ImageView(fr.cordonnier.tcg.utils.ImageCache.getImage("/images/costs/" + this.name() + "_Cost_1.png"));
+        ImageView iv = new ImageView(ImageCache.getImage("/images/costs/" + this.name().toLowerCase() + "_Cost_1.png"));
         iv.setCursor(Cursor.HAND);
         if (this == Element.OMNI) iv.setFitWidth(35);
         else iv.setFitWidth(35);
