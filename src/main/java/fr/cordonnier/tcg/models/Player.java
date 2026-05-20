@@ -7,6 +7,7 @@ import java.util.Map;
 
 import fr.cordonnier.tcg.models.cards.*;
 import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.character.CharacterData;
 import fr.cordonnier.tcg.models.character.CharacterList;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
@@ -42,6 +43,7 @@ public class Player {
     public boolean onAnimation = false;
     public HBox skillsBox;
     public List<CostReduction> switchReductions = new ArrayList<>();
+    public boolean over = false;
 
 
     public void creerPioche(){
@@ -327,13 +329,15 @@ public class Player {
 
     public void switchFront(Character c, Jeu jeu) {
         Character ancienFront = getFront();
-        ancienFront.setFront(false);
+        if (ancienFront != null) {
+            ancienFront.setFront(false);
 
-        // ✅ Passif Mona — Illusory Torrent (Once per Round)
-        if (ancienFront.getId() == CharacterList.MONA
-                && !conditions.getOrDefault(Condition.MONA_PASSIVE_USED, false)) {
-            conditions.put(Condition.LEAVE_IT_TO_ME, true);
-            conditions.put(Condition.MONA_PASSIVE_USED, true);
+            // ✅ Passif Mona — Illusory Torrent (Once per Round)
+            if (ancienFront.getId() == CharacterList.MONA
+                    && !conditions.getOrDefault(Condition.MONA_PASSIVE_USED, false)) {
+                conditions.put(Condition.LEAVE_IT_TO_ME, true);
+                conditions.put(Condition.MONA_PASSIVE_USED, true);
+            }
         }
 
         c.setFront(true);
@@ -348,6 +352,47 @@ public class Player {
         }
 
         jeu.plt.updateCharac(jeu, () -> {});
+    }
+
+    public void effectuerSwitch(Jeu jeu, Character charac, Runnable resetMenu) {
+        // WORKOUT
+        if (this.getSupportCard(4001) != null) {
+            if (charac.getData().getEffect(EffectType.WORKOUT) != null && charac.getData().getEffect(EffectType.WORKOUT).status != 2)
+                charac.getData().getEffect(EffectType.WORKOUT).setValue(charac.getData().getEffect(EffectType.WORKOUT).getValue() + 2);
+            else charac.getData().listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
+
+            switch (charac.getData().getEffect(EffectType.WORKOUT).status){
+                case 0 -> {
+                    if (charac.getData().getEffect(EffectType.WORKOUT).getValue() >= 3){
+                        CharacterData.heal(charac, 1);
+                        charac.getData().getEffect(EffectType.WORKOUT).status = 1;
+                    }
+                }
+                case 1 -> {
+                    if (charac.getData().getEffect(EffectType.WORKOUT).getValue() >= 5){
+                        charac.getData().getEffect(EffectType.WORKOUT).status = 2;
+                        charac.getData().getEffect(EffectType.WORKOUT).setValue(5);
+                    }
+                }
+            }
+        }
+
+        // Flower_Feather
+        if (this.getSupportCard(4002) != null && charac.getData().getEffect(EffectType.Flower_Feather) != null) {
+            if (charac.getData().getEffect(EffectType.Flower_Feather).getValue() == 1)
+                charac.getData().listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() == EffectType.Flower_Feather);
+            else charac.getData().getEffect(EffectType.Flower_Feather).setValue(charac.getData().getEffect(EffectType.Flower_Feather).getValue() - 1);
+            this.getPool().getPool().add(new Dice(charac.getElement()));
+            jeu.plt.updatePool(this, jeu);
+        }
+
+        if (resetMenu != null) resetMenu.run();
+
+        if (this.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
+            this.conditions.put(Condition.LEAVE_IT_TO_ME, false);
+        } else if (jeu.gameState == 1){
+            jeu.plt.finTour(jeu);
+        }
     }
 
     /**

@@ -25,7 +25,7 @@ public enum CharacterList {
             case "ALHAITHAM" -> ALHAITHAM;
             case "NOELLE" -> NOELLE;
             case "SUCROSE" -> SUCROSE;
-            case "KaKAMISATO_AYAKA" -> KAMISATO_AYAKA;
+            case "KAMISATO_AYAKA" -> KAMISATO_AYAKA;
             case "MONA" -> MONA;
             case "GANYU" -> GANYU;
             default -> null;

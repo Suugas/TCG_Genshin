@@ -5,8 +5,12 @@ import fr.cordonnier.tcg.models.Cost;
 import fr.cordonnier.tcg.models.Dice;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Card;
+import fr.cordonnier.tcg.models.cards.Summons;
+import fr.cordonnier.tcg.models.cards.SupportCard;
+import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.character.Skill;
 import fr.cordonnier.tcg.models.plateau.Plateau;
+import fr.cordonnier.tcg.models.plateau.PlateauCoop;
 import fr.cordonnier.tcg.utils.ImageCache;
 import fr.cordonnier.tcg.utils.ParticleSystem;
 import javafx.scene.Node;
@@ -16,6 +20,7 @@ import javafx.scene.image.Image;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public abstract class Jeu {
@@ -28,6 +33,7 @@ public abstract class Jeu {
 
     // Attribut de SelectDeck
     public Player p1, p2;
+    private List<Card> collectionCards = new ArrayList<>();
 
     public int gameState = 0;
     public boolean atk, skill, ult; // Ces 3 variables servent à savoir si une compétence est en cours d'utilisation
@@ -40,6 +46,8 @@ public abstract class Jeu {
 
     public Jeu(App app, Stage primaryStage) {
         this.app = app;
+
+        for (List<Card> lC: app.listCards) collectionCards.addAll(lC);
 
         this.atk = false;
         this.skill = false;
@@ -61,6 +69,12 @@ public abstract class Jeu {
     public abstract void launch();
 
     public abstract void showGame(Stage primaryStage, Player p1, Player p2);
+
+    public void sendToNet(String message){
+        if (this instanceof JeuCoop){
+            ((JeuCoop)this).getNetwork().send(message);
+        }
+    }
 
     public abstract void rollPhase(Runnable finAction);
 
@@ -105,7 +119,53 @@ public abstract class Jeu {
 
     // GETTER
 
+    public Player getPlayerHoldCard(Card card){
+        Player res = null;
+        for (Player p: app.getPlayers()){
+            for (Card c: p.getMain()){
+                if  (c.equals(card)) res = p;
+            }
+            for (SupportCard supp: p.getSup()){
+                if (supp.equals(card)) res = p;
+            }
+            for (Summons summ: p.getSum()){
+                if (summ.equals(card)) res = p;
+            }
+        }
+        return res;
+    }
+
+    public Player getPlayerHoldCharac(Character charac){
+        Player res = null;
+        for (Player p: app.getPlayers()){
+            for (Character c: p.getCharac()) if (c.equals(charac)) res = p;
+        }
+        return res;
+    }
+
+    public String getProvenanceCard(Card card){
+        for (Player p: app.getPlayers()){
+            for (Card c: p.getMain()){
+                if  (c.equals(card)) return "main";
+            }
+            for (SupportCard supp: p.getSup()){
+                if (supp.equals(card)) return "supp";
+            }
+            for (Summons summ: p.getSum()){
+                if (summ.equals(card)) return "summ";
+            }
+        }
+        return "";
+    }
+
+    public Card getCardFrom(List<Card> cards, int id){
+        for (Card c: cards) if (c.getId() == id) return c;
+        return null;
+    }
+
     public App getApp() {return app;}
 
     public Stage getPrimaryStage() {return primaryStage;}
+
+    public List<Card> getCollectionCards(){return this.collectionCards;}
 }

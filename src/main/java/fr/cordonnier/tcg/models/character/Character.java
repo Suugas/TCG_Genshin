@@ -116,7 +116,7 @@ public class Character {
                 jeu.plt.cardClicked = false;
                 jeu.plt.updateMain(jeu);
             }
-            if (p.getFront() == null) {
+            if (p.getFront() == null && jeu.plt != null && !jeu.plt.isPlayer1(p)) {
                 if (jeu.gameState == 0){
                     System.out.println(p);
                     this.data.setInFront(true);
@@ -208,7 +208,7 @@ public class Character {
         });
 
         cardLayout.setCursor(Cursor.HAND);
-        if (p.getFront() == null) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
+        if (p.getFront() == null && jeu.plt != null && !jeu.plt.isPlayer1(p)) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
         affichageInGame = cardLayout;
         return affichageInGame;
     }
@@ -242,49 +242,13 @@ public class Character {
                 if (Cost.calculerQte(coutEffectif) < Cost.calculerQte(coutBase)) {
                     p.switchReductions.forEach(cr -> { if (cr.estDisponible()) cr.consommer(); });
                 }
-
-                // WORKOUT
-                if (p.getSupportCard(4001) != null) {
-                    if (this.getData().getEffect(EffectType.WORKOUT) != null && this.getData().getEffect(EffectType.WORKOUT).status != 2)
-                        this.getData().getEffect(EffectType.WORKOUT).setValue(this.getData().getEffect(EffectType.WORKOUT).getValue() + 2);
-                    else this.getData().listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
-
-                    switch (this.getData().getEffect(EffectType.WORKOUT).status){
-                        case 0 -> {
-                            if (this.getData().getEffect(EffectType.WORKOUT).getValue() >= 3){
-                                CharacterData.heal(this, 1);
-                                this.getData().getEffect(EffectType.WORKOUT).status = 1;
-                            }
-                        }
-                        case 1 -> {
-                            if (this.getData().getEffect(EffectType.WORKOUT).getValue() >= 5){
-                                this.getData().getEffect(EffectType.WORKOUT).status = 2;
-                                this.getData().getEffect(EffectType.WORKOUT).setValue(5);
-                            }
-                        }
-                    }
-                }
-
-                // Flower_Feather
-                if (p.getSupportCard(4002) != null && getData().getEffect(EffectType.Flower_Feather) != null) {
-                    if (getData().getEffect(EffectType.Flower_Feather).getValue() == 1)
-                        getData().listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() == EffectType.Flower_Feather);
-                    else getData().getEffect(EffectType.Flower_Feather).setValue(getData().getEffect(EffectType.Flower_Feather).getValue() - 1);
-                    p.getPool().getPool().add(new Dice(this.getElement()));
-                    jeu.plt.updatePool(p, jeu);
-                }
-
-                p.boutonSwitchActive = false;
-                p.switchFront(this, jeu);
-                displaySkillCharac(p, jeu);
-                displaySkillCharac(p, jeu);
-                layout.getChildren().remove(menu);
-
-                if (p.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
-                    p.conditions.put(Condition.LEAVE_IT_TO_ME, false);
-                } else {
-                    jeu.plt.finTour(jeu);
-                }
+                jeu.sendToNet("switch." + getId());
+                p.effectuerSwitch(jeu, this, () -> {
+                    p.boutonSwitchActive = false;
+                    p.switchFront(this, jeu);
+                    displaySkillCharac(p, jeu);
+                    layout.getChildren().remove(menu);
+                });
             };
 
             if (Cost.calculerQte(coutEffectif) == 0) {

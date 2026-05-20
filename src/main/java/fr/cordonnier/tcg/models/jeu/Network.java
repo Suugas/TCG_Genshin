@@ -3,45 +3,42 @@ package fr.cordonnier.tcg.models.jeu;
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Card;
-import fr.cordonnier.tcg.models.cards.EventCard;
-import fr.cordonnier.tcg.models.cards.Summons;
-import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.character.CharacterList;
-import fr.cordonnier.tcg.models.character.Skill;
+import fr.cordonnier.tcg.utils.ActionManager;
+import fr.cordonnier.tcg.utils.Announcer;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-
 import java.io.*;
 import java.net.Socket;
-import java.util.ArrayList;
-import java.util.List;
 
 public class Network {
-    private static final String SERVER_IP   = "127.0.0.1";
+    private static final String SERVER_IP   = "100.64.80.195";
     private static final int    SERVER_PORT = 5000;
 
-    private Socket          socket;
-    private PrintWriter     out;
-    private BufferedReader  in;
-    private Jeu             jeu;
-    private int             playerID = 0;
-    private final App       app;
-    private final boolean   gameMode;
+    private Socket              socket;
+    private PrintWriter         out;
+    private BufferedReader      in;
+    private Jeu                 jeu;
+    private volatile int        playerID = 0; // ✅ volatile
+    private final App           app;
+    private final boolean       gameMode;
+    private Label               txt;
+    private Stage               primaryStageRef;
 
     public Network(App app, Stage primaryStage, Boolean gameMode) {
-        this.app      = app;
-        this.gameMode = gameMode;
+        this.app             = app;
+        this.gameMode        = gameMode;
+        this.primaryStageRef = primaryStage;
 
-        Label txt = new Label("CONNEXION ...");
+        txt = new Label("CONNEXION ...");
         txt.setStyle(
                 "-fx-text-fill: black;" +
                         "-fx-font-size: 20px;" +
@@ -56,26 +53,20 @@ public class Network {
         primaryStage.setScene(new Scene(root, 700, 500));
         primaryStage.show();
 
-        // Connexion dans un thread séparé pour ne pas bloquer JavaFX
         Thread connectThread = new Thread(() -> {
             try {
                 socket = new Socket(SERVER_IP, SERVER_PORT);
                 out    = new PrintWriter(new BufferedWriter(new OutputStreamWriter(socket.getOutputStream())), true);
                 in     = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
-                // Lire l'ID envoyé par le serveur (ex: "PLAYER_ID:1")
                 String welcome = in.readLine();
                 if (welcome != null && welcome.startsWith("PLAYER_ID:")) {
                     playerID = Integer.parseInt(welcome.split(":")[1].trim());
                 }
 
                 Platform.runLater(() -> {
-                    txt.setText("Vous êtes connecté");
+                    txt.setText("En attente d'un autre joueur...");
                     startListening();
-
-                    PauseTransition pause = new PauseTransition(Duration.millis(1000));
-                    pause.setOnFinished(event -> lauchParty(app, primaryStage, gameMode));
-                    pause.play();
                 });
 
             } catch (IOException e) {
@@ -95,22 +86,6 @@ public class Network {
         connectThread.start();
     }
 
-    public void lauchParty(App app, Stage primaryStage, Boolean gameMode){
-        this.jeu = new JeuCoop(app, primaryStage, this);
-        this.jeu.launch();
-    }
-
-    public void setUpNetwork(PrintWriter out) {
-        this.out = out;
-    }
-
-    public void setUpIDPlayer(int playerID) {
-        this.playerID = playerID;
-    }
-
-    /**
-     * Écoute les messages entrants du serveur dans un thread dédié.
-     */
     private void startListening() {
         Thread listenThread = new Thread(() -> {
             try {
@@ -127,72 +102,90 @@ public class Network {
         listenThread.start();
     }
 
-    /**
-     * Traite un message reçu du serveur.
-     */
     private void handleMessage(String message) {
         System.out.println("[RÉSEAU] Message reçu : " + message);
-        // TODO : parser et appliquer les actions adverses
+        String[] parts = message.split("\\.");
 
-
-        switch (message.split(".")[0]) {
-            //skill.atk_1
+        switch (parts[0]) {
             case "skill" -> {
-                if (app.getPlayers()[0].getFront().getData().getSkillById(message.split(".")[1]) != null) {
-                    Character c = app.getPlayers()[0].getFront();
-                    c.getData().getSkillById(message.split(".")[1]).lancerSkill(c, app.getPlayers()[0], this.jeu);
+                if (app.getPlayers()[0].getFront().getData().getSkillById(parts[1]) != null) {
+                    Character c = app.getPlayers()[1].getFront();
+                    c.getData().getSkillById(parts[1]).lancerSkill(c, app.getPlayers()[0], this.jeu);
                 }
             }
-            // card.4000.0:summ:5001.0:GANYU
-            // card.3000.null.null
             case "card" -> {
-                if (app.getPlayers()[0].getCardMainById((Integer.parseInt(message.split(".")[1]))) != null) {
-                    // Card
+                if (jeu.getCardFrom(jeu.getCollectionCards(), Integer.parseInt(parts[1])) != null) {
                     Card paramCard = null;
-                    if (message.split(".")[2].split(":")[0] != "null") {
-                        Player player = app.getPlayers()[Integer.parseInt(message.split(".")[2].split(":")[0])];
-                        switch (message.split(".")[2].split(":")[1]) {
-                            case "main" ->
-                                    paramCard = player.getCardMainById(Integer.parseInt(message.split(".")[2].split(":")[2]));
-                            case "summ" ->
-                                    paramCard = player.getCardSummById(Integer.parseInt(message.split(".")[2].split(":")[2]));
-                            case "supp" ->
-                                    paramCard = player.getCardSuppById(Integer.parseInt(message.split(".")[2].split(":")[2]));
+                    if (!parts[2].split(":")[0].equals("null")) {
+                        Player player = app.getPlayers()[Integer.parseInt(parts[2].split(":")[0])];
+                        switch (parts[2].split(":")[1]) {
+                            case "main" -> paramCard = player.getCardMainById(Integer.parseInt(parts[2].split(":")[2]));
+                            case "summ" -> paramCard = player.getCardSummById(Integer.parseInt(parts[2].split(":")[2]));
+                            case "supp" -> paramCard = player.getCardSuppById(Integer.parseInt(parts[2].split(":")[2]));
                         }
                     }
-                    // Charac
                     Character paramCharac = null;
-                    if (message.split(".")[3].split(":")[0] != "null") {
-                        Player player = app.getPlayers()[Integer.parseInt(message.split(".")[3].split(":")[0])];
-                        if (player.getCharacterById(CharacterList.getCharacterList(message.split(".")[3].split(":")[1])) != null)
-                            paramCharac = player.getCharacterById(CharacterList.getCharacterList(message.split(".")[3].split(":")[1]));
+                    if (!parts[3].split(":")[0].equals("null")) {
+                        Player player = app.getPlayers()[Integer.parseInt(parts[3].split(":")[0])];
+                        if (player.getCharacterById(CharacterList.getCharacterList(parts[3].split(":")[1])) != null)
+                            paramCharac = player.getCharacterById(CharacterList.getCharacterList(parts[3].split(":")[1]));
                     }
-                    app.getPlayers()[0].getCardMainById(Integer.parseInt(message.split(".")[1])).afterExec(app.getPlayers()[0], this.jeu, paramCard, paramCharac);
+                    jeu.getCardFrom(jeu.getCollectionCards(), Integer.parseInt(parts[1])).copier()
+                            .afterExec(app.getPlayers()[0], this.jeu, paramCard, paramCharac).run();
                 }
-                ;
             }
-            case "endRound" -> {
-                app.getPlayers()[0].endRound(this.jeu, jeu.plt);
-            }
+            case "endRound" -> app.getPlayers()[0].endRound(this.jeu, jeu.plt);
             case "switch" -> {
-                Character charac = app.getPlayers()[0].getCharacterById(CharacterList.getCharacterList(message.split(".")[1]));
+                Character charac = app.getPlayers()[0].getCharacterById(
+                        CharacterList.getCharacterList(parts[1]));
                 if (charac != null && charac != app.getPlayers()[0].getFront()) {
-
+                    app.getPlayers()[0].effectuerSwitch(jeu, charac, () ->
+                            app.getPlayers()[0].switchFront(charac, jeu)
+                    );
+                    if (app.getPlayers()[1].getFront() != null && jeu.gameState == 0) {
+                        ActionManager actionManager = new ActionManager();
+                        actionManager.ajouterAction(fin -> {
+                            PauseTransition pauseDemarrage = new PauseTransition(
+                                    Duration.seconds(Announcer.getAnnouncer(
+                                            Announcer.START_ROUND, jeu, jeu.plt.getPlayingPlayer())));
+                            pauseDemarrage.setOnFinished(e -> fin.run());
+                            pauseDemarrage.play();
+                        });
+                        actionManager.jouerProchaineAction(() -> jeu.rollPhase(() -> {}));
+                    }
                 }
+            }
+            case "over" -> app.getPlayers()[0].over = true;
+
+            // ✅ start — on crée, configure, puis lance dans le bon ordre
+            case "start" -> {
+                int whoStarts = Integer.parseInt(parts[1]);
+
+                txt.setText("Lancement...");
+                txt.setStyle(
+                        "-fx-text-fill: green;" +
+                                "-fx-font-size: 24px;" +
+                                "-fx-font-weight: bold;"
+                );
+
+                PauseTransition pause = new PauseTransition(Duration.millis(1000));
+                pause.setOnFinished(e -> {
+                    // ✅ 1. Créer le JeuCoop
+                    this.jeu = new JeuCoop(app, primaryStageRef, this);
+                    // ✅ 2. Setter l'id AVANT launch()
+                    ((JeuCoop) jeu).setIdStartPlayer(whoStarts);
+                    // ✅ 3. Lancer seulement après
+                    this.jeu.launch();
+                });
+                pause.play();
             }
         }
     }
 
-    /**
-     * Envoie un message au serveur.
-     */
     public void send(String message) {
         if (out != null) out.println(message);
     }
 
-    /**
-     * Ferme proprement la connexion.
-     */
     public void disconnect() {
         try {
             if (socket != null && !socket.isClosed()) socket.close();
@@ -201,9 +194,7 @@ public class Network {
         }
     }
 
-    public int getPlayerID() {
-        return playerID;
-    }
+    public int getPlayerID()  { return playerID; }
 
     public boolean isConnected() {
         return socket != null && socket.isConnected() && !socket.isClosed();

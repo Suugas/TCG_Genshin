@@ -239,9 +239,13 @@ public class App extends Application{
         p1Name.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
         p2Name.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
 
+        boolean[] gameMode = {false};
+
         Button b1 = new Button("Selectionnez un deck");
         Button b2 = new Button("Selectionnez un deck");
         Button play = new Button("LANCER");
+        Button modeButton = new Button("🔵Online");
+        modeButton.setStyle("-fx-font-size: 30px");
 
         vBSelectDeck1 = new VBox(20);
         vBSelectDeck2 = new VBox(20);
@@ -253,7 +257,16 @@ public class App extends Application{
             setSelectDeck(p2, b2);
         });
         play.setOnAction(e -> {
-            showGame(true);
+            showGame(gameMode[0]);
+        });
+        modeButton.setOnAction(e -> {
+            if (gameMode[0]){
+                modeButton.setText("⚪Local");
+                gameMode[0] = false;
+            }else {
+                modeButton.setText("⚫Online");
+                gameMode[0] = true;
+            }
         });
 
         this.vBSelectDeck1.getChildren().addAll(p1Name, p1.getDeck().affichageDeck(), b1);
@@ -263,7 +276,8 @@ public class App extends Application{
         grid.add(titre, 0, 0, 2, 1);
         grid.add(this.vBSelectDeck1, 0, 1);
         grid.add(this.vBSelectDeck2, 1, 1);
-        grid.add(play, 0, 2, 2, 1);
+        grid.add(play, 0, 2);
+        grid.add(modeButton, 1, 2);
 
         this.selectDeck = new Scene(grid, 1200, 800);
         primaryStage.setScene(selectDeck);
@@ -317,9 +331,12 @@ public class App extends Application{
     }
 
     public void showGame(Boolean gameMode){
-        Jeu jeu = new JeuLocal(this, primaryStage);
-        jeu.launch();
-        //new Network(this, primaryStage, gameMode);
+        if(gameMode){
+            Jeu jeu = new JeuLocal(this, primaryStage);
+            jeu.launch();
+        }else {
+            new Network(this, primaryStage, gameMode);
+        }
     }
 
     public boolean isAddable(Card c, Deck deck) {

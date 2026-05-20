@@ -67,13 +67,19 @@ public abstract class Card {
         // ✅ On calcule le coût effectif avec les réductions du personnage actif
         List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
 
-        Runnable action = afterExec(p, jeu, card, charac);
+        Runnable action = () -> {
+            String carte = "null";
+            String character = "null";
+            if (card != null) carte = (jeu.getPlayerHoldCard(card) == jeu.p1 ? 0 : 1) + ":" + jeu.getProvenanceCard(card) + ":" + card.getId();
+            if (charac != null) character = jeu.getPlayerHoldCharac(charac) + ":" + charac.getId();
+            jeu.sendToNet("card." + getId() + "." + carte + "." + character);
+            afterExec(p, jeu, card, charac).run();
+        };
 
         if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
         } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
                 || coutEffectif.getFirst().getElement() == Element.MATCHING) {
-            jeu.plt.resetActionVariables(jeu, p);
             jeu.displayDiceSelector(p, coutEffectif, true, action, getDescription());
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());

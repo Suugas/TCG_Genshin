@@ -45,9 +45,12 @@ public class EquipementCard extends Card{
         List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
 
         Runnable action = () -> {
-            p.useCard(this, jeu, c);
-            jeu.plt.updateMainP(jeu, p);
-            jeu.plt.updateCharac(jeu, () -> {});
+            String carte = "null";
+            String character = "null";
+            if (card != null) carte = (jeu.getPlayerHoldCard(card) == jeu.p1 ? 0 : 1) + ":" + jeu.getProvenanceCard(card) + ":" + card.getId();
+            if (c != null) character = jeu.getPlayerHoldCharac(c) + ":" + c.getId();
+            jeu.sendToNet("card." + getId() + "." + carte + "." + character);
+            afterExec(p, jeu, card, c).run();
         };
 
         if (Cost.calculerQte(coutEffectif) == 0) {

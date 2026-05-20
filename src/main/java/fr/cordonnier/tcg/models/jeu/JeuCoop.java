@@ -33,6 +33,7 @@ import java.util.Random;
 
 public class JeuCoop extends Jeu {
     private Network network;
+    private int idStartPlayer;
 
     public JeuCoop(App app, Stage primaryStage, Network network) {
         super(app, primaryStage);
@@ -63,8 +64,8 @@ public class JeuCoop extends Jeu {
     // Méthodes
     // /////////////////////////////////////////
 
-    public void launch(){
-        // #####################################
+    @Override
+    public void launch() {
         getPrimaryStage().setScene(gameScene);
         getPrimaryStage().setFullScreen(true);
         getPrimaryStage().show();
@@ -76,14 +77,15 @@ public class JeuCoop extends Jeu {
 
         actionManager.ajouterAction(fin -> {
 
-            // --- 1. LES 3 CALQUES (Layers) ---
+            // --- 1. LES 3 CALQUES ---
             GridPane layerUIBackground = new GridPane();
             Pane layerCartes = new Pane();
             GridPane layerDescriptions = new GridPane();
 
             RowConstraints row1 = new RowConstraints(); row1.setPercentHeight(50);
             RowConstraints row2 = new RowConstraints(); row2.setPercentHeight(50);
-            ColumnConstraints col = new ColumnConstraints(); col.setPercentWidth(100); col.setHalignment(HPos.CENTER);
+            ColumnConstraints col = new ColumnConstraints();
+            col.setPercentWidth(100); col.setHalignment(HPos.CENTER);
 
             for (GridPane gp : new GridPane[]{layerUIBackground, layerDescriptions}) {
                 gp.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -92,213 +94,194 @@ public class JeuCoop extends Jeu {
                 gp.setPickOnBounds(false);
             }
             layerCartes.setPickOnBounds(false);
-
             gameWindow.getChildren().addAll(layerUIBackground, layerCartes, layerDescriptions);
 
             int cartesAPiocher = 5;
             boolean[] joueursPrets = {false, false};
-            int[] cartesARepiocher = {0, 0}; // Mémorise le nombre de cartes à repiocher par joueur
+            int[] cartesARepiocher = {0, 0};
 
-            for (int pIndex = 0; pIndex < plt.listPlayers.length; pIndex++) {
-                Player p = plt.listPlayers[pIndex];
-                final int indexJoueur = pIndex;
-
-                List<Card> mainDeDepart = new ArrayList<>();
-                List<Card> cartesADefausser = new ArrayList<>();
-                List<ImageView> imagesCartes = new ArrayList<>();
-
-                // --- INTERFACE DE DESCRIPTION (TON STYLE EXACT) ---
-                Text title = new Text();
-                Text texte = new Text();
-                title.setStyle("-fx-fill: lightgray;-fx-font-size: 30;");
-                texte.setStyle("-fx-fill: white;-fx-font-size: 20;");
-                title.setWrappingWidth(270);
-                texte.setWrappingWidth(270);
-
-                VBox description = new VBox(5, title, texte);
-                description.setAlignment(Pos.CENTER);
-                description.setMaxSize(280, Region.USE_PREF_SIZE);
-                description.setPadding(new Insets(10, 10, 10, 10));
-                description.setStyle(
-                        "-fx-background-color: rgba(42, 51, 58.6, 0.95);" +
-                                "-fx-background-radius: 5%;" +
-                                "-fx-border-color: gray; " +
-                                "-fx-border-width: 1px; " +
-                                "-fx-border-radius: 5%;"
-                );
-                description.setVisible(false);
-
-                StackPane containerDesc = new StackPane(description);
-                containerDesc.setPickOnBounds(false); // Laisse passer les clics autour de la bulle
-                StackPane.setAlignment(description, Pos.TOP_LEFT);
-                StackPane.setMargin(description, new Insets(80, 0, 20, 40));
-
-                if (p == plt.listPlayers[0]) containerDesc.setRotate(180);
-                layerDescriptions.add(containerDesc, 0, pIndex);
-
-                // --- TITRE ET BOUTON ---
-                Label labelTitre = new Label("Starting Hand");
-                labelTitre.setStyle("-fx-font-size: 100;-fx-text-fill: white;");
-                Button valid = new Button("Confirmer");
-
-                VBox uiBox = new VBox(250, labelTitre, valid);
-                uiBox.setAlignment(Pos.CENTER);
-                uiBox.setOpacity(0);
-
-                StackPane containerUI = new StackPane(uiBox);
-                containerUI.setPickOnBounds(false);
-                if (p == plt.listPlayers[0]) containerUI.setRotate(180);
-                layerUIBackground.add(containerUI, 0, pIndex);
-
-                // --- ANIMATION ET PLACEMENT DES CARTES ---
-                for (int y = 0; y < cartesAPiocher; y++) {
-
-                    // 🌟 LA SÉCURITÉ ANTI-CRASH EST ICI 🌟
-                    if (p.getPioche().isEmpty()) {
-                        System.err.println("⚠️ ALERTE : La pioche de " + p.getName() + " est vide ! Impossible de piocher.");
-                        break; // On sort de la boucle immédiatement
-                    }
-
-                    int randomId = (int) (Math.random() * p.getPioche().size());
-                    Card c = p.getPioche().remove(randomId);
-                    mainDeDepart.add(c);
-
-                    Node piocheNode = null;
-                    String id = (p == plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
-                    for (Node n : plt.grid.getChildren()) { if (id.equals(n.getId())) { piocheNode = n; break; } }
-                    if (piocheNode == null) continue;
-
-                    double[] start = plt.getPos(piocheNode);
-                    ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
-                    fausseCarte.setFitWidth(133);
-                    fausseCarte.setPreserveRatio(true);
-                    fausseCarte.setManaged(false);
-
-                    // Origine de départ de la carte
-                    double startX = start[0] - 50;
-                    double startY = start[1] - 70;
-                    fausseCarte.setLayoutX(startX);
-                    fausseCarte.setLayoutY(startY);
-
-                    layerCartes.getChildren().add(fausseCarte);
-                    imagesCartes.add(fausseCarte);
-
-                    // 🌟 CALCUL DU CENTRAGE MATHÉMATIQUE PARFAIT 🌟
-                    double w = plt.grid.getWidth();
-                    double h = plt.grid.getHeight();
-                    double spacing = 150;
-                    double cardWidth = 133;
-                    double cardHeight = 186; // Hauteur approximative de la carte en jeu
-
-                    // X : (Milieu écran) - (Moitié du bloc des 5 cartes) - (Moitié d'une carte pour centrer son image)
-                    double firstCardX = (w / 2) - (((cartesAPiocher - 1) * spacing) / 2.0) - (cardWidth / 2.0);
-                    double targetX = firstCardX + (y * spacing);
-
-                    // Y : (Milieu du camp: 25% ou 75%) - (Moitié de la carte)
-                    double targetY = (p == plt.listPlayers[0]) ? (h * 0.25) - (cardHeight / 2.0) - 70 : (h * 0.75) - (cardHeight / 2.0) + 25;
-
-                    TranslateTransition fly = new TranslateTransition(Duration.millis(300), fausseCarte);
-                    fly.setDelay(Duration.millis(y * 100));
-                    fly.setToX(targetX - startX);
-                    fly.setToY(targetY - startY);
-
-                    ScaleTransition flipOut = new ScaleTransition(Duration.millis(150), fausseCarte);
-                    flipOut.setToX(0);
-                    flipOut.setOnFinished(ev -> {
-                        StackPane vueCarte = c.copier().affichageCardJeu(p, this);
-
-                        // 🌟 SCÈNE FANTÔME TRANSPARENTE 🌟
-                        javafx.scene.Scene dummyScene = new javafx.scene.Scene(vueCarte);
-                        dummyScene.setFill(Color.TRANSPARENT);
-
-                        vueCarte.applyCss();
-                        vueCarte.layout();
-
-                        SnapshotParameters params = new SnapshotParameters();
-                        params.setFill(Color.TRANSPARENT);
-                        fausseCarte.setImage(vueCarte.snapshot(params, null));
-
-                        if (p == plt.listPlayers[0]) fausseCarte.setRotate(180);
-
-                        // --- 🌟 INTERACTION AU CLIC (Défausse + Description) ---
-                        fausseCarte.setOnMouseClicked(event -> {
-                            if (!cartesADefausser.contains(c)) {
-                                if (cartesADefausser.size() < 5) {
-                                    fausseCarte.setStyle("-fx-effect: dropshadow(three-pass-box, red, 10, 0.8, 0, 0);");
-                                    fausseCarte.setTranslateY(fausseCarte.getTranslateY() - 20);
-                                    cartesADefausser.add(c);
-                                }
-                            } else {
-                                fausseCarte.setStyle("");
-                                fausseCarte.setTranslateY(fausseCarte.getTranslateY() + 20);
-                                cartesADefausser.remove(c);
+            // ✅ J1 (REMOTE) — pas d'UI, on poll over
+            Timeline pollRemote = new Timeline(
+                    new KeyFrame(Duration.millis(200), e -> {
+                        if (plt.listPlayers[0].over && !joueursPrets[0]) {
+                            joueursPrets[0] = true;
+                            // Si J2 a déjà validé, on déclenche la fin
+                            if (joueursPrets[1]) {
+                                finStartingHand(
+                                        layerUIBackground, layerCartes, layerDescriptions,
+                                        cartesARepiocher, fin
+                                );
                             }
+                        }
+                    })
+            );
+            pollRemote.setCycleCount(Animation.INDEFINITE);
+            pollRemote.play();
 
-                            // Affiche la description de LA carte cliquée, uniquement pour CE joueur
-                            title.setText(c.getName());
-                            texte.setText(c.description);
-                            description.setVisible(true);
-                        });
-                    });
+            // ✅ J2 (LOCAL) — UI complète, pIndex = 1
+            Player p = plt.listPlayers[1];
 
-                    ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fausseCarte);
-                    flipIn.setToX(1);
+            List<Card> mainDeDepart = new ArrayList<>();
+            List<Card> cartesADefausser = new ArrayList<>();
+            List<ImageView> imagesCartes = new ArrayList<>();
 
-                    new SequentialTransition(fly, flipOut, flipIn).play();
+            // Description
+            Text title = new Text();
+            Text texte = new Text();
+            title.setStyle("-fx-fill: lightgray;-fx-font-size: 30;");
+            texte.setStyle("-fx-fill: white;-fx-font-size: 20;");
+            title.setWrappingWidth(270);
+            texte.setWrappingWidth(270);
 
-                    if (y == cartesAPiocher - 1) {
-                        fly.setOnFinished(done -> {
-                            FadeTransition showUI = new FadeTransition(Duration.millis(500), uiBox);
-                            showUI.setToValue(1.0); showUI.play();
-                        });
-                    }
+            VBox description = new VBox(5, title, texte);
+            description.setAlignment(Pos.CENTER);
+            description.setMaxSize(280, Region.USE_PREF_SIZE);
+            description.setPadding(new Insets(10, 10, 10, 10));
+            description.setStyle(
+                    "-fx-background-color: rgba(42, 51, 58.6, 0.95);" +
+                            "-fx-background-radius: 5%;" +
+                            "-fx-border-color: gray;" +
+                            "-fx-border-width: 1px;" +
+                            "-fx-border-radius: 5%;"
+            );
+            description.setVisible(false);
+
+            StackPane containerDesc = new StackPane(description);
+            containerDesc.setPickOnBounds(false);
+            StackPane.setAlignment(description, Pos.TOP_LEFT);
+            StackPane.setMargin(description, new Insets(80, 0, 20, 40));
+            // ✅ J2 est en bas — pas de rotation
+            layerDescriptions.add(containerDesc, 0, 1);
+
+            // Titre et bouton
+            Label labelTitre = new Label("Starting Hand");
+            labelTitre.setStyle("-fx-font-size: 100;-fx-text-fill: white;");
+            Button valid = new Button("Confirmer");
+
+            VBox uiBox = new VBox(250, labelTitre, valid);
+            uiBox.setAlignment(Pos.CENTER);
+            uiBox.setOpacity(0);
+
+            StackPane containerUI = new StackPane(uiBox);
+            containerUI.setPickOnBounds(false);
+            // ✅ J2 — pas de rotation
+            layerUIBackground.add(containerUI, 0, 1);
+
+            // Animation des cartes
+            double w = plt.grid.getWidth();
+            double h = plt.grid.getHeight();
+            double spacing = 150;
+            double cardWidth = 133;
+            double cardHeight = 186;
+
+            for (int y = 0; y < cartesAPiocher; y++) {
+                if (p.getPioche().isEmpty()) {
+                    System.err.println("⚠️ La pioche de " + p.getName() + " est vide !");
+                    break;
                 }
 
-                // --- VALIDATION SYNCHRONISÉE ---
-                valid.setOnAction(ev -> {
-                    valid.setDisable(true);
-                    valid.setText("En attente de l'adversaire...");
-                    labelTitre.setOpacity(0.3);
-                    description.setVisible(false); // On cache la bulle quand on a validé
+                int randomId = (int) (Math.random() * p.getPioche().size());
+                Card c = p.getPioche().remove(randomId);
+                mainDeDepart.add(c);
 
-                    // 1. Remettre les cartes défaussées dans la pioche
-                    p.getPioche().addAll(cartesADefausser);
+                Node piocheNode = null;
+                for (Node n : plt.grid.getChildren()) {
+                    if ("PIOCHE_J2".equals(n.getId())) { piocheNode = n; break; }
+                }
+                if (piocheNode == null) continue;
 
-                    // 2. Ne garder que les cartes non défaussées
-                    mainDeDepart.removeAll(cartesADefausser);
-                    p.getMain().addAll(mainDeDepart);
+                double[] start = plt.getPos(piocheNode);
+                ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
+                fausseCarte.setFitWidth(133);
+                fausseCarte.setPreserveRatio(true);
+                fausseCarte.setManaged(false);
 
-                    // 3. Mémoriser combien de cartes ce joueur devra repiocher
-                    cartesARepiocher[indexJoueur] = cartesADefausser.size();
+                double startX = start[0] - 50;
+                double startY = start[1] - 70;
+                fausseCarte.setLayoutX(startX);
+                fausseCarte.setLayoutY(startY);
 
-                    // 4. Nettoyer l'affichage
-                    for(ImageView img : imagesCartes) layerCartes.getChildren().remove(img);
-                    joueursPrets[indexJoueur] = true;
+                layerCartes.getChildren().add(fausseCarte);
+                imagesCartes.add(fausseCarte);
 
-                    // --- QUAND LES DEUX JOUEURS ONT VALIDÉ ---
-                    if (joueursPrets[0] && joueursPrets[1]) {
-                        gameWindow.getChildren().removeAll(layerUIBackground, layerCartes, layerDescriptions);
-                        fog.setVisible(false);
+                double firstCardX = (w / 2) - (((cartesAPiocher - 1) * spacing) / 2.0) - (cardWidth / 2.0);
+                double targetX = firstCardX + (y * spacing);
+                double targetY = (h * 0.75) - (cardHeight / 2.0) + 25; // ✅ toujours en bas
 
-                        // On met à jour sans provoquer le crash de DicePool
-                        plt.updateMain(this);
+                TranslateTransition fly = new TranslateTransition(Duration.millis(300), fausseCarte);
+                fly.setDelay(Duration.millis(y * 100));
+                fly.setToX(targetX - startX);
+                fly.setToY(targetY - startY);
 
-                        int[] valideFinPioche = {0};
-                        Runnable testFinPioche = () -> {
-                            if (valideFinPioche[0] == 0) valideFinPioche[0]++;
-                            else fin.run();
-                        };
+                ScaleTransition flipOut = new ScaleTransition(Duration.millis(150), fausseCarte);
+                flipOut.setToX(0);
+                flipOut.setOnFinished(ev -> {
+                    StackPane vueCarte = c.copier().affichageCardJeu(p, this);
+                    javafx.scene.Scene dummyScene = new javafx.scene.Scene(vueCarte);
+                    dummyScene.setFill(Color.TRANSPARENT);
+                    vueCarte.applyCss();
+                    vueCarte.layout();
+                    SnapshotParameters params = new SnapshotParameters();
+                    params.setFill(Color.TRANSPARENT);
+                    fausseCarte.setImage(vueCarte.snapshot(params, null));
+                    // ✅ J2 — pas de rotation
 
-                        // 🌟 REPIOCHE DYNAMIQUE AVEC ANIMATION 🌟
-                        if (cartesARepiocher[0] > 0) {
-                            plt.listPlayers[0].piocherCard(cartesARepiocher[0], this, testFinPioche);
-                        }else testFinPioche.run();
-                        if (cartesARepiocher[1] > 0) {
-                            plt.listPlayers[1].piocherCard(cartesARepiocher[1], this, testFinPioche);
-                        }else testFinPioche.run();
-                    }
+                    fausseCarte.setOnMouseClicked(event -> {
+                        if (!cartesADefausser.contains(c)) {
+                            if (cartesADefausser.size() < 5) {
+                                fausseCarte.setStyle("-fx-effect: dropshadow(three-pass-box, red, 10, 0.8, 0, 0);");
+                                fausseCarte.setTranslateY(fausseCarte.getTranslateY() - 20);
+                                cartesADefausser.add(c);
+                            }
+                        } else {
+                            fausseCarte.setStyle("");
+                            fausseCarte.setTranslateY(fausseCarte.getTranslateY() + 20);
+                            cartesADefausser.remove(c);
+                        }
+                        title.setText(c.getName());
+                        texte.setText(c.description);
+                        description.setVisible(true);
+                    });
                 });
+
+                ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fausseCarte);
+                flipIn.setToX(1);
+                new SequentialTransition(fly, flipOut, flipIn).play();
+
+                if (y == cartesAPiocher - 1) {
+                    fly.setOnFinished(done -> {
+                        FadeTransition showUI = new FadeTransition(Duration.millis(500), uiBox);
+                        showUI.setToValue(1.0); showUI.play();
+                    });
+                }
             }
+
+            // Validation J2
+            valid.setOnAction(ev -> {
+                valid.setDisable(true);
+                valid.setText("En attente de l'adversaire...");
+                labelTitre.setOpacity(0.3);
+                description.setVisible(false);
+
+                p.getPioche().addAll(cartesADefausser);
+                mainDeDepart.removeAll(cartesADefausser);
+                p.getMain().addAll(mainDeDepart);
+
+                cartesARepiocher[1] = cartesADefausser.size();
+
+                for (ImageView img : imagesCartes) layerCartes.getChildren().remove(img);
+                joueursPrets[1] = true;
+
+                if (joueursPrets[0]) {
+                    // J1 avait déjà validé — on peut continuer
+                    pollRemote.stop();
+                    finStartingHand(
+                            layerUIBackground, layerCartes, layerDescriptions,
+                            cartesARepiocher, fin
+                    );
+                }
+                // sinon on attend le poll
+            });
         });
 
         actionManager.jouerProchaineAction(() -> {
@@ -308,10 +291,37 @@ public class JeuCoop extends Jeu {
             pauseDemarrage.setOnFinished(e -> {
                 plt.updateCharac(this, () -> {});
                 gameState = 0;
-                for (Player p : plt.listPlayers) p.skillState = 0;
+                for (Player pl : plt.listPlayers) pl.skillState = 0;
             });
             pauseDemarrage.play();
         });
+    }
+
+    // ✅ Méthode utilitaire pour éviter la duplication entre le poll et la validation J2
+    private void finStartingHand(
+            GridPane layerUIBackground, Pane layerCartes,
+            GridPane layerDescriptions, int[] cartesARepiocher, Runnable fin) {
+
+        // ✅ Reset over du joueur distant
+        plt.listPlayers[0].over = false;
+
+        gameWindow.getChildren().removeAll(layerUIBackground, layerCartes, layerDescriptions);
+        fog.setVisible(false);
+        plt.updateMain(this);
+
+        int[] valideFinPioche = {0};
+        Runnable testFinPioche = () -> {
+            if (valideFinPioche[0] == 0) valideFinPioche[0]++;
+            else fin.run();
+        };
+
+        // ✅ Repioche uniquement pour J2 (J1 gère sa propre repioche côté distant)
+        if (cartesARepiocher[1] > 0) {
+            plt.listPlayers[1].piocherCard(cartesARepiocher[1], this, testFinPioche);
+        } else testFinPioche.run();
+
+        // On appelle quand même testFinPioche pour J1 (côté réseau)
+        testFinPioche.run();
     }
 
     public void showGame(Stage primaryStage, Player p1, Player p2){
@@ -597,15 +607,17 @@ public class JeuCoop extends Jeu {
         });
     }
 
-    public void rollPhase(Runnable finAction){
+    @Override
+    public void rollPhase(Runnable finAction) {
         ActionManager actions = new ActionManager();
         actions.ajouterAction(fin -> {
-            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ROLL_PHASE, this, null)));
+            PauseTransition pauseDemarrage = new PauseTransition(
+                    Duration.seconds(Announcer.getAnnouncer(Announcer.ROLL_PHASE, this, null)));
             pauseDemarrage.setOnFinished(e -> fin.run());
             pauseDemarrage.play();
         });
-        actions.ajouterAction(fin -> {
 
+        actions.ajouterAction(fin -> {
             Group monde3D = new Group();
             AmbientLight lumiereAmbiante = new AmbientLight(Color.rgb(180, 180, 180));
             PointLight spot = new PointLight(Color.WHITE);
@@ -631,138 +643,144 @@ public class JeuCoop extends Jeu {
             int nombreDes = 8;
             boolean[] relanceFaite = {false, false};
 
-            // ✅ Une liste par joueur pour éviter les décalages d'index
             List<List<Dice>> desParJoueur = new ArrayList<>();
-            desParJoueur.add(new ArrayList<>());
-            desParJoueur.add(new ArrayList<>());
+            desParJoueur.add(new ArrayList<>()); // J1 remote — pas utilisé pour le pool
+            desParJoueur.add(new ArrayList<>()); // J2 local
 
-            DropShadow effetSelection = new DropShadow(BlurType.THREE_PASS_BOX, Color.GOLD, 30, 0.6, 0, 0);
-
-            for (int pIndex = 0; pIndex < plt.listPlayers.length; pIndex++) {
-                Player p = plt.listPlayers[pIndex];
-                final int indexJoueur = pIndex;
-                boolean estJoueur1 = (pIndex == 0);
-                final List<Dice> desDeceJoueur = desParJoueur.get(pIndex); // ✅ liste propre à ce joueur
-
-                List<Dice> desDuJoueur = new ArrayList<>();
-
-                double w = plt.grid.getWidth();
-                double h = plt.grid.getHeight();
-
-                Button btnConfirmer = new Button("Garder ces dés");
-                btnConfirmer.setStyle("-fx-font-size: 20px; -fx-padding: 10 30; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-border-radius: 5;");
-                btnConfirmer.setOpacity(0);
-                btnConfirmer.setDisable(true);
-                btnConfirmer.setLayoutX(w / 2 - 100);
-                btnConfirmer.setLayoutY(estJoueur1 ? 50 : h - 100);
-                if (estJoueur1) btnConfirmer.setRotate(180);
-                layerUI.getChildren().add(btnConfirmer);
-
-                int nbGarantis = p.guaranteedDices.size();
-                int nbALancer = nombreDes - nbGarantis;
-                int[] desArrivés = {0};
-
-                // --- PHASE 1 : Dés garantis ---
-                for (int i = 0; i < nbGarantis; i++) {
-                    Dice de = new Dice(p.guaranteedDices.get(i).getFace());
-                    de.preparerVue3D(estJoueur1);
-                    desDuJoueur.add(de);
-                    desDeceJoueur.add(de);
-                    monde3D.getChildren().add(de.getVue3D());
-
-                    int colonne = i % 4;
-                    int ligne = i / 4;
-                    double baseX = (colonne - 1.5) * 200;
-                    double baseY = estJoueur1 ? -160 + (ligne * 85) : 80 + (ligne * 85);
-                    de.getVue3D().setTranslateX(baseX);
-                    de.getVue3D().setTranslateY(baseY);
-                    de.setRotationToFace(); // ✅ affiche la bonne face sans animation
-                    ((PhongMaterial) de.getVue3D().getMaterial()).setDiffuseColor(Color.CYAN);
-                    System.out.println("Dé garanti → face: " + de.getFace());
-                }
-                p.guaranteedDices.clear();
-
-                // --- PHASE 2 : Dés aléatoires ---
-                for (int i = nbGarantis; i < nombreDes; i++) {
-                    Dice de = new Dice(Dice.lancer());
-                    de.preparerVue3D(estJoueur1);
-                    desDuJoueur.add(de);
-                    desDeceJoueur.add(de); // ✅
-                    monde3D.getChildren().add(de.getVue3D());
-
-                    double startX = estJoueur1 ? -(w / 2) - 400 : (w / 2) + 400;
-                    double startY = estJoueur1 ? -(h / 2) - 400 : (h / 2) + 400;
-                    startX += (Math.random() - 0.5) * 150;
-                    startY += (Math.random() - 0.5) * 150;
-
-                    int colonne = i % 4;
-                    int ligne = i / 4;
-                    double baseX = (colonne - 1.5) * 200;
-                    double baseY = estJoueur1 ? -160 + (ligne * 85) : 80 + (ligne * 85);
-                    double targetX = baseX + (Math.random() - 0.5) * 60;
-                    double targetY = baseY + (Math.random() - 0.5) * 60;
-
-                    de.lancerDeAnimation(startX, startY, targetX, targetY, () -> {
-                        MeshView model = de.getVue3D();
-                        PhongMaterial materielDe = (PhongMaterial) model.getMaterial();
-
-                        model.setOnMouseClicked(event -> {
-                            if (relanceFaite[indexJoueur]) return;
-                            de.isClicked = !de.isClicked;
-                            if (de.isClicked) materielDe.setDiffuseColor(Color.rgb(200, 100, 100));
-                            else materielDe.setDiffuseColor(Color.WHITE);
-                        });
-
-                        desArrivés[0]++;
-                        if (desArrivés[0] == nbALancer) {
-                            btnConfirmer.setOpacity(1);
-                            btnConfirmer.setDisable(false);
+            // ✅ JOUEUR 1 (REMOTE)
+            Timeline pollRemote = new Timeline();
+            pollRemote.getKeyFrames().add(
+                    new KeyFrame(Duration.millis(200), e -> {
+                        if (plt.listPlayers[0].over && !relanceFaite[0]) {
+                            relanceFaite[0] = true;
+                            pollRemote.stop(); // ✅ On l'arrête proprement ICI, car J1 a fini !
+                            verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
                         }
+                    })
+            );
+            pollRemote.setCycleCount(Animation.INDEFINITE);
+            pollRemote.play();
+
+            // ✅ JOUEUR 2 (LOCAL) — UI complète, pIndex = 1
+            Player pLocal = plt.listPlayers[1];
+            final List<Dice> desDeceJoueur = desParJoueur.get(1);
+            List<Dice> desDuJoueur = new ArrayList<>();
+            boolean estJoueur1 = false; // J2 = bas de l'écran
+
+            double w = plt.grid.getWidth();
+            double h = plt.grid.getHeight();
+
+            Button btnConfirmer = new Button("Garder ces dés");
+            btnConfirmer.setStyle("-fx-font-size: 20px; -fx-padding: 10 30; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-border-radius: 5;");
+            btnConfirmer.setOpacity(0);
+            btnConfirmer.setDisable(true);
+            btnConfirmer.setLayoutX(w / 2 - 100);
+            btnConfirmer.setLayoutY(h - 100);
+            layerUI.getChildren().add(btnConfirmer);
+
+            int nbGarantis = pLocal.guaranteedDices.size();
+            int nbALancer = nombreDes - nbGarantis;
+            int[] desArrivés = {0};
+
+            // Phase 1 : dés garantis
+            for (int i = 0; i < nbGarantis; i++) {
+                Dice de = new Dice(pLocal.guaranteedDices.get(i).getFace());
+                de.preparerVue3D(estJoueur1);
+                desDuJoueur.add(de);
+                desDeceJoueur.add(de);
+                monde3D.getChildren().add(de.getVue3D());
+
+                int colonne = i % 4;
+                int ligne = i / 4;
+                double baseX = (colonne - 1.5) * 200;
+                double baseY = 80 + (ligne * 85);
+                de.getVue3D().setTranslateX(baseX);
+                de.getVue3D().setTranslateY(baseY);
+                de.setRotationToFace();
+                ((PhongMaterial) de.getVue3D().getMaterial()).setDiffuseColor(Color.CYAN);
+            }
+            pLocal.guaranteedDices.clear();
+
+            // Phase 2 : dés aléatoires
+            for (int i = nbGarantis; i < nombreDes; i++) {
+                Dice de = new Dice(Dice.lancer());
+                de.preparerVue3D(estJoueur1);
+                desDuJoueur.add(de);
+                desDeceJoueur.add(de);
+                monde3D.getChildren().add(de.getVue3D());
+
+                double startX = (w / 2) + 400 + (Math.random() - 0.5) * 150;
+                double startY = (h / 2) + 400 + (Math.random() - 0.5) * 150;
+
+                int colonne = i % 4;
+                int ligne = i / 4;
+                double baseX = (colonne - 1.5) * 200;
+                double baseY = 80 + (ligne * 85);
+                double targetX = baseX + (Math.random() - 0.5) * 60;
+                double targetY = baseY + (Math.random() - 0.5) * 60;
+
+                de.lancerDeAnimation(startX, startY, targetX, targetY, () -> {
+                    MeshView model = de.getVue3D();
+                    PhongMaterial materielDe = (PhongMaterial) model.getMaterial();
+
+                    model.setOnMouseClicked(event -> {
+                        if (relanceFaite[1]) return;
+                        de.isClicked = !de.isClicked;
+                        if (de.isClicked) materielDe.setDiffuseColor(Color.rgb(200, 100, 100));
+                        else materielDe.setDiffuseColor(Color.WHITE);
                     });
-                }
 
-                if (nbALancer == 0) {
-                    btnConfirmer.setOpacity(1);
-                    btnConfirmer.setDisable(false);
-                }
-
-                // --- LOGIQUE DE RELANCE ET VALIDATION ---
-                btnConfirmer.setOnAction(ev -> {
-                    btnConfirmer.setDisable(true);
-                    btnConfirmer.setText("Prêt !");
-
-                    int desARelancer = 0;
-                    for (Dice d : desDuJoueur) {
-                        if (d.isClicked) desARelancer++;
-                    }
-
-                    if (desARelancer > 0) {
-                        final int totalRebonds = desARelancer;
-                        int[] rebondsFinis = {0};
-
-                        for (Dice d : desDuJoueur) {
-                            if (d.isClicked) {
-                                ((PhongMaterial) d.getVue3D().getMaterial()).setDiffuseColor(Color.WHITE);
-                                d.relancerDeAnimation(() -> {
-                                    rebondsFinis[0]++;
-                                    if (rebondsFinis[0] == totalRebonds) {
-                                        // ✅ relanceFaite mis à true APRÈS la fin de l'animation
-                                        relanceFaite[indexJoueur] = true;
-                                        verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
-                                    }
-                                });
-                                d.isClicked = false;
-                            }
-                        }
-                    } else {
-                        relanceFaite[indexJoueur] = true;
-                        verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                    desArrivés[0]++;
+                    if (desArrivés[0] == nbALancer) {
+                        btnConfirmer.setOpacity(1);
+                        btnConfirmer.setDisable(false);
                     }
                 });
             }
+
+            if (nbALancer == 0) {
+                btnConfirmer.setOpacity(1);
+                btnConfirmer.setDisable(false);
+            }
+
+            // Validation J2
+            btnConfirmer.setOnAction(ev -> {
+                btnConfirmer.setDisable(true);
+                btnConfirmer.setText("Prêt !");
+
+                int desARelancer = 0;
+                for (Dice d : desDuJoueur) if (d.isClicked) desARelancer++;
+
+                if (desARelancer > 0) {
+                    final int totalRebonds = desARelancer;
+                    int[] rebondsFinis = {0};
+
+                    for (Dice d : desDuJoueur) {
+                        if (d.isClicked) {
+                            ((PhongMaterial) d.getVue3D().getMaterial()).setDiffuseColor(Color.WHITE);
+                            d.relancerDeAnimation(() -> {
+                                rebondsFinis[0]++;
+                                if (rebondsFinis[0] == totalRebonds) {
+                                    relanceFaite[1] = true;
+                                    // ❌ RETIRE pollRemote.stop(); ICI
+                                    verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                                }
+                            });
+                            d.isClicked = false;
+                        }
+                    }
+                } else {
+                    relanceFaite[1] = true;
+                    // ❌ RETIRE pollRemote.stop(); ICI
+                    verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                }
+            });
         });
 
         actions.jouerProchaineAction(() -> {
+            // ✅ Reset de l'attribut over du joueur distant
+            plt.listPlayers[0].over = false;
+
             PauseTransition pause = new PauseTransition();
             pause.setDuration(Duration.seconds(Announcer.getAnnouncer(Announcer.ACTION_PHASE, this, null)));
             pause.setOnFinished(ev -> {
@@ -770,10 +788,8 @@ public class JeuCoop extends Jeu {
 
                 for (Player p : plt.listPlayers) {
                     final Player joueur = p;
-
                     actionSupport.ajouterAction(fin -> {
                         int[] duree = {0};
-
                         SupportCard paimon = joueur.getSupportCard(4005);
                         if (paimon != null) {
                             paimon.nouveauTour(joueur, this, () -> {});
@@ -807,7 +823,6 @@ public class JeuCoop extends Jeu {
                             joueur.piocherCard(1, this, () -> joueur.defausser(List.of(timmie), this));
                             duree[0] += 2000;
                         }
-
                         PauseTransition pauseSupport = new PauseTransition(Duration.millis(duree[0]));
                         pauseSupport.setOnFinished(event -> fin.run());
                         pauseSupport.play();
@@ -816,13 +831,11 @@ public class JeuCoop extends Jeu {
 
                 actionSupport.jouerProchaineAction(() -> {
                     if (nextPlayer == null) return;
-
                     Announcer.getAnnouncer(Announcer.TURN, this, nextPlayer);
                     gameState = 1;
                     nextPlayer.playing = true;
                     nextPlayer.skillState = 1;
                     nextPlayer = null;
-
                     plt.updateSablier(this);
                     plt.updatePlat(this);
                     plt.updateMain(this);
@@ -833,9 +846,11 @@ public class JeuCoop extends Jeu {
         });
     }
 
+    @Override
     public void verifierFinPhase(boolean[] relanceFaite, List<List<Dice>> desParJoueur, SubScene vue3D, Pane layerUI, Node fog, Runnable fin) {
         if (relanceFaite[0] && relanceFaite[1]) {
-            plt.listPlayers[0].getPool().setPool(desParJoueur.get(0));
+            // ✅ J1 : pool déjà set via réseau — on ne l'écrase pas
+            // ✅ J2 : on set son pool depuis ses dés locaux
             plt.listPlayers[1].getPool().setPool(desParJoueur.get(1));
 
             gameWindow.getChildren().removeAll(vue3D, layerUI);
@@ -857,7 +872,11 @@ public class JeuCoop extends Jeu {
         double largeur = 216;                                               // largeur de la fenêtre
         FlowPane dices = p.getPool().displayPoolForSelector(p, largeur, costs);    // l'affichage des dés
 
-
+        // Description
+        StackPane descriptionAction = new StackPane(description);
+        StackPane.setAlignment(descriptionAction, Pos.TOP_LEFT);
+        descriptionAction.setId("selectDice");
+        descriptionAction.setMaxSize(300, 600);
 
         // Bouton de fermeture
         Label outButtom = new Label(">");
@@ -911,7 +930,7 @@ public class JeuCoop extends Jeu {
         window.setId("selectDice");
         StackPane.setMargin(window, new Insets(plt.grid.getMaxHeight()/5, 0, plt.grid.getMinHeight()/5, 0));
         StackPane.setAlignment(window, Pos.CENTER_RIGHT);
-        this.gameWindow.getChildren().add( window);
+        this.gameWindow.getChildren().addAll(descriptionAction, window);
         fog.setVisible(true);
     }
 
@@ -1125,7 +1144,7 @@ public class JeuCoop extends Jeu {
         }
 
         pieceRotation.jouerProchaineAction(() -> {
-            int idPlayer = rd.nextInt(2);
+            int idPlayer = (network.getPlayerID() == idStartPlayer) ? 0 : 1;
             this.nextPlayer = plt.listPlayers[idPlayer];
 
             Label titre = new Label("You start first");
@@ -1174,4 +1193,8 @@ public class JeuCoop extends Jeu {
     }
 
     public Network getNetwork(){return this.network;}
+
+    public void setIdStartPlayer(int idPlayer){
+        this.idStartPlayer = idPlayer;
+    }
 }

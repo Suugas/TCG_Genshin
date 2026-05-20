@@ -198,6 +198,7 @@ public class PlateauCoop extends Plateau{
             if (jeu.gameState == 1 && !jeu.entre2Tour) {
                 Player joueurActif = getPlayingPlayer();
                 if (joueurActif == null) return;
+                jeu.sendToNet("endRound");
                 joueurActif.endRound(jeu, this);
             } else if (jeu.gameState == 2) {
                 horsAction.setOpacity(1);
@@ -295,8 +296,14 @@ public class PlateauCoop extends Plateau{
         System.out.println("--- FIN DE TOUR ---");
         jeu.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
 
-        Player joueurActuel = getPlayingPlayer();
-        joueurActuel.finTour(jeu);
+        Player joueurA = getPlayingPlayer();
+
+        // ✅ SÉCURITÉ ANTI-CRASH RÉSEAU : Si personne ne jouait mais qu'on arrive là,
+        // c'est forcément le joueur distant qui vient de forcer son attaque.
+        if (joueurA == null) {
+            joueurA = listPlayers[0];
+        }
+        Player joueurActuel = joueurA;
 
         // 1. SÉCURITÉ : Si la partie est finie (équipe décimée), on arrête tout de suite
         if (jeu.testFin()) return;

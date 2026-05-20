@@ -42,7 +42,14 @@ public class EventCard extends Card{
         // ✅ Même correction ici
         List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
 
-        Runnable action = afterExec(p, jeu, card, charac);
+        Runnable action = () -> {
+            String carte = "null";
+            String character = "null";
+            if (card != null) carte = (jeu.getPlayerHoldCard(card) == jeu.p1 ? 0 : 1) + ":" + jeu.getProvenanceCard(card) + ":" + card.getId();
+            if (charac != null) character = jeu.getPlayerHoldCharac(charac) + ":" + charac.getId();
+            jeu.sendToNet("card." + getId() + "." + carte + "." + character);
+            afterExec(p, jeu, card, charac).run();
+        };
 
         if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
