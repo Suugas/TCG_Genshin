@@ -522,7 +522,7 @@ public class Character {
 
     public int calculDmgReceived(int dmg, DgtType type, Player p, Jeu jeu) {
         int res = dmg;
-        animationDgt(dmg, type, jeu);
+        animationDgt(dmg, type, p, jeu);
         if (type == DgtType.PIERCING) return dmg;
 
         // Réduction SHIELD_CRYSTALLIZE
@@ -647,18 +647,20 @@ public class Character {
         }
     }
 
-    public void animationDgt(int dmg, DgtType dgtType, Jeu jeu){
+    public void animationDgt(int dmg, DgtType dgtType, Player p, Jeu jeu){
         // Image de l'icon
         ImageView icon = new ImageView(ImageCache.getImage("/images/damage_icon.png"));
-        icon.setFitHeight(100);
+        icon.setFitHeight(170);
         icon.setPreserveRatio(true);
 
         // Text
-        Text damage = new Text("" + dmg);
+        Label damage = new Label("-" + dmg);
         damage.setStyle(
-                "-fx-font-size: 50px;" +
-                "-fx-fill: " + DgtType.getColor(dgtType) + ";" +
-                "-fx-stroke: black");
+                "-fx-font-size: 120px;" +
+                "-fx-effect: dropshadow(three-pass-box, white, 1, 2.0, 1, 1);" +
+                        "-fx-font-weight: bold;"
+        );
+        damage.setTextFill(DgtType.getColor(dgtType));
 
         // Conteneur
         Pane root = new Pane();
@@ -671,17 +673,52 @@ public class Character {
         indicateur.setViewOrder(-1);
         indicateur.setMaxSize(icon.getLayoutBounds().getHeight(), icon.getLayoutBounds().getWidth());
 
+        if (jeu instanceof JeuLocal && !jeu.plt.isPlayer1(p)){
+            indicateur.setRotate(180);
+        }
+
         root.getChildren().add(indicateur);
         root.setManaged(false);
 
         // Animation
         Timeline animation = new Timeline(
                 new KeyFrame(Duration.ZERO,
-                        new KeyValue(icon.scaleXProperty(), 1),
-                        new KeyValue(icon.scaleYProperty(), 1)
+                        new KeyValue(icon.scaleXProperty(), 0),
+                        new KeyValue(icon.scaleYProperty(), 0),
+                        new KeyValue(damage.scaleXProperty(), 0),
+                        new KeyValue(damage.scaleYProperty(), 0)
                         ),
-                new KeyFrame(Duration.millis(500))
+                new KeyFrame(Duration.millis(200),
+                        new KeyValue(icon.scaleXProperty(), 1.2),
+                        new KeyValue(icon.scaleYProperty(), 1.2)
+                ),
+                new KeyFrame(Duration.millis(300),
+                        new KeyValue(damage.scaleXProperty(), 2),
+                        new KeyValue(damage.scaleYProperty(), 2)
+                ),
+                new KeyFrame(Duration.millis(500),
+                        new KeyValue(icon.scaleXProperty(), 1),
+                        new KeyValue(icon.scaleYProperty(), 1),
+                        new KeyValue(damage.scaleXProperty(), 1),
+                        new KeyValue(damage.scaleYProperty(), 1)
+                ),
+                new KeyFrame(Duration.millis(1500),
+                        new KeyValue(icon.scaleXProperty(), 1),
+                        new KeyValue(icon.scaleYProperty(), 1),
+                        new KeyValue(damage.scaleXProperty(), 1),
+                        new KeyValue(damage.scaleYProperty(), 1)
+                ),
+                new KeyFrame(Duration.millis(1700),
+                        new KeyValue(icon.scaleXProperty(), 0),
+                        new KeyValue(icon.scaleYProperty(), 0),
+                        new KeyValue(damage.scaleXProperty(), 0),
+                        new KeyValue(damage.scaleYProperty(), 0)
+                )
         );
+        animation.setOnFinished(event -> {
+            jeu.gameWindow.getChildren().remove(root);
+        });
+        animation.play();
 
     }
 

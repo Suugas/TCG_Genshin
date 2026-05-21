@@ -33,9 +33,9 @@ public enum DgtType {
             }case DENDRO -> {
                 return Color.GREEN;
             }case PHYSICAL -> {
-                return Color.GOLD;
+                return Color.rgb(56, 56, 56);
             }case PIERCING -> {
-                return Color.LIGHTGRAY;
+                return Color.rgb(56, 56, 56);
             }
         }
         return Color.BLACK;
