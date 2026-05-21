@@ -178,7 +178,7 @@ public class App extends Application{
         Button b1 = new Button("Selectionnez un deck");
         Button b2 = new Button("Selectionnez un deck");
         Button play = new Button("LANCER");
-        Button modeButton = new Button("⚪Offline");
+        Button modeButton = new Button("⚫Passer Offline");
         modeButton.setStyle("-fx-font-size: 30px");
 
         vBSelectDeck1 = new VBox(20);
@@ -189,10 +189,10 @@ public class App extends Application{
         play.setOnAction(e -> showGame(gameMode[0]));
         modeButton.setOnAction(e -> {
             if (gameMode[0]) {
-                modeButton.setText("⚪Local");
+                modeButton.setText("⚫Passer Offline");
                 gameMode[0] = false;
             } else {
-                modeButton.setText("⚫Online");
+                modeButton.setText("⚪Passer Online");
                 gameMode[0] = true;
             }
         });
