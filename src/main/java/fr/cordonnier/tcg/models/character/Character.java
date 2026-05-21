@@ -7,6 +7,7 @@ import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.models.jeu.JeuLocal;
+import fr.cordonnier.tcg.models.plateau.Plateau;
 import fr.cordonnier.tcg.models.plateau.PlateauCoop;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.Announcer;
@@ -16,8 +17,10 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import fr.cordonnier.tcg.models.cards.Summons;
 import javafx.animation.*;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
@@ -25,6 +28,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 
 import fr.cordonnier.tcg.App;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 import java.util.*;
@@ -518,6 +522,7 @@ public class Character {
 
     public int calculDmgReceived(int dmg, DgtType type, Player p, Jeu jeu) {
         int res = dmg;
+        animationDgt(dmg, type, jeu);
         if (type == DgtType.PIERCING) return dmg;
 
         // Réduction SHIELD_CRYSTALLIZE
@@ -640,6 +645,44 @@ public class Character {
         } else {
             if (actionDeFin != null) actionDeFin.run();
         }
+    }
+
+    public void animationDgt(int dmg, DgtType dgtType, Jeu jeu){
+        // Image de l'icon
+        ImageView icon = new ImageView(ImageCache.getImage("/images/damage_icon.png"));
+        icon.setFitHeight(100);
+        icon.setPreserveRatio(true);
+
+        // Text
+        Text damage = new Text("" + dmg);
+        damage.setStyle(
+                "-fx-font-size: 50px;" +
+                "-fx-fill: " + DgtType.getColor(dgtType) + ";" +
+                "-fx-stroke: black");
+
+        // Conteneur
+        Pane root = new Pane();
+        root.setPrefSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        StackPane indicateur = new StackPane(icon, damage);
+        jeu.gameWindow.getChildren().add(root);
+        Point2D pos = jeu.gameWindow.sceneToLocal(getPos()[0], getPos()[1]);
+        indicateur.setLayoutX(pos.getX()-icon.getLayoutBounds().getWidth()/2);
+        indicateur.setLayoutY(pos.getY()-icon.getLayoutBounds().getHeight()/2);
+        indicateur.setViewOrder(-1);
+        indicateur.setMaxSize(icon.getLayoutBounds().getHeight(), icon.getLayoutBounds().getWidth());
+
+        root.getChildren().add(indicateur);
+        root.setManaged(false);
+
+        // Animation
+        Timeline animation = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(icon.scaleXProperty(), 1),
+                        new KeyValue(icon.scaleYProperty(), 1)
+                        ),
+                new KeyFrame(Duration.millis(500))
+        );
+
     }
 
     //----------------------------------------------

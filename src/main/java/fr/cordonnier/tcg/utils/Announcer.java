@@ -56,6 +56,7 @@ public enum Announcer {
                     root.setOpacity(0);
                     //if (player != null) if (jeu.plt.isPlayer1(player)) root.setRotate(180);
                     System.out.println(player);
+                    root.setViewOrder(-10);
                     jeu.gameWindow.getChildren().add(root);
 
                     // ANIMATION
@@ -113,6 +114,7 @@ public enum Announcer {
                     icon.setOpacity(0);
 
                     if (player != null) if (jeu.plt.isPlayer1(player)) root.setRotate(180);
+                    root.setViewOrder(-10);
                     jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
@@ -210,6 +212,7 @@ public enum Announcer {
                     titre.setTranslateX(50);   // Le texte est caché à droite (+50px)
                     titre.setOpacity(0);       // Le texte est invisible
 
+                    root.setViewOrder(-10);
                     jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
@@ -295,6 +298,7 @@ public enum Announcer {
                     titre.setTranslateX(50);   // Le texte est caché à droite (+50px)
                     titre.setOpacity(0);       // Le texte est invisible
 
+                    root.setViewOrder(-10);
                     jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
@@ -380,6 +384,7 @@ public enum Announcer {
                     titre.setTranslateX(50);   // Le texte est caché à droite (+50px)
                     titre.setOpacity(0);       // Le texte est invisible
 
+                    root.setViewOrder(-10);
                     jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
@@ -463,6 +468,7 @@ public enum Announcer {
                     icon.setOpacity(0);
 
                     if (player != null) if (jeu.plt.isPlayer1(player)) root.setRotate(180);
+                    root.setViewOrder(-10);
                     jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
@@ -560,6 +566,7 @@ public enum Announcer {
                     titre.setTranslateX(50);   // Le texte est caché à droite (+50px)
                     titre.setOpacity(0);       // Le texte est invisible
 
+                    root.setViewOrder(-10);
                     jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
@@ -645,6 +652,7 @@ public enum Announcer {
                     titre.setTranslateX(50);   // Le texte est caché à droite (+50px)
                     titre.setOpacity(0);       // Le texte est invisible
 
+                    root.setViewOrder(-10);
                     jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
