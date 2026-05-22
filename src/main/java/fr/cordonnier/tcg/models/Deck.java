@@ -39,6 +39,27 @@ public class Deck {
         lastID.add(id);
     }
 
+    public Deck(App app, String name){
+        this.name = name;
+        if (lastID.size() == 0) {
+            id = 0;
+        }else {
+            id = lastID.get(lastID.size()-1) + 1;
+        }
+
+        // 1. On utilise l'index 'i' pour insérer directement dans le tableau
+        for (int i = 0; i < this.cartes.length; i++) {
+            this.cartes[i] = app.getCardByID(0).copier();
+        }
+
+        // 2. Même chose pour les personnages
+        for (int i = 0; i < this.persos.length; i++) {
+            this.persos[i] = new Character(app.getCharacByID(CharacterList.EXEMPLE));
+        }
+
+        lastID.add(id);
+    }
+
     public Deck(Character[] charac, Card[] cards){
         this.persos = charac;
         this.cartes = cards;

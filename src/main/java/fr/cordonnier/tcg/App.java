@@ -1,5 +1,6 @@
 package fr.cordonnier.tcg;
 
+import java.awt.*;
 import java.util.List;
 
 import fr.cordonnier.tcg.loader.LoadCard;
@@ -19,7 +20,9 @@ import fr.cordonnier.tcg.utils.*;
 import javafx.animation.*;
 import javafx.application.Application;
 import javafx.geometry.*;
+import javafx.geometry.Insets;
 import javafx.scene.*;
+import javafx.scene.Cursor;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField; // ✅ import ajouté
 import javafx.scene.layout.*;
@@ -390,9 +393,9 @@ public class App extends Application{
         grid.add(back, 0, 0);
         grid.add(this.deckVbox, 0, 1);
         grid.add(titre, 1, 0);
-        grid.add(this.nomDeck, 1, 1);
-        grid.add(this.caracHbox, 1, 2);
-        grid.add(scroll, 1, 3);
+        grid.add(this.nomDeck, 1, 0);
+        grid.add(this.caracHbox, 1, 1);
+        grid.add(scroll, 1, 2);
 
         Scene deckScene = new Scene(grid, 1200, 800);
         primaryStage.setScene(deckScene);
@@ -400,6 +403,32 @@ public class App extends Application{
     }
 
     public void updateDeckList(VBox container) {
+        // Bouton de création de deck
+        Stage popup = new Stage();
+        popup.initOwner(primaryStage);
+        popup.initModality(Modality.APPLICATION_MODAL);
+        popup.setTitle("Créer un DECK");
+
+        Button createDeck = new Button("Create Deck");
+        createDeck.setOnAction(e -> {popup.show();});
+        createDeck.setMaxWidth(Double.MAX_VALUE);
+        createDeck.setStyle("-fx-background-color: lightblue");
+
+        TextField nomDeck = new TextField("Nouveau deck");
+        Button createButton = new Button("créer");
+        createButton.setOnAction(e -> {
+            Deck newDeck = new Deck(this, nomDeck.getText());
+            listDecks.add(newDeck);
+            updateDeckList(container);
+            rafraichirInterfaceDeck(newDeck);
+            popup.close();
+        });
+        VBox vbox = new VBox(10, nomDeck, createButton);
+        vbox.setAlignment(Pos.CENTER);
+
+        popup.setScene(new Scene(vbox, 300, 70));
+
+
         container.getChildren().clear();
         for (Deck d : this.listDecks) {
             Button deckBtn = new Button(d.getName());
@@ -407,6 +436,7 @@ public class App extends Application{
             deckBtn.setOnAction(e -> rafraichirInterfaceDeck(d));
             container.getChildren().add(deckBtn);
         }
+        container.getChildren().add(createDeck);
     }
 
     private Node creerVuePersonnage(Character p, int index, Deck deckActu) {
@@ -496,7 +526,7 @@ public class App extends Application{
         Button btnChanger = new Button("Remplacer la carte");
         btnChanger.setOnAction(e -> { popup.close(); ouvrirSelectionNouvelleCarte(index, deckActu); });
 
-        layout.getChildren().addAll(bigView, nameLabel, btnChanger);
+        layout.getChildren().addAll(bigView, c.getDescription(), btnChanger);
         popup.setScene(new Scene(layout));
         popup.show();
     }
