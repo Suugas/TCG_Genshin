@@ -1,6 +1,7 @@
 package fr.cordonnier.tcg.models.jeu;
 
 import fr.cordonnier.tcg.App;
+import fr.cordonnier.tcg.models.Deck;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.character.Character;
@@ -175,6 +176,15 @@ public class Network {
                     this.jeu.launch();
                 });
                 pause.play();
+            }
+            case "deck" -> {
+                Character[] characs = new  Character[3];
+                Card[]  cards = new Card[30];
+                for (int i = 0; i < characs.length; i++)
+                    characs[i] = new Character(jeu.getApp().getCharacByID(CharacterList.getCharacterList(parts[1].split(":")[i])));
+                for (int i = 0; i < cards.length; i++)
+                    cards[i] = jeu.getApp().getCardByID(Integer.parseInt(parts[2].split(":")[i])).copier();
+                jeu.p1.setDeck(new Deck(characs, cards));
             }
         }
     }

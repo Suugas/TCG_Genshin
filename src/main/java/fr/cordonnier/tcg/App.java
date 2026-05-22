@@ -651,6 +651,11 @@ public class App extends Application{
         return null;
     }
 
+    public Character getCharacByID(CharacterList id) {
+        for (Character c: listCharacs) if (c.getId() == id) return c;
+        return null;
+    }
+
     public Player[] getPlayers() {
         return new Player[]{p1, p2};
     }
