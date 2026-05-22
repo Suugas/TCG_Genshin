@@ -125,6 +125,7 @@ public class Character {
                 if (jeu.gameState == 0){
                     System.out.println(p);
                     this.data.setInFront(true);
+                    jeu.sendToNet("switch." + this.getId());
                     System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
                     if (jeu.plt.getOtherPlayer(p).getFront() != null) {
                         ActionManager actionManager = new ActionManager();
