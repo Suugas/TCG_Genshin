@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.character.CharacterList;
 import javafx.geometry.Pos;
