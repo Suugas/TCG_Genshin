@@ -66,9 +66,12 @@ public class EquipementCard extends Card{
     @Override
     public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
         return () -> {
-            p.useCard(this, jeu, charac);
-            jeu.plt.updateMainP(jeu, p);
-            jeu.plt.updateCharac(jeu, () -> {});
+            jeu.plt.displayPlayingCard(this, p, jeu, () -> {
+                p.useCard(this, jeu, charac);
+                jeu.plt.updateMainP(jeu, p);
+                jeu.plt.updateCharac(jeu, () -> {
+                });
+            });
         };
     }
 

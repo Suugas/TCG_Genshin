@@ -45,7 +45,7 @@ public class JeuCoop extends Jeu {
         // TRÈS IMPORTANT : Rend le calque "fantôme" pour que la souris puisse cliquer au travers !
         particleLayer.setMouseTransparent(true);
 
-        int[] resolution = {1080, 607};
+        int[] resolution = {1280, 720};
         this.particleSystem = new ParticleSystem(particleLayer, resolution[0], resolution[1]);
         StackPane root = new StackPane(plt.grid, particleLayer, this.fog);
         this.gameWindow = root;
@@ -67,7 +67,7 @@ public class JeuCoop extends Jeu {
     @Override
     public void launch() {
         getPrimaryStage().setScene(gameScene);
-        getPrimaryStage().setFullScreen(true);
+        //getPrimaryStage().setFullScreen(true);
         getPrimaryStage().show();
 
         ActionManager actionManager = new ActionManager();
@@ -258,6 +258,7 @@ public class JeuCoop extends Jeu {
 
             // Validation J2
             valid.setOnAction(ev -> {
+                this.sendToNet("over");
                 valid.setDisable(true);
                 valid.setText("En attente de l'adversaire...");
                 labelTitre.setOpacity(0.3);

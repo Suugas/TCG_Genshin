@@ -88,13 +88,14 @@ public abstract class Card {
 
     public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
         return () -> {
-            jeu.plt.displayPlayingCard(this, p, jeu, () -> {});
-            p.getFront().getData().costReductions.forEach(cr -> {
-                if (cr.estDisponible()) cr.consommer();
+            jeu.plt.displayPlayingCard(this, p, jeu, () -> {
+                p.getFront().getData().costReductions.forEach(cr -> {
+                    if (cr.estDisponible()) cr.consommer();
+                });
+                p.useCard(this, jeu, null);
+                jeu.plt.updateMainP(jeu, p);
+                if (!(this instanceof Summons)) activation(p, jeu, null, null);
             });
-            p.useCard(this, jeu, null);
-            jeu.plt.updateMainP(jeu, p);
-            if (!(this instanceof Summons)) activation(p, jeu, null, null);
         };
     }
 
