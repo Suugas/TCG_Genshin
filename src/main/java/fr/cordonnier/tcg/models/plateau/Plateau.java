@@ -5,12 +5,16 @@ import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.*;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.character.CharacterList;
+import fr.cordonnier.tcg.utils.ImageCache;
+import fr.cordonnier.tcg.utils.SpriteAnimation;
 import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.util.Duration;
 
@@ -202,6 +206,49 @@ public abstract class Plateau{
     //----------------------------------------------
     //           SUMMONS/SUPPORT/EQUIPEMENT
     //----------------------------------------------
+
+    public void displayPlayingCard(Card c, Player p, Jeu jeu, Runnable actionFin){
+
+        // Setup
+        ImageView imgCard = new ImageView(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
+        imgCard.setFitWidth(200);
+        imgCard.setPreserveRatio(true);
+        ImageView glowing = new ImageView(ImageCache.getImage("/images/cards/spawn_card.png"));
+        glowing.setFitWidth(200);
+        glowing.setPreserveRatio(true);
+
+        // Ajout à l'écran
+        StackPane pane = new StackPane(imgCard, glowing);
+        jeu.gameWindow.getChildren().add(pane);
+
+        int nbFrame = 4;
+        int width = (int)glowing.getImage().getWidth()/nbFrame;
+        int height = (int)glowing.getImage().getHeight();
+        glowing.setViewport(new Rectangle2D(0,0, width, height ));
+
+        // Animation
+        SpriteAnimation animation = new SpriteAnimation(
+                glowing,
+                Duration.millis(500),
+                nbFrame,
+                4,
+                0, 0,
+                width,
+                height
+        );
+        animation.setCycleCount(1);
+
+        PauseTransition pause = new PauseTransition(Duration.millis(1000));
+        pause.setOnFinished(event -> {
+            actionFin.run();
+            jeu.gameWindow.getChildren().remove(pane);
+        });
+
+        animation.setOnFinished(event -> {
+            pause.play();
+        });
+        animation.play();
+    }
 
     // Carte 3000
     public void displayIndic3000(Player p, Jeu jeu, EventCard c) {
