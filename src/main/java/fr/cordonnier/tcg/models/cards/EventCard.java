@@ -64,10 +64,13 @@ public class EventCard extends Card{
     @Override
     public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
         return () -> {
-            p.useCard(this, jeu, null);
-            jeu.plt.updateMainP(jeu, p);
-            jeu.plt.updateCharac(jeu, () -> {});
-            activation(p, jeu, card, charac);
+            jeu.plt.displayPlayingCard(this, p, jeu, () -> {
+                p.useCard(this, jeu, null);
+                jeu.plt.updateMainP(jeu, p);
+                jeu.plt.updateCharac(jeu, () -> {
+                });
+                activation(p, jeu, card, charac);
+            });
         };
     }
 

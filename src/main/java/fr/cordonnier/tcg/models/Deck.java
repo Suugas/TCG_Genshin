@@ -39,6 +39,33 @@ public class Deck {
         lastID.add(id);
     }
 
+    public Deck(App app, String name){
+        this.name = name;
+        if (lastID.size() == 0) {
+            id = 0;
+        }else {
+            id = lastID.get(lastID.size()-1) + 1;
+        }
+
+        // 1. On utilise l'index 'i' pour insérer directement dans le tableau
+        for (int i = 0; i < this.cartes.length; i++) {
+            this.cartes[i] = app.getCardByID(0).copier();
+        }
+
+        // 2. Même chose pour les personnages
+        for (int i = 0; i < this.persos.length; i++) {
+            this.persos[i] = new Character(app.getCharacByID(CharacterList.EXEMPLE));
+        }
+
+        lastID.add(id);
+    }
+
+    public Deck(Character[] charac, Card[] cards){
+        this.persos = charac;
+        this.cartes = cards;
+        this.name = "";
+    }
+
     /**
      * Méthode pour ajouter un Personnage au deck
      *
@@ -195,7 +222,7 @@ public class Deck {
      * @param id l'id du personnage a trouver
      * @return le personnge si il est trouvé sinon null
      */
-    public Character trouverCharacter(CharacterList id, List<Character> listCarac){
+    public static Character trouverCharacter(CharacterList id, List<Character> listCarac){
         for (int i = 0; i<listCarac.size(); i++){
             if (listCarac.get(i).getId() == id){
                 return listCarac.get(i);
@@ -321,23 +348,17 @@ public class Deck {
     //----------------------------------------------
     @Override
     public String toString(){
-        String res = "Deck " + this.name + " :\nPersonnages : ";
-
-        for (int i = 0; i<persos.length; i++){
-            if (persos[i] == null){
-                res += " - null";
-            }else{
-                res += " - " + persos[i];
-            }
+        String res = "deck.";
+        for (int i = 0; i<3; i++){
+            if (getCarac()[i] != null) res += getCarac()[i].getId().name();
+            else res += "null";
+            if (i!=2) res += ":";
         }
-        res += "\nCartes : ";
-
-        for (int i = 0; i<cartes.length; i++){
-            if (cartes[i] == null){
-                res += " - null";
-            }else{
-                res += " - " + cartes[i].getName();
-            }
+        res+=".";
+        for (int i = 0; i<30; i++){
+            if (getCards()[i] != null) res += getCards()[i].getId();
+            else res += "null";
+            if (i != 29) res += ":";
         }
         return res;
     }

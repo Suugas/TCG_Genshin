@@ -5,6 +5,7 @@ import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.plateau.PlateauCoop;
+import fr.cordonnier.tcg.models.plateau.PlateauLocal;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.ImageCache;
@@ -13,11 +14,14 @@ import javafx.animation.*;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.*;
+import javafx.scene.Cursor;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.BlurType;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -27,6 +31,7 @@ import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -40,24 +45,80 @@ public class JeuCoop extends Jeu {
         this.plt = new PlateauCoop(p1, p2, this);
         this.network = network;
 
-
         Pane particleLayer = new Pane();
         // TRÈS IMPORTANT : Rend le calque "fantôme" pour que la souris puisse cliquer au travers !
         particleLayer.setMouseTransparent(true);
 
-        int[] resolution = {1080, 607};
-        this.particleSystem = new ParticleSystem(particleLayer, resolution[0], resolution[1]);
-        StackPane root = new StackPane(plt.grid, particleLayer, this.fog);
+        GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
+        Rectangle rec = ge.getMaximumWindowBounds();
+
+        javafx.scene.image.Image bgImage = ImageCache.getImage("/images/backgrounds/monstadt_background_tcg.png");
+        ImageView bg = new ImageView(bgImage);
+        bg.setPreserveRatio(true);
+
+        this.particleSystem = new ParticleSystem(particleLayer, rec.getWidth(), rec.getHeight());
+        StackPane root = new StackPane(bg, plt.grid, particleLayer, this.fog);
+
+        // Comportement "cover naturel" : taille 1:1 sauf si l'écran est plus grand que l'image
+        root.widthProperty().addListener((obs, oldVal, newVal) -> updateBg(bg, bgImage, root));
+        root.heightProperty().addListener((obs, oldVal, newVal) -> updateBg(bg, bgImage, root));
+
+        // Clip pour masquer ce qui dépasse
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+        clip.widthProperty().bind(root.widthProperty());
+        clip.heightProperty().bind(root.heightProperty());
+        root.setClip(clip);
         this.gameWindow = root;
         plt.grid.setGridLinesVisible(true);
-        root.setBackground(setBackgroundGame("/images/backgrounds/background.jpg"));
 
         plt.grid.minWidthProperty().bind(root.widthProperty());
         plt.grid.maxWidthProperty().bind(root.widthProperty());
         plt.grid.minHeightProperty().bind(root.heightProperty());
         plt.grid.maxHeightProperty().bind(root.heightProperty());
 
-        this.gameScene = new Scene(root, resolution[0], resolution[1]);
+        // Colonnes 2, 3, 4 : largeur fixée proportionnellement à la hauteur
+        ColumnConstraints col1 = plt.grid.getColumnConstraints().get(0);
+        ColumnConstraints col2 = plt.grid.getColumnConstraints().get(1);
+        ColumnConstraints col3 = plt.grid.getColumnConstraints().get(2);
+        ColumnConstraints col4 = plt.grid.getColumnConstraints().get(3);
+        ColumnConstraints col5 = plt.grid.getColumnConstraints().get(4);
+        col1.setPercentWidth(-1);
+        col2.setPercentWidth(-1);
+        col3.setPercentWidth(-1);
+        col4.setPercentWidth(-1);
+        col5.setPercentWidth(-1);
+        root.heightProperty().addListener((obs, oldVal, newVal) -> {
+            double h = newVal.doubleValue();
+
+            // Col 2
+            col1.setPrefWidth(rec.getWidth()*0.15);
+
+            // Col 2
+            col2.setPrefWidth(rec.getWidth()*0.2);
+            col2.setMaxWidth(h * 0.30);
+
+            // Col 3
+            col3.setPrefWidth(rec.getWidth()*0.3);
+            col3.setMaxWidth(h * 0.60);
+
+            // Col 4
+            col4.setPrefWidth(rec.getWidth()*0.2);
+            col4.setMaxWidth(h * 0.30);
+
+            // Col 5
+            col5.setPrefWidth(rec.getWidth()*0.15);
+        });
+
+        this.gameScene = new Scene(root, rec.getWidth(), rec.getHeight());
+    }
+
+    private void updateBg(ImageView bg, Image bgImage, StackPane root) {
+        double scaleW = root.getWidth()  / bgImage.getWidth();
+        double scaleH = root.getHeight() / bgImage.getHeight();
+        // Taille naturelle (1:1) sauf si l'écran est plus grand que l'image
+        double scale  = Math.max(Math.max(scaleW, scaleH), 0.8);
+        bg.setFitWidth(bgImage.getWidth()  * scale);
+        bg.setFitHeight(bgImage.getHeight() * scale);
     }
 
     // /////////////////////////////////////////
@@ -67,7 +128,7 @@ public class JeuCoop extends Jeu {
     @Override
     public void launch() {
         getPrimaryStage().setScene(gameScene);
-        getPrimaryStage().setFullScreen(true);
+        //getPrimaryStage().setFullScreen(true);
         getPrimaryStage().show();
 
         ActionManager actionManager = new ActionManager();
@@ -258,6 +319,7 @@ public class JeuCoop extends Jeu {
 
             // Validation J2
             valid.setOnAction(ev -> {
+                this.sendToNet("over");
                 valid.setDisable(true);
                 valid.setText("En attente de l'adversaire...");
                 labelTitre.setOpacity(0.3);

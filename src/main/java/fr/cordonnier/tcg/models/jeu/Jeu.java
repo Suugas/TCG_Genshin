@@ -13,10 +13,12 @@ import fr.cordonnier.tcg.models.plateau.Plateau;
 import fr.cordonnier.tcg.models.plateau.PlateauCoop;
 import fr.cordonnier.tcg.utils.ImageCache;
 import fr.cordonnier.tcg.utils.ParticleSystem;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.SubScene;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
@@ -103,16 +105,31 @@ public abstract class Jeu {
 
     public abstract void lancerEcranFin();
 
-    public Background setBackgroundGame(String path){
-        // Dans ta méthode showGame ou showCust
+    public Background setBackgroundGame(String path) {
         Image bgImage = ImageCache.getImage(path);
+
+        BackgroundPosition position = new BackgroundPosition(
+                Side.LEFT, 0.5, true,   // X : 50% → centré horizontalement
+                Side.TOP,  0.5, true    // Y : 50% → centré verticalement
+        );
 
         BackgroundImage bImg = new BackgroundImage(
                 bgImage,
                 BackgroundRepeat.NO_REPEAT,
                 BackgroundRepeat.NO_REPEAT,
+                position,
+                new BackgroundSize(100, 100, true, true, false, true) // Cover
+        );
+        return new Background(bImg);
+    }
+
+    public Background setBackgroundGame(ImageView bgImage){
+        BackgroundImage bImg = new BackgroundImage(
+                bgImage.getImage(),
+                BackgroundRepeat.NO_REPEAT,
+                BackgroundRepeat.NO_REPEAT,
                 BackgroundPosition.CENTER,
-                new BackgroundSize(100, 100, true, true, true, true) // Mode "Cover" (remplit tout)
+                new BackgroundSize(BackgroundSize.AUTO, BackgroundSize.AUTO, false, false, false, true) // Mode "Cover" (remplit tout)
         );
         return(new Background(bImg));
     }
