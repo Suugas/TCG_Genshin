@@ -445,19 +445,10 @@ public class App extends Application{
         container.setCursor(Cursor.HAND);
 
         String path = "/images/cards/characters/" + p.getId() + "_character_card.png";
-        var stream = getClass().getResourceAsStream(path);
-
-        if (stream == null) {
-            Region placeholder = new Region();
-            placeholder.setPrefSize(150, 200);
-            placeholder.setStyle("-fx-background-color: gray; -fx-border-color: red;");
-            container.getChildren().add(placeholder);
-        } else {
-            ImageView iv = new ImageView(new Image(stream));
-            iv.setFitWidth(150);
-            iv.setPreserveRatio(true);
-            container.getChildren().add(iv);
-        }
+        ImageView iv = new ImageView(ImageCache.getImage(path));
+        iv.setFitWidth(150);
+        iv.setPreserveRatio(true);
+        container.getChildren().add(iv);
 
         Label labelNom = new Label(p.getName());
         labelNom.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
@@ -471,6 +462,7 @@ public class App extends Application{
         iv.setFitWidth(100);
         iv.setPreserveRatio(true);
         iv.setCursor(Cursor.HAND);
+
         iv.setOnMouseClicked(e -> afficherDetailsCarte(c, index, deckActu));
         return iv;
     }

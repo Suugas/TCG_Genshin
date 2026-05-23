@@ -1,5 +1,6 @@
 package fr.cordonnier.tcg.models.jeu;
 
+import com.sun.glass.ui.Screen;
 import fr.cordonnier.tcg.App;
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.Card;
@@ -31,7 +32,6 @@ import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -39,6 +39,7 @@ import java.util.Random;
 public class JeuCoop extends Jeu {
     private Network network;
     private int idStartPlayer;
+    public Rectangle2D rec;
 
     public JeuCoop(App app, Stage primaryStage, Network network) {
         super(app, primaryStage);
@@ -49,8 +50,7 @@ public class JeuCoop extends Jeu {
         // TRÈS IMPORTANT : Rend le calque "fantôme" pour que la souris puisse cliquer au travers !
         particleLayer.setMouseTransparent(true);
 
-        GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
-        Rectangle rec = ge.getMaximumWindowBounds();
+        this.rec = javafx.stage.Screen.getPrimary().getBounds();
 
         javafx.scene.image.Image bgImage = ImageCache.getImage("/images/backgrounds/monstadt_background_tcg.png");
         ImageView bg = new ImageView(bgImage);
@@ -231,9 +231,18 @@ public class JeuCoop extends Jeu {
             // Animation des cartes
             double w = plt.grid.getWidth();
             double h = plt.grid.getHeight();
-            double spacing = 150;
-            double cardWidth = 133;
-            double cardHeight = 186;
+
+            // HBox qui contiendra les cartes finales (position variable)
+            HBox cardsHBox = new HBox(17);
+            cardsHBox.setAlignment(Pos.CENTER);
+            cardsHBox.setPickOnBounds(false);
+            cardsHBox.setLayoutY(h * 0.75 - 93); // centré verticalement dans la moitié basse
+            layerCartes.getChildren().add(cardsHBox);
+
+            // On force le layout de la HBox pour que localToScene fonctionne
+            cardsHBox.minWidthProperty().bind(layerCartes.widthProperty());
+
+            int[] cartesArrivees = {0};
 
             for (int y = 0; y < cartesAPiocher; y++) {
                 if (p.getPioche().isEmpty()) {
@@ -245,76 +254,97 @@ public class JeuCoop extends Jeu {
                 Card c = p.getPioche().remove(randomId);
                 mainDeDepart.add(c);
 
+                // Créer la vraie carte dans la HBox (invisible au départ)
+                StackPane vueCarte = c.copier().affichageCardJeu(p, this);
+                vueCarte.setOpacity(0);
+                cardsHBox.getChildren().add(vueCarte);
+
+                // Snapshot pour le fantôme
+                javafx.scene.Scene dummyScene = new javafx.scene.Scene(new StackPane(c.copier().affichageCardJeu(p, this)));
+                dummyScene.setFill(Color.TRANSPARENT);
+                StackPane snapNode = (StackPane) dummyScene.getRoot();
+                snapNode.applyCss();
+                snapNode.layout();
+                SnapshotParameters params = new SnapshotParameters();
+                params.setFill(Color.TRANSPARENT);
+
+                // Fantôme de vol
+                ImageView fantome = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
+                fantome.setFitWidth(133);
+                fantome.setPreserveRatio(true);
+                fantome.setManaged(false);
+                layerCartes.getChildren().add(fantome);
+                imagesCartes.add(fantome);
+
                 Node piocheNode = null;
                 for (Node n : plt.grid.getChildren()) {
                     if ("PIOCHE_J2".equals(n.getId())) { piocheNode = n; break; }
                 }
                 if (piocheNode == null) continue;
 
-                double[] start = plt.getPos(piocheNode);
-                ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
-                fausseCarte.setFitWidth(133);
-                fausseCarte.setPreserveRatio(true);
-                fausseCarte.setManaged(false);
+                double[] startPos = plt.getPos(piocheNode);
+                fantome.setLayoutX(startPos[0] - 50);
+                fantome.setLayoutY(startPos[1] - 70);
 
-                double startX = start[0] - 50;
-                double startY = start[1] - 70;
-                fausseCarte.setLayoutX(startX);
-                fausseCarte.setLayoutY(startY);
+                final int cardIndex = y;
+                final StackPane carteFinale = vueCarte;
 
-                layerCartes.getChildren().add(fausseCarte);
-                imagesCartes.add(fausseCarte);
+                // On attend que la HBox soit rendue pour lire la position cible
+                PauseTransition waitLayout = new PauseTransition(Duration.millis(cardIndex * 100 + 50));
+                waitLayout.setOnFinished(ev -> {
+                    // Lire la position de la carte dans la HBox une fois layoutée
+                    javafx.geometry.Bounds bounds = carteFinale.localToScene(carteFinale.getBoundsInLocal());
+                    javafx.geometry.Bounds layerBounds = layerCartes.localToScene(layerCartes.getBoundsInLocal());
+                    double targetX = bounds.getMinX() - layerBounds.getMinX() + bounds.getWidth() / 2 - 66;
+                    double targetY = bounds.getMinY() - layerBounds.getMinY();
 
-                double firstCardX = (w / 2) - (((cartesAPiocher - 1) * spacing) / 2.0) - (cardWidth / 2.0);
-                double targetX = firstCardX + (y * spacing);
-                double targetY = (h * 0.75) - (cardHeight / 2.0) + 25; // ✅ toujours en bas
+                    TranslateTransition fly = new TranslateTransition(Duration.millis(300), fantome);
+                    fly.setToX(targetX - fantome.getLayoutX());
+                    fly.setToY(targetY - fantome.getLayoutY());
 
-                TranslateTransition fly = new TranslateTransition(Duration.millis(300), fausseCarte);
-                fly.setDelay(Duration.millis(y * 100));
-                fly.setToX(targetX - startX);
-                fly.setToY(targetY - startY);
+                    ScaleTransition flipOut = new ScaleTransition(Duration.millis(150), fantome);
+                    flipOut.setToX(0);
+                    flipOut.setOnFinished(e2 -> {
+                        fantome.setImage(snapNode.snapshot(params, null));
+                    });
 
-                ScaleTransition flipOut = new ScaleTransition(Duration.millis(150), fausseCarte);
-                flipOut.setToX(0);
-                flipOut.setOnFinished(ev -> {
-                    StackPane vueCarte = c.copier().affichageCardJeu(p, this);
-                    javafx.scene.Scene dummyScene = new javafx.scene.Scene(vueCarte);
-                    dummyScene.setFill(Color.TRANSPARENT);
-                    vueCarte.applyCss();
-                    vueCarte.layout();
-                    SnapshotParameters params = new SnapshotParameters();
-                    params.setFill(Color.TRANSPARENT);
-                    fausseCarte.setImage(vueCarte.snapshot(params, null));
-                    // ✅ J2 — pas de rotation
+                    ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fantome);
+                    flipIn.setToX(1);
 
-                    fausseCarte.setOnMouseClicked(event -> {
-                        if (!cartesADefausser.contains(c)) {
-                            if (cartesADefausser.size() < 5) {
-                                fausseCarte.setStyle("-fx-effect: dropshadow(three-pass-box, red, 10, 0.8, 0, 0);");
-                                fausseCarte.setTranslateY(fausseCarte.getTranslateY() - 20);
-                                cartesADefausser.add(c);
+                    SequentialTransition seq = new SequentialTransition(fly, flipOut, flipIn);
+                    seq.setOnFinished(e2 -> {
+                        // Carte finale visible, fantôme supprimé
+                        carteFinale.setOpacity(1);
+                        layerCartes.getChildren().remove(fantome);
+
+                        // Clic sur la carte finale dans la HBox
+                        carteFinale.setOnMouseClicked(event -> {
+                            if (!cartesADefausser.contains(c)) {
+                                if (cartesADefausser.size() < 5) {
+                                    carteFinale.setStyle("-fx-effect: dropshadow(three-pass-box, red, 10, 0.8, 0, 0);");
+                                    carteFinale.setTranslateY(-20);
+                                    cartesADefausser.add(c);
+                                }
+                            } else {
+                                carteFinale.setStyle("");
+                                carteFinale.setTranslateY(0);
+                                cartesADefausser.remove(c);
                             }
-                        } else {
-                            fausseCarte.setStyle("");
-                            fausseCarte.setTranslateY(fausseCarte.getTranslateY() + 20);
-                            cartesADefausser.remove(c);
+                            title.setText(c.getName());
+                            texte.setText(c.description);
+                            description.setVisible(true);
+                        });
+
+                        cartesArrivees[0]++;
+                        if (cartesArrivees[0] == cartesAPiocher) {
+                            FadeTransition showUI = new FadeTransition(Duration.millis(500), uiBox);
+                            showUI.setToValue(1.0);
+                            showUI.play();
                         }
-                        title.setText(c.getName());
-                        texte.setText(c.description);
-                        description.setVisible(true);
                     });
+                    seq.play();
                 });
-
-                ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fausseCarte);
-                flipIn.setToX(1);
-                new SequentialTransition(fly, flipOut, flipIn).play();
-
-                if (y == cartesAPiocher - 1) {
-                    fly.setOnFinished(done -> {
-                        FadeTransition showUI = new FadeTransition(Duration.millis(500), uiBox);
-                        showUI.setToValue(1.0); showUI.play();
-                    });
-                }
+                waitLayout.play();
             }
 
             // Validation J2
@@ -331,7 +361,7 @@ public class JeuCoop extends Jeu {
 
                 cartesARepiocher[1] = cartesADefausser.size();
 
-                for (ImageView img : imagesCartes) layerCartes.getChildren().remove(img);
+                layerCartes.getChildren().remove(cardsHBox);
                 joueursPrets[1] = true;
 
                 if (joueursPrets[0]) {
@@ -405,8 +435,7 @@ public class JeuCoop extends Jeu {
         // TRÈS IMPORTANT : Rend le calque "fantôme" pour que la souris puisse cliquer au travers !
         particleLayer.setMouseTransparent(true);
 
-        int[] resolution = {1080, 607};
-        this.particleSystem = new ParticleSystem(particleLayer, resolution[0], resolution[1]);
+        this.particleSystem = new ParticleSystem(particleLayer, rec.getWidth(), rec.getHeight());
         StackPane root = new StackPane(plt.grid, particleLayer, this.fog);
         this.gameWindow = root;
         plt.grid.setGridLinesVisible(true);
@@ -417,7 +446,7 @@ public class JeuCoop extends Jeu {
         plt.grid.minHeightProperty().bind(root.heightProperty());
         plt.grid.maxHeightProperty().bind(root.heightProperty());
 
-        this.gameScene = new Scene(root, resolution[0], resolution[1]);
+        this.gameScene = new Scene(root, rec.getWidth(), rec.getHeight());
 
         // #####################################
         primaryStage.setScene(gameScene);
@@ -938,6 +967,7 @@ public class JeuCoop extends Jeu {
         StackPane descriptionAction = new StackPane(description);
         StackPane.setAlignment(descriptionAction, Pos.TOP_LEFT);
         descriptionAction.setId("selectDice");
+        StackPane.setMargin(descriptionAction, new Insets(0, 0, 0, this.rec.getWidth()/10));
         descriptionAction.setMaxSize(300, 600);
 
         // Bouton de fermeture
