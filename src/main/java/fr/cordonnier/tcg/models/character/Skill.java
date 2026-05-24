@@ -107,6 +107,14 @@ public class Skill {
     }
 
     public Node getDisplayDescription(Character charac){
+        // Cost
+        HBox costDisplay = new HBox(1);
+        for(Cost c: costs){
+            costDisplay.getChildren().add(c.getCostDisplay());
+        }
+        costDisplay.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        this.costView = costDisplay;
+
         // titre
         Text title = new Text(getName());
         title.setStyle(

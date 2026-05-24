@@ -26,6 +26,7 @@ import javafx.scene.Cursor;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField; // ✅ import ajouté
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
@@ -41,6 +42,7 @@ public class App extends Application{
     private Scene menuScene, gameScene, deckScene, selectDeck;
     public Plateau plt;
     public StackPane gameWindow;
+    public Rectangle2D rec = javafx.stage.Screen.getPrimary().getBounds();
 
     public List<Card>[] listCards;
     public List<Character> listCharacs;
@@ -138,12 +140,17 @@ public class App extends Application{
     }
 
     public void showSelectDeck(){
+        VBox root = new VBox(10);
+        root.setAlignment(Pos.CENTER);
+        root.setStyle("-fx-background-color: #c88c56");
+
+        boolean[] gameMode = {false};
+
         Deck deck1 = listDecks.getFirst().clonerPourJoueur();
         Deck deck2 = listDecks.getFirst().clonerPourJoueur();
         this.p1 = new Player("Joueur 1", 8, deck1);
         this.p2 = new Player("Joueur 2", 8, deck2);
 
-        GridPane grid = new GridPane();
         Region left = new Region();
         left.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         left.setStyle("-fx-background-color: blue;");
@@ -151,41 +158,50 @@ public class App extends Application{
         right.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         right.setStyle("-fx-background-color: red;");
 
-        grid.add(left, 0, 0, 1, 3);
-        grid.add(right, 1, 0, 1, 3);
-
-        ColumnConstraints col1 = new ColumnConstraints();
-        ColumnConstraints col2 = new ColumnConstraints();
-        col1.setPercentWidth(50);
-        col2.setPercentWidth(50);
-
-        RowConstraints row1 = new RowConstraints();
-        RowConstraints row2 = new RowConstraints();
-        RowConstraints row3 = new RowConstraints();
-        row1.setPercentHeight(10);
-        row2.setPercentHeight(70);
-        row3.setPercentHeight(20);
-
-        grid.getColumnConstraints().addAll(col1, col2);
-        grid.getRowConstraints().addAll(row1, row2, row3);
-
-        Label titre = new Label("Sélection des Decks");
+        Button retour = new Button("Retour");
+        retour.setStyle("-fx-font-size: 20px;");
+        retour.setOnAction(e -> {
+            showMenu();
+        });
+        Label titre = new Label("Sélection des Decks", retour);
         Label p1Name = new Label(p1.getName());
         Label p2Name = new Label(p2.getName());
-        titre.setStyle("-fx-font-size: 100px; -fx-text-fill: White;");
-        p1Name.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
-        p2Name.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
-
-        boolean[] gameMode = {false};
+        p2Name.setVisible(false);
+        titre.setStyle("-fx-font-size: 50px; -fx-text-fill: lightgray;");
+        p1Name.setStyle("-fx-font-size: 75px; -fx-text-fill: lightgray;");
+        p2Name.setStyle("-fx-font-size: 75px; -fx-text-fill: lightgray;");
 
         Button b1 = new Button("Selectionnez un deck");
         Button b2 = new Button("Selectionnez un deck");
-        Button play = new Button("LANCER");
-        Button modeButton = new Button("⚫Passer Offline");
-        modeButton.setStyle("-fx-font-size: 30px");
 
         vBSelectDeck1 = new VBox(20);
         vBSelectDeck2 = new VBox(20);
+        this.vBSelectDeck1.getChildren().addAll(p1Name, p1.getDeck().affichageDeck(), b1);
+        this.vBSelectDeck2.getChildren().addAll(p2Name, p2.getDeck().affichageDeck(), b2);
+
+
+        b1.setPrefWidth(200);
+        b2.setPrefWidth(200);
+        Button play = new Button("LANCER");
+        play.setStyle("-fx-font-size: 30px");
+        Button modeButton = new Button("⚫Passer Offline");
+
+        VBox joueur1 = new VBox(10, p1Name, this.vBSelectDeck1, b1);
+        joueur1.setAlignment(Pos.CENTER);
+        joueur1.setVisible(false);
+        VBox joueur2 = new VBox(10, p2Name, this.vBSelectDeck2, b2);
+        joueur2.setAlignment(Pos.CENTER);
+        HBox listDeck = new HBox(10, joueur1, joueur2);
+        listDeck.setAlignment(Pos.CENTER);
+        listDeck.setStyle(
+                "-fx-background-color: rgb(22, 31, 38.6);" +
+                "-fx-border-color: lightgray;" +
+                        "-fx-border-width: 3px;" +
+                        "-fx-border-radius: 5%;" +
+                        "-fx-background-radius: 35.35;");
+        listDeck.setPadding(new Insets(30));
+        listDeck.setMaxWidth(Region.USE_PREF_SIZE);
+
 
         b1.setOnAction(e -> setSelectDeck(p1, b1));
         b2.setOnAction(e -> setSelectDeck(p2, b2));
@@ -194,23 +210,24 @@ public class App extends Application{
             if (gameMode[0]) {
                 modeButton.setText("⚫Passer Offline");
                 gameMode[0] = false;
+                joueur1.setVisible(false);
+                p2Name.setVisible(false);
             } else {
                 modeButton.setText("⚪Passer Online");
                 gameMode[0] = true;
+                joueur1.setVisible(true);
+                p2Name.setVisible(true);
             }
         });
 
-        this.vBSelectDeck1.getChildren().addAll(p1Name, p1.getDeck().affichageDeck(), b1);
-        this.vBSelectDeck2.getChildren().addAll(p2Name, p2.getDeck().affichageDeck(), b2);
+
+        root.getChildren().addAll(titre, listDeck, modeButton, play);
+
         System.out.println(p1.getDeck());
         System.out.println(p2.getDeck());
-        grid.add(titre, 0, 0, 2, 1);
-        grid.add(this.vBSelectDeck1, 0, 1);
-        grid.add(this.vBSelectDeck2, 1, 1);
-        grid.add(play, 0, 2);
-        grid.add(modeButton, 1, 2);
 
-        this.selectDeck = new Scene(grid, 1200, 800);
+
+        this.selectDeck = new Scene(root, 800,600);
         primaryStage.setScene(selectDeck);
     }
 
@@ -231,10 +248,6 @@ public class App extends Application{
             item.setCursor(Cursor.HAND);
 
             Node view = d.affichageDeck();
-            Label lab1 = new Label(p1.getName());
-            Label lab2 = new Label(p2.getName());
-            lab1.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
-            lab2.setStyle("-fx-font-size: 75px; -fx-text-fill: White;");
 
             item.setOnMouseClicked(e -> {
                 Deck deckCopie = d.clonerPourJoueur();
@@ -243,11 +256,11 @@ public class App extends Application{
                 if (p == p1) {
                     System.out.println(d + "\n" + p1.getDeck() + "\n###########################################");
                     this.vBSelectDeck1.getChildren().clear();
-                    this.vBSelectDeck1.getChildren().addAll(lab1, p.getDeck().affichageDeck(), b);
+                    this.vBSelectDeck1.getChildren().addAll(p.getDeck().affichageDeck(), b);
                     popup.close();
                 } else {
                     this.vBSelectDeck2.getChildren().clear();
-                    this.vBSelectDeck2.getChildren().addAll(lab2, p.getDeck().affichageDeck(), b);
+                    this.vBSelectDeck2.getChildren().addAll(p.getDeck().affichageDeck(), b);
                     popup.close();
                 }
             });
@@ -480,19 +493,26 @@ public class App extends Application{
 
         String path = "/images/cards/characters/" + p.getId().toString() + "_character_card.png";
         ImageView bigView = new ImageView(ImageCache.getImage(path));
-        bigView.setFitWidth(350);
+        bigView.setFitWidth(500);
         bigView.setPreserveRatio(true);
 
         Label info = new Label(p.getName() + " - " + p.getElement());
         info.setStyle("-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;");
-        Label stats = new Label("PV Max : " + p.getMaxHp() + " | Arme : " + p.getArme());
-        stats.setStyle("-fx-text-fill: #ecf0f1; -fx-font-size: 16px;");
+        VBox description = new VBox(5, info);
+        description.setAlignment(Pos.CENTER);
+        ScrollPane stats = new ScrollPane(description);
+        stats.setMaxHeight(rec.getHeight()*0.3);
+        stats.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        stats.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        stats.setStyle("-fx-background: transparent;" +
+                "-fx-background-color: transparent;");
+        for (Skill n : p.getData().getSkills()) description.getChildren().add(n.getDisplayDescription(p));
 
         Button btnChanger = new Button("Changer ce personnage");
         btnChanger.setPrefWidth(200);
         btnChanger.setOnAction(e -> { popup.close(); ouvrirSelectionNouveauPerso(index, deckActu); });
 
-        layout.getChildren().addAll(p.affichageCard(), info, stats, btnChanger);
+        layout.getChildren().addAll(p.affichageCard(), stats, btnChanger);
         popup.setScene(new Scene(layout));
         popup.show();
     }
