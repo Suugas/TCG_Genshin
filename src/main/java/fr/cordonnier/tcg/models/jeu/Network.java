@@ -22,8 +22,8 @@ import java.net.Socket;
 
 public class Network {
 
-    private final String        serverIp = "51.77.150.177";
-    private final int           serverPort =  2230;
+    private final String        serverIp = "192.168.0.140"; //"51.77.150.177";
+    private final int           serverPort =  5000; //2230;
     private String              pseudo;
     private int                 idRoom;
 
@@ -82,7 +82,7 @@ public class Network {
                 }
 
                 Platform.runLater(() -> {
-                    txt.setText("En attente d'un autre joueur...");
+                    txt.setText("En attente d'un autre joueur...\nID de la room : " + this.idRoom);
                     startListening();
                 });
 
@@ -174,26 +174,17 @@ public class Network {
             }
             case "over" -> app.getPlayers()[0].over = true;
             case "start" -> {
-                String starterPseudo = parts[1]; // Récupère le pseudo envoyé par le serveur
-
-                // C'est ici qu'on fait ta vérification !
-                // Si le pseudo gagnant est le mien, je commence (index 0 local). Sinon l'autre commence (index 1 local).
+                String starterPseudo = parts[1];
                 int whoStarts = starterPseudo.equals(this.pseudo) ? 0 : 1;
 
-                txt.setText("Lancement...");
-                txt.setStyle(
-                        "-fx-text-fill: green;" +
-                                "-fx-font-size: 24px;" +
-                                "-fx-font-weight: bold;"
-                );
-                PauseTransition pause = new PauseTransition(Duration.millis(1000));
-                pause.setOnFinished(e -> {
-                    this.jeu = new JeuCoop(app, primaryStageRef, this);
-                    ((JeuCoop) jeu).setIdStartPlayer(whoStarts);
-                    jeu.sendToNet(jeu.p2.getDeck().toString());
-                    this.jeu.launch();
-                });
-                pause.play();
+                txt.setText("Envoi de votre deck...");
+
+                // 1. On envoie notre deck au serveur (format deck.persoID1:persoID2:persoID3.cardID1:cardID2...)
+                this.send("deck." + app.getPlayers()[1].getDeck().toString());// ATTENTION
+
+                // 2. On prépare le jeu, mais on ne lance pas le launch() tout de suite
+                this.jeu = new JeuCoop(app, primaryStageRef, this);
+                ((JeuCoop) jeu).setIdStartPlayer(whoStarts);
             }
             case "deck" -> {
                 Character[] characs = new  Character[3];
@@ -203,6 +194,11 @@ public class Network {
                 for (int i = 0; i < cards.length; i++)
                     cards[i] = jeu.getApp().getCardByID(Integer.parseInt(parts[2].split(":")[i])).copier();
                 jeu.p1.setDeck(new Deck(characs, cards));
+                Platform.runLater(() -> {
+                    if (this.jeu != null) {
+                        this.jeu.launch();
+                    }
+                });
             }
         }
     }
