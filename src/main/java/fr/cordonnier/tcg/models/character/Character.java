@@ -465,7 +465,6 @@ public abstract class Character {
         }
         res.setAlignment(Pos.TOP_LEFT);
         res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        System.out.println("[DISPLAY] " + this.name + " → nbStacks=" + nbStacks + " stackUlt=" + stackUlt);
 
         return res;
     }
