@@ -156,21 +156,23 @@ public class Network {
             case "switch" -> {
                 Character charac = app.getPlayers()[0].getCharacterById(
                         CharacterList.getCharacterList(parts[1]));
+
                 if (charac != null && charac != app.getPlayers()[0].getFront()) {
                     app.getPlayers()[0].effectuerSwitch(jeu, charac, () ->
                             app.getPlayers()[0].switchFront(charac, jeu)
                     );
-                    if (app.getPlayers()[1].getFront() != null && jeu.gameState == 0) {
-                        ActionManager actionManager = new ActionManager();
-                        actionManager.ajouterAction(fin -> {
-                            PauseTransition pauseDemarrage = new PauseTransition(
-                                    Duration.seconds(Announcer.getAnnouncer(
-                                            Announcer.START_ROUND, jeu, jeu.plt.getPlayingPlayer())));
-                            pauseDemarrage.setOnFinished(e -> fin.run());
-                            pauseDemarrage.play();
-                        });
-                        actionManager.jouerProchaineAction(() -> jeu.rollPhase(() -> {}));
-                    }
+
+                    Platform.runLater(() -> {
+                        jeu.plt.updateCharac(jeu, () -> {});
+                        jeu.plt.updatePlat(jeu);
+
+                        // ✅ VÉRIFICATION SYNCHRONISÉE
+                        // On vérifie si les deux joueurs ont maintenant un "front" (personnage actif)
+                        if (jeu.p1.getFront() != null && jeu.p2.getFront() != null) {
+                            // Si c'est le cas, on lance la suite !
+                            ((JeuCoop)jeu).lancerPhaseRollAutomatique();
+                        }
+                    });
                 }
             }
             case "over" -> app.getPlayers()[0].over = true;
