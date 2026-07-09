@@ -2,8 +2,9 @@ package fr.cordonnier.tcg.models.effect;
 
 public enum EffectType {
     SHIELD_Crystallize,     // Bouclier
-    HEAL,       // Soin par tour
-    ATK_UP,     // Bonus de dégâts
+    HEAL,                   // Soin par tour
+    ATK_UP,                 // Bonus de dégâts
+    INFUSION,
     DENDRO_CORE_BUFF,
     FROZEN,
     Catalyzing_Field_Buff,
@@ -19,6 +20,7 @@ public enum EffectType {
     public static String getName(EffectType type) {
         switch(type) {
             case SHIELD_Crystallize: return "Crystallized shield ";
+            case INFUSION: return "Elemental Infusion";
             case DENDRO_CORE_BUFF: return "Dendro core";
             case FROZEN: return "Freeze";
             case Catalyzing_Field_Buff: return "Catalyzing Field";
@@ -28,6 +30,8 @@ public enum EffectType {
             case Kamisato_Art_Senho: return "Kamisato Art: Senho";
             case Illusory_Bubble_Buff: return "Illusory Bubble";
             case Prophecy_of_Submersion: return "Prophecy of Submersion";
+            case Sacrificial_Sword: return "Sacrificial Sword";
+            case Ice_Lotus: return "Ice Lotus";
             default: return "Unknown";
         }
     }

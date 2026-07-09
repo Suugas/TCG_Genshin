@@ -54,7 +54,7 @@ public class Deck {
 
         // 2. Même chose pour les personnages
         for (int i = 0; i < this.persos.length; i++) {
-            this.persos[i] = new Character(app.getCharacByID(CharacterList.EXEMPLE));
+            this.persos[i] = Character.getCharacter(CharacterList.EXEMPLE);
         }
 
         lastID.add(id);
@@ -224,7 +224,7 @@ public class Deck {
      */
     public static Character trouverCharacter(CharacterList id, List<Character> listCarac){
         for (int i = 0; i<listCarac.size(); i++){
-            if (listCarac.get(i).getId() == id){
+            if (listCarac.get(i).id == id){
                 return listCarac.get(i);
             }
         }
@@ -244,7 +244,7 @@ public class Deck {
         // Clonage profond des personnages
         for (int i = 0; i < this.persos.length; i++) {
             if (this.persos[i] != null) {
-                copie.persos[i] = new Character(this.persos[i]);
+                copie.persos[i] = Character.getCharacter(this.persos[i].id);
             }
         }
 
@@ -287,7 +287,7 @@ public class Deck {
         // On extrait les IDs des personnages
         data.characterIds = new ArrayList<>();
         for (Character c : deck.getCarac()) {
-            if (c != null) data.characterIds.add(c.getId());
+            if (c != null) data.characterIds.add(c.id);
         }
 
         // On extrait les IDs des cartes
@@ -350,7 +350,7 @@ public class Deck {
     public String toString(){
         String res = "deck.";
         for (int i = 0; i<3; i++){
-            if (getCarac()[i] != null) res += getCarac()[i].getId().name();
+            if (getCarac()[i] != null) res += getCarac()[i].id.name();
             else res += "null";
             if (i!=2) res += ":";
         }

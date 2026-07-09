@@ -1,9 +1,6 @@
 package fr.cordonnier.tcg.models;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import fr.cordonnier.tcg.models.cards.*;
 import fr.cordonnier.tcg.models.character.Character;
@@ -279,15 +276,15 @@ public class Player {
             EquipementCard equipementCard = (EquipementCard)c;
             switch (equipementCard.getType()) {
                 case ARTEFACT -> {
-                    charac.getData().arte = (EquipementCard) c;
+                    charac.arte = (EquipementCard) c;
                     c.activation(this, jeu, null, charac);
                 }
                 case WEAPON -> {
-                    charac.getData().weapon = (EquipementCard) c;
+                    charac.weapon = (EquipementCard) c;
                     c.activation(this, jeu, null, charac);
                 }
                 case TALENT -> {
-                    charac.getData().talent = (EquipementCard) c;
+                    charac.talent = (EquipementCard) c;
                     c.activation(this, jeu, null, charac);
                 }
             }
@@ -316,7 +313,7 @@ public class Player {
     public void switchNextCarac(Jeu jeu){
         int id = 0;
         for (Character c: getCharac()){
-            if (c.getFront()){
+            if (c.front){
                 break;
             }
             id++;
@@ -329,60 +326,58 @@ public class Player {
 
     public void switchFront(Character c, Jeu jeu) {
         Character ancienFront = getFront();
+        ActionManager action =  new ActionManager();
+
         if (ancienFront != null) {
-            ancienFront.setFront(false);
+            action.ajouterAction(fin -> {
+                if (jeu.gameState != 0) ancienFront.onSwitchOut(this, fin);
+                else fin.run();
+            });
 
-            // ✅ Passif Mona — Illusory Torrent (Once per Round)
-            if (ancienFront.getId() == CharacterList.MONA
-                    && !conditions.getOrDefault(Condition.MONA_PASSIVE_USED, false)) {
-                conditions.put(Condition.LEAVE_IT_TO_ME, true);
-                conditions.put(Condition.MONA_PASSIVE_USED, true);
-            }
+            action.ajouterAction(fin -> {
+                ancienFront.front = false;
+                fin.run();
+            });
         }
 
-        c.setFront(true);
+        action.ajouterAction(fin -> {
+            c.front = true;
+            if (jeu.gameState != 0) c.onSwitchIn(this, fin);
+            else fin.run();
+        });
 
-        // ✅ Passif Ayaka — Kamisato Art: Senho
-        if (c.getId() == CharacterList.KAMISATO_AYAKA) {
-            if (c.getData().getEffect(EffectType.Kamisato_Art_Senho) == null) {
-                c.getData().listEffect.add(
-                        new Effect(EffectType.Kamisato_Art_Senho, 1, 1, 0, EffectTag.BUFF)
-                );
-            }
-        }
-
-        jeu.plt.updateCharac(jeu, () -> {});
+        action.jouerProchaineAction(() -> jeu.plt.updateCharac(jeu, () -> {}));
     }
 
     public void effectuerSwitch(Jeu jeu, Character charac, Runnable resetMenu) {
         // WORKOUT
         if (this.getSupportCard(4001) != null) {
-            if (charac.getData().getEffect(EffectType.WORKOUT) != null && charac.getData().getEffect(EffectType.WORKOUT).status != 2)
-                charac.getData().getEffect(EffectType.WORKOUT).setValue(charac.getData().getEffect(EffectType.WORKOUT).getValue() + 2);
-            else charac.getData().listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
+            if (charac.getEffect(EffectType.WORKOUT) != null && charac.getEffect(EffectType.WORKOUT).status != 2)
+                charac.getEffect(EffectType.WORKOUT).setValue(charac.getEffect(EffectType.WORKOUT).getValue() + 2);
+            else charac.listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
 
-            switch (charac.getData().getEffect(EffectType.WORKOUT).status){
+            switch (charac.getEffect(EffectType.WORKOUT).status){
                 case 0 -> {
-                    if (charac.getData().getEffect(EffectType.WORKOUT).getValue() >= 3){
-                        CharacterData.heal(charac, 1);
-                        charac.getData().getEffect(EffectType.WORKOUT).status = 1;
+                    if (charac.getEffect(EffectType.WORKOUT).getValue() >= 3){
+                        charac. pv += 1;
+                        charac.getEffect(EffectType.WORKOUT).status = 1;
                     }
                 }
                 case 1 -> {
-                    if (charac.getData().getEffect(EffectType.WORKOUT).getValue() >= 5){
-                        charac.getData().getEffect(EffectType.WORKOUT).status = 2;
-                        charac.getData().getEffect(EffectType.WORKOUT).setValue(5);
+                    if (charac.getEffect(EffectType.WORKOUT).getValue() >= 5){
+                        charac.getEffect(EffectType.WORKOUT).status = 2;
+                        charac.getEffect(EffectType.WORKOUT).setValue(5);
                     }
                 }
             }
         }
 
         // Flower_Feather
-        if (this.getSupportCard(4002) != null && charac.getData().getEffect(EffectType.Flower_Feather) != null) {
-            if (charac.getData().getEffect(EffectType.Flower_Feather).getValue() == 1)
-                charac.getData().listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() == EffectType.Flower_Feather);
-            else charac.getData().getEffect(EffectType.Flower_Feather).setValue(charac.getData().getEffect(EffectType.Flower_Feather).getValue() - 1);
-            this.getPool().getPool().add(new Dice(charac.getElement()));
+        if (this.getSupportCard(4002) != null && charac.getEffect(EffectType.Flower_Feather) != null) {
+            if (charac.getEffect(EffectType.Flower_Feather).getValue() == 1)
+                charac.listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() == EffectType.Flower_Feather);
+            else charac.getEffect(EffectType.Flower_Feather).setValue(charac.getEffect(EffectType.Flower_Feather).getValue() - 1);
+            this.getPool().getPool().add(new Dice(charac.element));
             jeu.plt.updatePool(this, jeu);
         }
 
@@ -451,12 +446,17 @@ public class Player {
         }
     }
 
-    public void finTour(Jeu jeu){
-        for (Character c: getCharac()){
-            if (c != null && c.getData() != null) {
-                for (Effect e: c.getData().listEffect) if (e.getTag() == EffectTag.DOT) e.triggerEffect();
-                c.getData().listEffect.removeIf(effect -> effect.getDuration() == 0);
-            }
+    public void finTour(Runnable onFin) {
+        List<Character> persos = Arrays.stream(getCharac())
+                .filter(c -> c != null).toList();
+        if (persos.isEmpty()) { onFin.run(); return; }
+
+        int[] count = {0};
+        for (Character c : persos) {
+            c.onEndTurn(this, () -> {
+                count[0]++;
+                if (count[0] == persos.size()) onFin.run(); // ✅ une seule fois
+            });
         }
     }
 
@@ -465,9 +465,9 @@ public class Player {
 
         // 1. Les DOTs (Poison, Brûlure, etc.)
         for (Character c : getCharac()) {
-            if (c != null && c.getData() != null) {
+            if (c != null) {
                 // On copie la liste pour éviter les crashs si on supprime un effet
-                List<Effect> effets = new ArrayList<>(c.getData().listEffect);
+                List<Effect> effets = new ArrayList<>(c.listEffect);
                 for (Effect e : effets) {
                     if (e.getTag() == EffectTag.DOT) {
                         manager.ajouterAction(fin -> {
@@ -477,7 +477,7 @@ public class Player {
                                 }); // Met à jour les PV à l'écran
 
                                 // On fait une pause de 500ms pour laisser le joueur voir les dégâts !
-                                javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(500));
+                                PauseTransition pause = new PauseTransition(Duration.millis(500));
                                 pause.setOnFinished(ev -> fin.run()); // "Au suivant !"
                                 pause.play();
                             }
@@ -486,7 +486,7 @@ public class Player {
                 }
                 // Nettoyer les effets expirés en silence
                 manager.ajouterAction(fin -> {
-                    c.getData().listEffect.removeIf(effect -> effect.getDuration() == 0);
+                    c.listEffect.removeIf(effect -> effect.getDuration() == 0);
                     fin.run();
                 });
             }
@@ -502,7 +502,7 @@ public class Player {
                 // On simule le temps de vol du missile (ex: 800ms) avant de passer à l'invocation suivante
                 javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(1500));
                 pause.setOnFinished(ev -> {
-                    if (!jeu.plt.getOtherPlayer(this).getFront().isAlive()){
+                    if (!(jeu.plt.getOtherPlayer(this).getFront().pv > 0)){
                         jeu.displayCharacterSelector(jeu.plt.getOtherPlayer(this), fin);
                     }else fin.run();
                 });
@@ -533,26 +533,32 @@ public class Player {
             fin.run();
         });
 
+        // ✅ Ajouter onEndRound pour chaque personnage
+        manager.ajouterAction(fin -> {
+            int[] count = {0};
+            List<Character> vivants = Arrays.stream(getCharac()).filter(c -> c != null).toList();
+            if (vivants.isEmpty()) { fin.run(); return; }
+            for (Character c : vivants) {
+                c.onEndRound(this, () -> {
+                    count[0]++;
+                    if (count[0] == vivants.size()) fin.run();
+                });
+            }
+        });
+
         // 4. Recharge des réductions de coût pour la prochaine manche
         manager.ajouterAction(fin -> {
-            for (Character c : getCharac()) {
-                if (c != null && c.getData() != null) {
-                    for (CostReduction cr : c.getData().costReductions) {
-                        cr.nouveauRound();
-                    }
-                    if (c.getData().arte != null && c.getData().arte.getId() == 2006) {
-                        guaranteedDices.add(new Dice(Element.CRYO));
-                        guaranteedDices.add(new Dice(Element.CRYO));
-                    }
-                    if (c.getData().arte != null && c.getData().arte.getId() == 2007) {
-                        guaranteedDices.add(new Dice(Element.HYDRO));
-                        guaranteedDices.add(new Dice(Element.HYDRO));
-                    }
-                    // ✅ Sacrificial Sword — recharge le dé pour la prochaine manche
-                    Effect sacrificial = c.getData().getEffect(EffectType.Sacrificial_Sword);
-                    if (sacrificial != null) sacrificial.status = 0;
-                }
+            List<Character> vivants = Arrays.stream(getCharac()).filter(c -> c != null).toList();
+            if (vivants.isEmpty()) { fin.run(); return; }
+            int[] count = {0};
+            for (Character c : vivants) {
+                c.onStartActionPhase(this, () -> {
+                    count[0]++;
+                    if (count[0] == vivants.size()) fin.run();
+                });
             }
+        });
+        manager.ajouterAction(fin -> {
             for (CostReduction cr : switchReductions) {
                 cr.nouveauRound();
             }
@@ -575,7 +581,7 @@ public class Player {
         for (Character c : deck.getCarac()) {
             if (c != null) { // <--- LA PROTECTION EST ICI
                 // On vérifie si le personnage est mort
-                if (c.getCurrentHp() > 0) {
+                if (c.pv > 0) {
                     persoVivant++;
                 }
             }
@@ -590,7 +596,7 @@ public class Player {
      */
     public void convertirDiceVoulu(List<Dice> dices, Jeu jeu){
         for (Dice d: dices){
-            d.changerFace(getFront().getElement());
+            d.changerFace(getFront().element);
         }
     }
 
@@ -613,7 +619,7 @@ public class Player {
     // ----------------------------------------------
 
     public boolean checkEffect(EffectType effect){
-        for(Effect e: getFront().getData().listEffect){
+        for(Effect e: getFront().listEffect){
             if(e.getType() == effect) return true;
         }
         return false;
@@ -629,11 +635,11 @@ public class Player {
 
     public Character getNextCharacter() {
         for (int i = 0; i < getCharac().length; i++) {
-            if (getCharac()[i].getFront()) {
+            if (getCharac()[i].front) {
                 // On cherche le prochain personnage vivant
                 for (int j = 1; j < getCharac().length; j++) {
                     Character next = getCharac()[(i + j) % getCharac().length];
-                    if (next.isAlive()) return next; // ✅ uniquement vivant
+                    if (next.pv > 0) return next; // ✅ uniquement vivant
                 }
             }
         }
@@ -675,7 +681,7 @@ public class Player {
 
     public Character getFront(){
         for (Character c:getCharac()){
-            if (c.getFront()){
+            if (c.front){
                 return c;
             }
         }
@@ -718,7 +724,7 @@ public class Player {
 
     public Character getCharacterById(CharacterList id){
         for (Character c: getCharac()){
-            if (c.getId() == id) return c;
+            if (c.id == id) return c;
         }
         return null;
     }

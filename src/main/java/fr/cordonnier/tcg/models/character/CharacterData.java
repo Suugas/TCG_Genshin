@@ -19,8 +19,6 @@ public class CharacterData {
     private int stackUlt, currentHp;
     private List<Skill> skills;
     @JsonIgnore
-    public List<Cost> costReduction = new ArrayList<>(); //List de remise de cout
-    @JsonIgnore
     public List<CostReduction> costReductions = new ArrayList<>();
     @JsonIgnore
     public List<Effect> listEffect = new ArrayList<>();
@@ -94,11 +92,6 @@ public class CharacterData {
                 case ELECTRO -> elementApplied.add(Element.ELECTRO);
             }
         }
-    }
-
-    public static void heal(Character c, int x){
-        if (c.getData().getCurrentHp() + x <= c.getMaxHp()) c.setCurrentHp(c.getCurrentHp() + x);
-        else c.setCurrentHp(c.getMaxHp());
     }
 
     //----------------------------------------------

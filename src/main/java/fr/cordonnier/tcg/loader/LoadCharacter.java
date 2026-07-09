@@ -13,10 +13,17 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.character.CharacterList;
 
 public class LoadCharacter {
 
     public List<Character> loadCharac() {
+        List<Character> res = new ArrayList<>();
+        for (CharacterList ch: CharacterList.values()) res.add(Character.getCharacter(ch));
+
+        return res;
+
+        /*
         ObjectMapper mapper = new ObjectMapper();
 
         // --- 🌟 LE BOUCLIER ANTI-JAVAFX ABSOLU 🌟 ---
@@ -64,5 +71,7 @@ public class LoadCharacter {
         for (Character p : mesPersos) {
             System.out.println(p);
         }
+
+         */
     }
 }

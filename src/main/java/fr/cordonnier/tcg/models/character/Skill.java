@@ -24,23 +24,23 @@ import java.util.List;
 
 //@JsonIgnoreProperties(ignoreUnknown = true)
 public class Skill {
-    private String id;
-    private String name;
-    private String description;
-    private List<Cost> costs;
-    private DgtType dgtType;
-    private int dmg, heal;
-    private boolean giveUltStack;
+    public String id;
+    public String name;
+    public String description;
+    public List<Cost> costs;
+    public DgtType dgtType;
+    public int dmg, heal;
+    public boolean giveUltStack;
     @JsonIgnore
     public VBox skillView;
     @JsonIgnore
-    private Node costView;
+    public Node costView;
 
     public Skill(){
         costs = new ArrayList<>();
     }
 
-    public Skill(String id, String name, String description, List<Cost> cost, DgtType dgtType, int dmg, int heal) {
+    public Skill(String id, String name, String description, List<Cost> cost, DgtType dgtType, int dmg, int heal, boolean giveUltStack) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -51,13 +51,13 @@ public class Skill {
     }
 
     public static Skill copier(Skill skill) {
-        return new Skill(skill.getId(), skill.getName(), skill.getDescription(), skill.getCost(),  skill.dgtType, skill.dmg, skill.heal);
+        return new Skill(skill.getId(), skill.getName(), skill.getDescription(), skill.getCost(),  skill.dgtType, skill.dmg, skill.heal,  skill.giveUltStack);
     }
 
     public VBox getDisplaySkill(Jeu jeu, Player p, Character charac){
         // Affichage des costs
         HBox costDisplay = new HBox(1);
-        List<Cost> coutEffectif = Cost.appliquerReduction(costs, p.getFront().getData().costReductions);
+        List<Cost> coutEffectif = Cost.appliquerReduction(costs, p.getFront().costReductions);
         for(Cost c: coutEffectif){
             costDisplay.getChildren().add(c.getCostDisplay(c.isReduit()));
         }
@@ -66,7 +66,7 @@ public class Skill {
 
         // Affichage du Skill
         String BorderColor = "#c88c56";
-        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/skills/" + charac.getId() + "_" + this.id + ".png"));
+        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/characters/skills/" + this.id + ".png"));
         iv.setFitWidth(70);
         iv.setPreserveRatio(true);
         StackPane skillPane = new StackPane(iv);
@@ -85,17 +85,35 @@ public class Skill {
             if (p.playing && adversaire.getFront() != null) {
 
                 // ✅ Bloqué si le front actif est Frozen
-                if (p.getFront().isFrozen()) {
-                    System.out.println("Skill bloqué : " + p.getFront().getName() + " est Frozen !");
+                if (p.getFront().isEffectApplied(EffectType.FROZEN)) {
+                    System.out.println("Skill bloqué : " + p.getFront().name + " est Frozen !");
                     return;
                 }
 
+                List<Cost> coutDes = new ArrayList<>();
+                int coutEnergy = 0;
+                for (Cost c : coutEffectif) {
+                    if (c.getElement() == Element.ENERGY) coutEnergy += c.getQte();
+                    else coutDes.add(c);
+                }
+
+                if (coutEnergy > 0 && p.getFront().stackUlt < coutEnergy) {
+                    System.out.println("Pas assez d'énergie ! (" + p.getFront().stackUlt + "/" + coutEnergy + ")");
+                    return;
+                }
+
+                final int energyRequired = coutEnergy;
                 jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
 
-                jeu.displayDiceSelector(p, coutEffectif, true, () -> {
-                    p.getFront().getData().costReductions.forEach(cr -> {
+                jeu.displayDiceSelector(p, coutDes, true, () -> {
+                    p.getFront().costReductions.forEach(cr -> {
                         if (cr.estDisponible()) cr.consommer();
                     });
+
+                    if (energyRequired > 0) {
+                        p.getFront().stackUlt = 0;
+                    }
+
                     Character targetCharacter = adversaire.getFront();
                     if (targetCharacter != null) this.lancerSkill(targetCharacter, p, jeu);
                     else System.err.println("Error: No active character to attack.");
@@ -122,7 +140,7 @@ public class Skill {
                         "-fx-font-size: 20;" +
                         "-fx-font-weight: bold");
         // icon
-        ImageView icon = new ImageView(ImageCache.getImage("/images/cards/characters/skills/" + charac.getId() + "_" + this.id + ".png"));
+        ImageView icon = new ImageView(ImageCache.getImage("/images/cards/characters/skills/" + this.id + ".png"));
         icon.setFitWidth(50);
         icon.setPreserveRatio(true);
         // cost
@@ -166,28 +184,21 @@ public class Skill {
         if (jeu instanceof JeuCoop) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
         Character playingCharacter = p.getFront();
 
-        // Passif Ayaka — conversion PHYSICAL → CRYO si effet actif
         DgtType typeEffectif = this.dgtType;
-        if (this.id.equals("atk_1")
-                && playingCharacter.getData().getEffect(EffectType.Kamisato_Art_Senho) != null) {
-            typeEffectif = DgtType.CRYO;
-            playingCharacter.getData().listEffect
-                    .removeIf(e -> e.getType() == EffectType.Kamisato_Art_Senho);
-        }
 
         int dmg = this.dmg + playingCharacter.calculDmgBuff(typeEffectif, p);
 
         // Illusory Bubble — double les dégâts si skill
         if (this.id.contains("skill")
-                && playingCharacter.getData().getEffect(EffectType.Illusory_Bubble_Buff) != null) {
+                && playingCharacter.getEffect(EffectType.Illusory_Bubble_Buff) != null) {
             dmg *= 2;
-            playingCharacter.getData().listEffect
+            playingCharacter.listEffect
                     .removeIf(e -> e.getType() == EffectType.Illusory_Bubble_Buff);
         }
 
-        charac.getData().apply(typeEffectif);
+        charac.apply(typeEffectif);
         if (giveUltStack)
-            playingCharacter.getData().setStackUlt(playingCharacter.getData().getStackUlt() + 1);
+            playingCharacter.stackUlt++;
 
         jeu.skillSelected = null;
         jeu.plt.grid.applyCss();
@@ -197,7 +208,7 @@ public class Skill {
         this.animation(dmg, typeEffectifFinal, charac, p, jeu,
                 () -> {
                     // Ult Ayaka → Frostflake Seki no To
-                    if (playingCharacter.getId() == CharacterList.KAMISATO_AYAKA
+                    if (playingCharacter.id == CharacterList.KAMISATO_AYAKA
                             && this.id.equals("ult_1")) {
                         fr.cordonnier.tcg.models.cards.Card cardSeki = jeu.getApp().getCardByID(5002);
                         if (cardSeki != null) {
@@ -208,7 +219,7 @@ public class Skill {
                     }
 
                     // Skill Mona → Reflection
-                    if (playingCharacter.getId() == CharacterList.MONA
+                    if (playingCharacter.id == CharacterList.MONA
                             && this.id.equals("skill_1")) {
                         fr.cordonnier.tcg.models.cards.Card cardReflection = jeu.getApp().getCardByID(5003);
                         if (cardReflection != null) {
@@ -219,19 +230,19 @@ public class Skill {
                     }
 
                     // Ult Mona → Illusory Bubble
-                    if (playingCharacter.getId() == CharacterList.MONA
+                    if (playingCharacter.id == CharacterList.MONA
                             && this.id.equals("ult_1")) {
-                        playingCharacter.getData().listEffect.add(
+                        playingCharacter.listEffect.add(
                                 new Effect(EffectType.Illusory_Bubble_Buff, 1, -1, 0, EffectTag.BUFF));
                         jeu.plt.updateCharac(jeu, () -> {});
                     }
 
                     // ✅ Ganyu skill_1 — Trail of the Qilin : Ice Lotus (shield 2 usages)
-                    if (playingCharacter.getId() == CharacterList.GANYU
+                    if (playingCharacter.id == CharacterList.GANYU
                             && this.id.equals("skill_1")) {
-                        Effect iceLotus = playingCharacter.getData().getEffect(EffectType.Ice_Lotus);
+                        Effect iceLotus = playingCharacter.getEffect(EffectType.Ice_Lotus);
                         if (iceLotus == null) {
-                            playingCharacter.getData().listEffect.add(
+                            playingCharacter.listEffect.add(
                                     new Effect(EffectType.Ice_Lotus, 2, -1, 0, EffectTag.SHIELD));
                         } else {
                             iceLotus.setValue(2);
@@ -240,24 +251,22 @@ public class Skill {
                     }
 
                     // ✅ Ganyu atk_2 — Frostflake Arrow : 2 PIERCING sur le banc adverse
-                    if (playingCharacter.getId() == CharacterList.GANYU
+                    if (playingCharacter.id == CharacterList.GANYU
                             && this.id.equals("atk_2")) {
                         for (Character c : jeu.plt.getOtherPlayer(p).getCharac()) {
-                            if (c != null && c != charac && c.isAlive()) {
-                                c.setCurrentHp(c.getCurrentHp() -
-                                        c.calculDmgReceived(2, DgtType.PIERCING, p, jeu));
+                            if (c != null && c != charac && c.pv > 0) {
+                                c.pv -= c.calculDmgReceived(2, DgtType.PIERCING, p, jeu);
                             }
                         }
                         jeu.plt.updateCharac(jeu, () -> {});
                     }
 
                     // ✅ Ganyu ult_1 — Celestial Shower : 1 PIERCING banc + Sacred Cryo Pearl
-                    if (playingCharacter.getId() == CharacterList.GANYU
+                    if (playingCharacter.id == CharacterList.GANYU
                             && this.id.equals("ult_1")) {
                         for (Character c : jeu.plt.getOtherPlayer(p).getCharac()) {
-                            if (c != null && c != charac && c.isAlive()) {
-                                c.setCurrentHp(c.getCurrentHp() -
-                                        c.calculDmgReceived(1, DgtType.PIERCING, p, jeu));
+                            if (c != null && c != charac && c.pv > 0) {
+                                c.pv -= c.calculDmgReceived(1, DgtType.PIERCING, p, jeu);
                             }
                         }
                         fr.cordonnier.tcg.models.cards.Card pearl = jeu.getApp().getCardByID(5004);
@@ -270,9 +279,9 @@ public class Skill {
                     }
 
                     // Sacrificial Sword — 1 dé élémentaire après skill_1 (Once per Round)
-                    Effect sacrificial = playingCharacter.getData().getEffect(EffectType.Sacrificial_Sword);
+                    Effect sacrificial = playingCharacter.getEffect(EffectType.Sacrificial_Sword);
                     if (this.id.equals("skill_1") && sacrificial != null && sacrificial.status == 0) {
-                        p.getPool().getPool().add(new Dice(playingCharacter.getElement()));
+                        p.getPool().getPool().add(new Dice(playingCharacter.element));
                         jeu.plt.updatePool(p, jeu);
                         sacrificial.status = 1;
                     }
@@ -299,16 +308,16 @@ public class Skill {
         playingCharacter.affichageInGame.getParent().setViewOrder(-1);
         PauseTransition pause = new PauseTransition(Duration.millis(500));
 
-        ScaleTransition scale1 = new ScaleTransition(Duration.millis(500), playingCharacter.affichageInGame);
+        ScaleTransition scale1     = new ScaleTransition(Duration.millis(500), playingCharacter.affichageInGame);
         TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), playingCharacter.affichageInGame);
-        RotateTransition rotate1 = new RotateTransition(Duration.millis(300), playingCharacter.affichageInGame);
+        RotateTransition rotate1   = new RotateTransition(Duration.millis(300), playingCharacter.affichageInGame);
         ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
 
-        ScaleTransition scale2 = new ScaleTransition(Duration.millis(200), playingCharacter.affichageInGame);
+        ScaleTransition scale2     = new ScaleTransition(Duration.millis(200), playingCharacter.affichageInGame);
         TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), playingCharacter.affichageInGame);
         ParallelTransition parallel2 = new ParallelTransition(scale2, translate2);
 
-        RotateTransition rotate3 = new RotateTransition(Duration.millis(100), playingCharacter.affichageInGame);
+        RotateTransition rotate3   = new RotateTransition(Duration.millis(100), playingCharacter.affichageInGame);
         TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), playingCharacter.affichageInGame);
         ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
 
@@ -328,68 +337,39 @@ public class Skill {
         scale2.setToY(1);
         scale2.setToX(1);
         if (jeu.plt.isPlayer1(p)) {
-            translate2.setToY(-dY * (5 / 4));
-            translate2.setToX(-dX * (5 / 4));
+            translate2.setToY(-dY * (5.0 / 4));
+            translate2.setToX(-dX * (5.0 / 4));
         } else {
-            translate2.setToY(dY * (5 / 4));
-            translate2.setToX(dX * (5 / 4));
+            translate2.setToY(dY * (5.0 / 4));
+            translate2.setToX(dX * (5.0 / 4));
         }
 
         translate3.setToX(0);
         translate3.setToY(-15);
         rotate3.setByAngle(0);
 
-        if (playingCharacter.getId() == CharacterList.GANYU && id.equals("atk_2")) {
-            ActionManager animation = new ActionManager();
-            animation.ajouterAction(fin -> {
-                jeu.particleSystem.implosion(playingCharacter.getPos()[0], playingCharacter.getPos()[1], DgtType.getColor(dgtType), 200, 500);
-                PauseTransition pauseTir = new PauseTransition(Duration.millis(700));
-                pauseTir.setOnFinished(e -> {
-                    fin.run();
-                });
-                pauseTir.play();
-            });
-            animation.ajouterAction(fin -> {
-                jeu.particleSystem.shot(playingCharacter.getPos()[0], playingCharacter.getPos()[1], c.getPos()[0], c.getPos()[1], DgtType.getColor(dgtType), 5);
-                PauseTransition pauseTir = new PauseTransition(Duration.millis(200));
-                pauseTir.setOnFinished(e -> {
-                    fin.run();
-                });
-                pauseTir.play();
-            });
-            animation.jouerProchaineAction(() -> {
-                for (Character charac : jeu.plt.getOtherPlayer(p).getCharac())
-                    jeu.particleSystem.eteincel(charac.getPos()[0], charac.getPos()[1], DgtType.getColor(dgtType), 100, 5, 6);
-                c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, typeEffectif, p, jeu));
-                playingCharacter.declencherEffetsApresAction(p);
-                jeu.plt.updateCharacPlayer(jeu.plt.getOtherPlayer(p), jeu, () -> {
-                });
-                // :white_check_mark: apresAttaque remplace plt.finTour(app)
-                c.subirAttaqueAnimation(jeu, apresAttaque);
-                PauseTransition pauseTir = new PauseTransition(Duration.millis(500));
-                pauseTir.setOnFinished(e -> {
-                    actionFin.run();
-                });
-                pauseTir.play();
-            });
-        }else {
-            parallel1.setOnFinished(actionEvent -> parallel2.play());
+        parallel1.setOnFinished(actionEvent -> parallel2.play());
 
-            parallel2.setOnFinished(actionEvent -> {
-                parallel3.play();
-                jeu.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(typeEffectif), 100, 10, 5);
-                c.setCurrentHp(c.getCurrentHp() - c.calculDmgReceived(dmg, typeEffectif, p, jeu));
-                playingCharacter.declencherEffetsApresAction(p);
-                jeu.plt.updateCharacPlayer(jeu.plt.getOtherPlayer(p), jeu, () -> {
-                });
-                // ✅ apresAttaque remplace plt.finTour(jeu)
-                c.subirAttaqueAnimation(jeu, apresAttaque);
+        parallel2.setOnFinished(actionEvent -> {
+            parallel3.play();
+            jeu.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(typeEffectif), 100, 10, 5);
+            c.pv -= c.calculDmgReceived(dmg, typeEffectif, p, jeu);
+            playingCharacter.declencherEffetsApresAction(p);
+
+            // ✅ subirAttaqueAnimation est le dernier à finir (225ms > parallel3 100ms)
+            // Tout se passe dans son callback pour éviter les remplacements de nodes pendant l'animation
+            c.subirAttaqueAnimation(jeu, () -> {
+                actionFin.run();                                                        // effets personnage (invocations, Ice Lotus, etc.)
+                jeu.plt.updateCharacPlayer(jeu.plt.getOtherPlayer(p), jeu, () -> {}); // ✅ HP défenseur mis à jour après animation
+                jeu.plt.updateCharacPlayer(p, jeu, () -> {});                         // ✅ stackUlt attaquant mis à jour après animation
+                apresAttaque.run();                                                     // → finTour
             });
+        });
 
-            parallel3.setOnFinished(actionEvent -> actionFin.run());
+        // ✅ parallel3 ne déclenche plus rien — actionFin déplacé dans subirAttaqueAnimation
+        parallel3.setOnFinished(actionEvent -> {});
 
-            parallel1.play();
-        }
+        parallel1.play();
     }
 
     //----------------------------------------------

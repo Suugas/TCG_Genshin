@@ -291,17 +291,15 @@ public class PlateauLocal extends Plateau{
     //-----------------------------------------------
     //-----------------------------------------------
 
-    public void finTour(Jeu jeu){
+    public void finTour(Jeu jeu) {
         System.out.println("--- FIN DE TOUR ---");
         jeu.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
 
         Player joueurActuel = getPlayingPlayer();
-        joueurActuel.finTour(jeu);
+        // ❌ Supprimer : joueurActuel.finTour();
 
-        // 1. SÉCURITÉ : Si la partie est finie (équipe décimée), on arrête tout de suite
         if (jeu.testFin()) return;
 
-        // 2. IDENTIFICATION DU PROCHAIN JOUEUR
         RotateTransition flecheRotation = new RotateTransition(Duration.seconds(0.5), this.sablier.getChildren().get(1));
         Player prochainJoueur;
         if (getOtherPlayer(joueurActuel) == jeu.nextPlayer) {
@@ -311,63 +309,50 @@ public class PlateauLocal extends Plateau{
             flecheRotation.setByAngle(180);
         }
 
-        // On bloque immédiatement le joueur qui vient de terminer
         joueurActuel.skillState = 0;
         joueurActuel.playing = false;
         updateCharac(jeu, () -> {});
         resetPlayer(jeu);
 
-        // ==========================================
-        // 🌟 FILE D'ATTENTE DES ACTIONS (ActionManager)
-        // ==========================================
         ActionManager actions = new ActionManager();
 
-        // 🎬 ÉTAPE 1 : Joueur actuel mort ?
+        // ✅ ÉTAPE 0 : onEndTurn de chaque personnage du joueur actuel
+        actions.ajouterAction(fin -> joueurActuel.finTour(fin));
+
+        // ÉTAPE 1 : Joueur actuel mort ?
         actions.ajouterAction(fin -> {
-            if (joueurActuel.getFront() != null && !joueurActuel.getFront().isAlive()) {
+            if (joueurActuel.getFront() != null && !(joueurActuel.getFront().pv > 0))
                 jeu.displayCharacterSelector(joueurActuel, fin);
-            } else {
-                fin.run();
-            }
+            else fin.run();
         });
 
-        // 🎬 ÉTAPE 2 : Adversaire mort ? (même s'il a déjà passé son tour)
+        // ÉTAPE 2 : Adversaire mort ?
         actions.ajouterAction(fin -> {
             Player adversaire = getOtherPlayer(joueurActuel);
-            if (adversaire.getFront() != null && !adversaire.getFront().isAlive()) {
+            if (adversaire.getFront() != null && !(adversaire.getFront().pv > 0))
                 jeu.displayCharacterSelector(adversaire, fin);
-            } else {
-                fin.run();
-            }
+            else fin.run();
         });
 
-        // 🎬 ÉTAPE 3 : Animations du Sablier et Annonceur ("Your Turn")
+        // ÉTAPE 3 : Sablier + annonceur
         actions.ajouterAction(fin -> {
             int duree = 2;
-            if (jeu.nextPlayer == null) {
+            if (jeu.nextPlayer == null)
                 duree = Announcer.getAnnouncer(Announcer.TURN, jeu, prochainJoueur);
-            }
-
-            // On tourne la flèche
             flecheRotation.play();
-
             PauseTransition pauseSablier = new PauseTransition(Duration.seconds(0.5));
-            pauseSablier.setOnFinished(event -> updateSablier(jeu));
+            pauseSablier.setOnFinished(e -> updateSablier(jeu));
             pauseSablier.play();
-
-            // On attend que l'annonce ("Your Turn") disparaisse avant de rendre la main
             PauseTransition pauseAnnonce = new PauseTransition(Duration.seconds(duree));
-            pauseAnnonce.setOnFinished(event -> fin.run());
+            pauseAnnonce.setOnFinished(e -> fin.run());
             pauseAnnonce.play();
         });
 
-        // 🎬 ÉTAPE 4 : Rendre le contrôle au prochain joueur
+        // ÉTAPE 4 : Prochain joueur joue
         actions.jouerProchaineAction(() -> {
             prochainJoueur.playing = true;
             prochainJoueur.skillState = 1;
-
             jeu.entre2Tour = false;
-
             updateCharac(jeu, () -> {});
             updateMain(jeu);
         });
@@ -468,7 +453,7 @@ public class PlateauLocal extends Plateau{
         for (Character c : p.getCharac()) {
             if (c != null) {
                 Node affichage = c.affichageCardJeu(p, jeu, actionSuivante);
-                if (c.getFront()) {
+                if (c.front) {
                     affichage.setTranslateY(-30);
                 }
                 hB.getChildren().add(affichage);

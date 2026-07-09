@@ -42,13 +42,13 @@ public class EquipementCard extends Card{
         jeu.plt.cardClicked = false;
 
         // ✅ Même correction
-        List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
+        List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().costReductions);
 
         Runnable action = () -> {
             String carte = "null";
             String character = "null";
             if (card != null) carte = (jeu.getPlayerHoldCard(card) == jeu.p1 ? 0 : 1) + ":" + jeu.getProvenanceCard(card) + ":" + card.getId();
-            if (c != null) character = jeu.getPlayerHoldCharac(c) + ":" + c.getId();
+            if (c != null) character = jeu.getPlayerHoldCharac(c) + ":" + c.id;
             jeu.sendToNet("card." + getId() + "." + carte + "." + character);
             afterExec(p, jeu, card, c).run();
         };
@@ -81,46 +81,46 @@ public class EquipementCard extends Card{
 
             case 2004 -> {
                 CostReduction reduction = new CostReduction(List.of(new Cost(Element.HYDRO, 1)), 1, 1);
-                charac.getData().costReductions.add(reduction);
+                charac.costReductions.add(reduction);
                 this.costReductionRef = reduction;
             }
             case 2005 -> {
                 CostReduction reduction = new CostReduction(List.of(new Cost(Element.CRYO, 1)), 1, 1);
-                charac.getData().costReductions.add(reduction);
+                charac.costReductions.add(reduction);
                 this.costReductionRef = reduction;
             }
             case 2006 -> {
                 CostReduction reduction = new CostReduction(List.of(new Cost(Element.CRYO, 1)), 1, 1);
-                charac.getData().costReductions.add(reduction);
+                charac.costReductions.add(reduction);
                 this.costReductionRef = reduction;
             }
             case 2007 -> {
                 CostReduction reduction = new CostReduction(List.of(new Cost(Element.HYDRO, 1)), 1, 1);
-                charac.getData().costReductions.add(reduction);
+                charac.costReductions.add(reduction);
                 this.costReductionRef = reduction;
             }
             // Prophecy of Submersion — déclenche l'ult de Mona avec animation
             case 2008 -> {
                 Player adversaire = jeu.plt.getOtherPlayer(p);
                 if (adversaire.getFront() != null) {
-                    for (Skill s : charac.getData().getSkills()) {
+                    for (Skill s : charac.skills) {
                         if (s.getId().equals("ult_1")) {
                             int dmg = s.getDmg() + charac.calculDmgBuff(DgtType.HYDRO, p);
 
                             // Illusory Bubble si déjà actif
-                            if (charac.getData().getEffect(EffectType.Illusory_Bubble_Buff) != null) {
+                            if (charac.getEffect(EffectType.Illusory_Bubble_Buff) != null) {
                                 dmg *= 2;
-                                charac.getData().listEffect
+                                charac.listEffect
                                         .removeIf(e -> e.getType() == EffectType.Illusory_Bubble_Buff);
                             }
 
-                            adversaire.getFront().getData().apply(DgtType.HYDRO);
+                            adversaire.getFront().apply(DgtType.HYDRO);
 
                             // ✅ Animation sans finTour via la surcharge
                             s.animation(dmg, DgtType.HYDRO, adversaire.getFront(), p, jeu,
                                     () -> {
                                         // Illusory Bubble créé après l'animation
-                                        charac.getData().listEffect.add(
+                                        charac.listEffect.add(
                                                 new Effect(EffectType.Illusory_Bubble_Buff, 1, -1, 0, EffectTag.BUFF));
                                         jeu.plt.updateCharac(jeu, () -> {});
                                     },
@@ -139,7 +139,7 @@ public class EquipementCard extends Card{
             // Sacrificial Sword
             case 2010 -> {
                 // +1 DMG géré dans calculDmgBuff via l'effet
-                charac.getData().listEffect.add(
+                charac.listEffect.add(
                         new Effect(EffectType.Sacrificial_Sword, 1, -1, 0, EffectTag.BUFF)
                 );
             }

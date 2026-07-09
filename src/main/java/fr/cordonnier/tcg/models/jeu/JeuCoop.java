@@ -1118,7 +1118,7 @@ public class JeuCoop extends Jeu {
 
     public void displayCharacterSelector(Player p, Runnable finAction){
         Announcer.getAnnouncer(Announcer.CHOOSING_CHARAC_IF_DEAD, this, p);
-        p.getFront().setFront(false);
+        p.getFront().front = false;
         System.out.println("Front ? : " + p.getFront() == null);
         plt.updateCharac(this, finAction);
     }

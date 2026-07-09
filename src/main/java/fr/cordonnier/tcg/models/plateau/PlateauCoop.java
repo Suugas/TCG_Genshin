@@ -292,23 +292,16 @@ public class PlateauCoop extends Plateau{
     //-----------------------------------------------
     //-----------------------------------------------
 
-    public void finTour(Jeu jeu){
+    public void finTour(Jeu jeu) {
         System.out.println("--- FIN DE TOUR ---");
         jeu.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
 
         Player joueurA = getPlayingPlayer();
-
-        // ✅ SÉCURITÉ ANTI-CRASH RÉSEAU : Si personne ne jouait mais qu'on arrive là,
-        // c'est forcément le joueur distant qui vient de forcer son attaque.
-        if (joueurA == null) {
-            joueurA = listPlayers[0];
-        }
+        if (joueurA == null) joueurA = listPlayers[0];
         Player joueurActuel = joueurA;
 
-        // 1. SÉCURITÉ : Si la partie est finie (équipe décimée), on arrête tout de suite
         if (jeu.testFin()) return;
 
-        // 2. IDENTIFICATION DU PROCHAIN JOUEUR
         RotateTransition flecheRotation = new RotateTransition(Duration.seconds(0.5), this.sablier.getChildren().get(1));
         Player prochainJoueur;
         if (getOtherPlayer(joueurActuel) == jeu.nextPlayer) {
@@ -318,63 +311,74 @@ public class PlateauCoop extends Plateau{
             flecheRotation.setByAngle(180);
         }
 
-        // On bloque immédiatement le joueur qui vient de terminer
         joueurActuel.skillState = 0;
         joueurActuel.playing = false;
         updateCharac(jeu, () -> {});
         resetPlayer(jeu);
 
-        // ==========================================
-        // 🌟 FILE D'ATTENTE DES ACTIONS (ActionManager)
-        // ==========================================
         ActionManager actions = new ActionManager();
 
-        // 🎬 ÉTAPE 1 : Joueur actuel mort ?
+        // ✅ ÉTAPE 0 : onEndTurn uniquement pour J2 (joueur local)
+        // J1 distant gère ses propres onEndTurn de son côté
         actions.ajouterAction(fin -> {
-            if (joueurActuel.getFront() != null && !joueurActuel.getFront().isAlive()) {
-                jeu.displayCharacterSelector(joueurActuel, fin);
+            if (!isPlayer1(joueurActuel)) {
+                joueurActuel.finTour(fin); // ✅ J2 local → hook onEndTurn
+            } else {
+                fin.run(); // J1 distant → on ne touche pas à ses persos
+            }
+        });
+
+        // ÉTAPE 1 : Front du joueur actuel mort ?
+        actions.ajouterAction(fin -> {
+            if (joueurActuel.getFront() != null && !(joueurActuel.getFront().pv > 0)) {
+                // ✅ En coop : sélection seulement si c'est J2 (joueur local)
+                if (!isPlayer1(joueurActuel)) {
+                    jeu.displayCharacterSelector(joueurActuel, fin);
+                } else {
+                    // J1 mort → on attend que le réseau envoie son switch
+                    fin.run();
+                }
             } else {
                 fin.run();
             }
         });
 
-        // 🎬 ÉTAPE 2 : Adversaire mort ? (même s'il a déjà passé son tour)
+        // ÉTAPE 2 : Front de l'adversaire mort ?
         actions.ajouterAction(fin -> {
             Player adversaire = getOtherPlayer(joueurActuel);
-            if (adversaire.getFront() != null && !adversaire.getFront().isAlive()) {
-                jeu.displayCharacterSelector(adversaire, fin);
+            if (adversaire.getFront() != null && !(adversaire.getFront().pv > 0)) {
+                // ✅ En coop : sélection seulement si l'adversaire est J2 (joueur local)
+                if (!isPlayer1(adversaire)) {
+                    jeu.displayCharacterSelector(adversaire, fin);
+                } else {
+                    // J1 adversaire mort → le réseau gère son switch
+                    fin.run();
+                }
             } else {
                 fin.run();
             }
         });
 
-        // 🎬 ÉTAPE 3 : Animations du Sablier et Annonceur ("Your Turn")
+        // ÉTAPE 3 : Sablier + annonceur
         actions.ajouterAction(fin -> {
             int duree = 2;
-            if (jeu.nextPlayer == null) {
+            if (jeu.nextPlayer == null)
                 duree = Announcer.getAnnouncer(Announcer.TURN, jeu, prochainJoueur);
-            }
-
-            // On tourne la flèche
             flecheRotation.play();
-
             PauseTransition pauseSablier = new PauseTransition(Duration.seconds(0.5));
-            pauseSablier.setOnFinished(event -> updateSablier(jeu));
+            pauseSablier.setOnFinished(e -> updateSablier(jeu));
             pauseSablier.play();
-
-            // On attend que l'annonce ("Your Turn") disparaisse avant de rendre la main
             PauseTransition pauseAnnonce = new PauseTransition(Duration.seconds(duree));
-            pauseAnnonce.setOnFinished(event -> fin.run());
+            pauseAnnonce.setOnFinished(e -> fin.run());
             pauseAnnonce.play();
         });
 
-        // 🎬 ÉTAPE 4 : Rendre le contrôle au prochain joueur
+        // ÉTAPE 4 : Prochain joueur joue
         actions.jouerProchaineAction(() -> {
             prochainJoueur.playing = true;
-            prochainJoueur.skillState = 1;
-
+            // ✅ En coop : skillState = 1 seulement pour J2 (joueur local)
+            prochainJoueur.skillState = isPlayer1(prochainJoueur) ? 0 : 1;
             jeu.entre2Tour = false;
-
             updateCharac(jeu, () -> {});
             updateMain(jeu);
         });
@@ -510,19 +514,19 @@ public class PlateauCoop extends Plateau{
     }
 
     public boolean conditionEquipement(EquipementCard c, fr.cordonnier.tcg.models.character.Character charac) {
-        System.out.println("Talent : " + charac.getData().talent + " - Weapon : " + charac.getData().weapon + " - Arte : " + charac.getData().arte);
+        System.out.println("Talent : " + charac.talent + " - Weapon : " + charac.weapon + " - Arte : " + charac.arte);
 
         // ✅ Vérification de l'emplacement (avec -> pour éviter le fall-through)
         switch (c.getType()) {
-            case TALENT -> { if (charac.getData().talent != null) return false; }
-            case WEAPON -> { if (charac.getData().weapon != null) return false; }
-            case ARTEFACT -> { if (charac.getData().arte != null) return false; }
+            case TALENT -> { if (charac.talent != null) return false; }
+            case WEAPON -> { if (charac.weapon != null) return false; }
+            case ARTEFACT -> { if (charac.arte != null) return false; }
         }
 
         // ✅ Cartes spécifiques à un personnage
-        if (c.getId() == 2008 && charac.getId() != CharacterList.MONA) return false;
-        if (c.getId() == 2009 && charac.getId() != CharacterList.KAMISATO_AYAKA) return false;
-        if (c.getId() == 2010 && !charac.getArme().equalsIgnoreCase("sword")) return false;
+        if (c.getId() == 2008 && charac.id != CharacterList.MONA) return false;
+        if (c.getId() == 2009 && charac.id != CharacterList.KAMISATO_AYAKA) return false;
+        if (c.getId() == 2010 && !charac.arme.equalsIgnoreCase("sword")) return false;
 
         return true;
     }
@@ -581,7 +585,7 @@ public class PlateauCoop extends Plateau{
     public void displayIndicWoodenSword(Player p, Jeu jeu, EventCard c) {
         for (fr.cordonnier.tcg.models.character.Character charac : p.getCharac()) {
             // On ne propose que les personnages vivants
-            if (charac.getCurrentHp() <= 0) continue;
+            if (charac.pv <= 0) continue;
 
             // SETUP
             Region affichage = new Region();
@@ -718,7 +722,7 @@ public class PlateauCoop extends Plateau{
         for (Character c : p.getCharac()) {
             if (c != null) {
                 Node affichage = c.affichageCardJeu(p, jeu, actionSuivante);
-                if (c.getFront()) {
+                if (c.front) {
                     affichage.setTranslateY(-30);
                 }
                 hB.getChildren().add(affichage);

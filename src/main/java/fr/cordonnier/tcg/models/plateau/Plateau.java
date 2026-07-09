@@ -339,19 +339,19 @@ public abstract class Plateau{
     }
 
     public boolean conditionEquipement(EquipementCard c, Character charac) {
-        System.out.println("Talent : " + charac.getData().talent + " - Weapon : " + charac.getData().weapon + " - Arte : " + charac.getData().arte);
+        System.out.println("Talent : " + charac.talent + " - Weapon : " + charac.weapon + " - Arte : " + charac.arte);
 
         // ✅ Vérification de l'emplacement (avec -> pour éviter le fall-through)
         switch (c.getType()) {
-            case TALENT -> { if (charac.getData().talent != null) return false; }
-            case WEAPON -> { if (charac.getData().weapon != null) return false; }
-            case ARTEFACT -> { if (charac.getData().arte != null) return false; }
+            case TALENT -> { if (charac.talent != null) return false; }
+            case WEAPON -> { if (charac.weapon != null) return false; }
+            case ARTEFACT -> { if (charac.arte != null) return false; }
         }
 
         // ✅ Cartes spécifiques à un personnage
-        if (c.getId() == 2008 && charac.getId() != CharacterList.MONA) return false;
-        if (c.getId() == 2009 && charac.getId() != CharacterList.KAMISATO_AYAKA) return false;
-        if (c.getId() == 2010 && !charac.getArme().equalsIgnoreCase("sword")) return false;
+        if (c.getId() == 2008 && charac.id != CharacterList.MONA) return false;
+        if (c.getId() == 2009 && charac.id != CharacterList.KAMISATO_AYAKA) return false;
+        if (c.getId() == 2010 && !charac.arme.equalsIgnoreCase("sword")) return false;
 
         return true;
     }
@@ -410,7 +410,7 @@ public abstract class Plateau{
     public void displayIndicWoodenSword(Player p, Jeu jeu, EventCard c) {
         for (fr.cordonnier.tcg.models.character.Character charac : p.getCharac()) {
             // On ne propose que les personnages vivants
-            if (charac.getCurrentHp() <= 0) continue;
+            if (charac.pv <= 0) continue;
 
             // SETUP
             Region affichage = new Region();
@@ -547,7 +547,7 @@ public abstract class Plateau{
         for (Character c : p.getCharac()) {
             if (c != null) {
                 Node affichage = c.affichageCardJeu(p, jeu, actionSuivante);
-                if (c.getFront()) {
+                if (c.front) {
                     affichage.setTranslateY(-30);
                 }
                 hB.getChildren().add(affichage);

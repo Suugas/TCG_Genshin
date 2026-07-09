@@ -40,13 +40,13 @@ public class EventCard extends Card{
         jeu.plt.cardClicked = false;
 
         // ✅ Même correction ici
-        List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
+        List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().costReductions);
 
         Runnable action = () -> {
             String carte = "null";
             String character = "null";
             if (card != null) carte = (jeu.getPlayerHoldCard(card) == jeu.p1 ? 0 : 1) + ":" + jeu.getProvenanceCard(card) + ":" + card.getId();
-            if (charac != null) character = jeu.getPlayerHoldCharac(charac) + ":" + charac.getId();
+            if (charac != null) character = jeu.getPlayerHoldCharac(charac) + ":" + charac.id;
             jeu.sendToNet("card." + getId() + "." + carte + "." + character);
             afterExec(p, jeu, card, charac).run();
         };
@@ -96,8 +96,8 @@ public class EventCard extends Card{
                 if (nbD >= 3) {
                     System.out.println("heal");
                     Character persoAHeal = p.getFront();
-                    for (Character c: p.getCharac()) if (c.getCurrentHp() < persoAHeal.getCurrentHp()) persoAHeal = c;
-                    persoAHeal.setCurrentHp(persoAHeal.getCurrentHp() + 2);
+                    for (Character c: p.getCharac()) if (c.pv < persoAHeal.pv) persoAHeal = c;
+                    persoAHeal.pv += 2;
                 }
                 p.getSum().remove(card);
                 jeu.plt.updateSumm(jeu, p);
@@ -126,9 +126,9 @@ public class EventCard extends Card{
             }
             // Called In For Cleanup
             case 3002 -> {
-                if (p.getFront().getData().getEffect(EffectType.Called_In_For_Cleanup) == null)
+                if (p.getFront().getEffect(EffectType.Called_In_For_Cleanup) == null)
                     p.getFront().applyEffect(new Effect(EffectType.Called_In_For_Cleanup, 1, -1, 1, EffectTag.BUFF));
-                else p.getFront().getData().getEffect(EffectType.Called_In_For_Cleanup).setValue(2);
+                else p.getFront().getEffect(EffectType.Called_In_For_Cleanup).setValue(2);
                 jeu.plt.updateCharacPlayer(p, jeu, () -> {});
             }
             // Yumemi Style Special Snacks
@@ -142,10 +142,10 @@ public class EventCard extends Card{
 
                 // 1. Heal de 2 PV (sans dépasser le max)
                 int nouveauxHp = Math.min(
-                        cible.getCurrentHp() + 2,
-                        cible.getMaxHp()
+                        cible.pv + 2,
+                        cible.pvMax
                 );
-                cible.setCurrentHp(nouveauxHp);
+                cible.pv = nouveauxHp;
 
                 // 2. Générer 2 dés élémentaires aléatoires
                 Dice d1 = new Dice(Dice.lancer());

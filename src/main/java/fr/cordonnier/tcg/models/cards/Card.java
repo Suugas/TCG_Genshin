@@ -65,13 +65,13 @@ public abstract class Card {
         jeu.plt.updateCharac(jeu, () -> {});
 
         // ✅ On calcule le coût effectif avec les réductions du personnage actif
-        List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().getData().costReductions);
+        List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().costReductions);
 
         Runnable action = () -> {
             String carte = "null";
             String character = "null";
             if (card != null) carte = (jeu.getPlayerHoldCard(card) == jeu.p1 ? 0 : 1) + ":" + jeu.getProvenanceCard(card) + ":" + card.getId();
-            if (charac != null) character = jeu.getPlayerHoldCharac(charac) + ":" + charac.getId();
+            if (charac != null) character = jeu.getPlayerHoldCharac(charac) + ":" + charac.id;
             jeu.sendToNet("card." + getId() + "." + carte + "." + character);
             afterExec(p, jeu, card, charac).run();
         };
@@ -89,7 +89,7 @@ public abstract class Card {
     public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
         return () -> {
             jeu.plt.displayPlayingCard(this, p, jeu, () -> {
-                p.getFront().getData().costReductions.forEach(cr -> {
+                p.getFront().costReductions.forEach(cr -> {
                     if (cr.estDisponible()) cr.consommer();
                 });
                 p.useCard(this, jeu, null);

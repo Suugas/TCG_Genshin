@@ -118,7 +118,7 @@ public class DicePool {
                 }
             }else if (c.getElement() == Element.ENERGY){
                 System.out.println("Energy");
-                if (c.getQte() < p.getFront().getData().getStackUlt()) return null;
+                if (c.getQte() < p.getFront().stackUlt) return null;
                 else ult = true;
             } else if (c.getElement() == Element.MATCHING) {
                 // Trouver l'élément majoritaire dans le pool (hors OMNI)
@@ -166,7 +166,7 @@ public class DicePool {
                 else return null;
             }
         }
-        if (ult) p.getFront().getData().setStackUlt(0);
+        if (ult) p.getFront().stackUlt = 0;
         return res;
     }
 

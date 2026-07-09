@@ -2,63 +2,77 @@ package fr.cordonnier.tcg.models.character;
 
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.EquipementCard;
+import fr.cordonnier.tcg.models.cards.Summons;
+import fr.cordonnier.tcg.models.character.characters.*;
+import fr.cordonnier.tcg.models.character.characters.ganyu.Ganyu;
+import fr.cordonnier.tcg.models.character.characters.kamisato_ayaka.KamisatoAyaka;
+import fr.cordonnier.tcg.models.character.characters.mona.Mona;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.models.jeu.JeuLocal;
-import fr.cordonnier.tcg.models.plateau.Plateau;
 import fr.cordonnier.tcg.models.plateau.PlateauCoop;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.ImageCache;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import fr.cordonnier.tcg.models.cards.Summons;
 import javafx.animation.*;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-
-import fr.cordonnier.tcg.App;
-import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 import java.util.*;
 
-//@JsonIgnoreProperties(ignoreUnknown = true)
-public class Character {
-
-    private CharacterList id;
-    private String name;
-    private Element element;
-    private String arme;
-    private int maxHp;
-    private CharacterData data;
-    @JsonIgnore
+public abstract class Character {
+    public CharacterList id;
+    public String name;
+    public int pv;
+    public int pvMax;
+    public List<Skill> skills;
+    public List<CostReduction> costReductions = new ArrayList<>();
+    public Element element;
+    public String arme;
+    public EquipementCard weapon, arte, talent;
+    public Set<Element> elementApplied = new HashSet<>();
+    public List<Effect> listEffect = new ArrayList<>();
+    public boolean front;
     public StackPane affichageInGame;
+    public int stackUlt;
 
-    public Character(){}
+    public Character() {}
+
+    public Character(CharacterList id, String name, int pv, int pvMax, List<Skill> skills, Element element, String arme) {
+        this.id = id;
+        this.name = name;
+        this.pv = pv;
+        this.pvMax = pvMax;
+        this.skills = skills;
+        this.element = element;
+        this.arme = arme;
+        this.stackUlt = 0;
+    }
 
     // Dans Character.java
     public Character(Character other) {
         this.id = other.id;
         this.name = other.name;
+        this.pv = other.pv;
+        this.pvMax = other.pvMax;
+        this.skills = other.skills;
         this.element = other.element;
         this.arme = other.arme;
-        this.maxHp = other.maxHp;
-        this.data = new CharacterData(other.getData());
     }
 
     public Node affichageCard(){
-        String path = "/images/cards/characters/" + this.getId().toString() + "_character_card.png";
+        String path = "/images/cards/characters/" + this.id.toString().toLowerCase() + "_character_card.png";
 
         Image img = ImageCache.getImage(path);
         ImageView iv = new ImageView(img);
@@ -70,11 +84,10 @@ public class Character {
     }
 
     public StackPane affichageCardJeu(Player p, Jeu jeu, Runnable actionSuivante){
-        if (getData().getCurrentHp() <= 0){
+        if (this.pv <= 0){
             return new StackPane(affichageCard());
         }
-        data.affichageElementApplied();
-        String path = "/images/cards/characters/" + this.getId().toString() + "_character_card.png";
+        String path = "/images/cards/characters/" + this.id.toString() + "_character_card.png";
 
         // 1. L'image de fond
         Image img = ImageCache.getImage(path);
@@ -83,10 +96,10 @@ public class Character {
         iv.setPreserveRatio(true);
 
         // Les badges de pv et d'indications de stuff
-        VBox hpBox = data.getDisplayBadge();
+        VBox hpBox = getDisplayBadge();
 
         // Les stack d'Ult
-        VBox stackUlt = data.getDisplayStackUlt();
+        VBox stackUlt = getDisplayStackUlt();
         StackPane.setAlignment(stackUlt, Pos.TOP_RIGHT);
         StackPane.setMargin(stackUlt, new Insets(15, -26, 0, 0));
 
@@ -96,14 +109,15 @@ public class Character {
         cardLayout.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
         // On définit les ELEMENTS appliqué
-        getData().hBEleAppl.setAlignment(Pos.TOP_CENTER);
-        StackPane.setAlignment(getData().hBEleAppl, Pos.TOP_CENTER);
-        StackPane.setMargin(getData().hBEleAppl, new Insets(-35, 0, 0, 0));
+        HBox hBEleAppl = this.affichageElementApplied();
+        hBEleAppl.setAlignment(Pos.TOP_CENTER);
+        StackPane.setAlignment(hBEleAppl, Pos.TOP_CENTER);
+        StackPane.setMargin(hBEleAppl, new Insets(-35, 0, 0, 0));
 
-        cardLayout.getChildren().addAll(iv, hpBox, stackUlt, getData().hBEleAppl, getData().affichageEffect());
+        cardLayout.getChildren().addAll(iv, hpBox, stackUlt, hBEleAppl, affichageEffect());
 
         // On définit l'effet FROZEN
-        if (isFrozen()){
+        if (isEffectApplied(EffectType.FROZEN)){
             VBox fr = new VBox();
             fr.setAlignment(Pos.CENTER);
             fr.setStyle("-fx-background-color: rgba(226,252,251,0.5); -fx-border-radius: 5%;");
@@ -124,9 +138,9 @@ public class Character {
             if (p.getFront() == null && jeu.plt != null && (!jeu.plt.isPlayer1(p) || jeu instanceof JeuLocal)) {
                 if (jeu.gameState == 0){
                     System.out.println(p);
-                    this.data.setInFront(true);
-                    jeu.sendToNet("switch." + this.getId());
-                    System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
+                    p.switchFront(this, jeu);
+                    jeu.sendToNet("switch." + this.id);
+                    System.out.println("Carte cliquée : " + this.name + " (ID: " + this.id + ")");
                     if (jeu.plt.getOtherPlayer(p).getFront() != null) {
                         ActionManager actionManager = new ActionManager();
                         actionManager.ajouterAction(fin -> {
@@ -145,8 +159,8 @@ public class Character {
                     displaySkillCharac(p, jeu);
                 }else if (jeu.gameState == 2 || jeu.gameState == 1){
                     System.out.println(p);
-                    this.data.setInFront(true);
-                    System.out.println("Carte cliquée : " + this.getName() + " (ID: " + this.getId() + ")");
+                    p.switchFront(this, jeu);
+                    System.out.println("Carte cliquée : " + this.name + " (ID: " + this.name + ")");
                     jeu.plt.updateCharac(jeu, () -> {});
                     displaySkillCharac(p, jeu);
                     actionSuivante.run();
@@ -159,18 +173,17 @@ public class Character {
                     if (p.carteSelected != null) {
                         if (p.carteSelected instanceof EquipementCard) {
                             switch (((EquipementCard) p.carteSelected).getType()){
-                                case TALENT -> { if (this.getData().talent != null) return; }
-                                case WEAPON -> { if (this.getData().weapon != null) return; }
-                                case ARTEFACT -> { if (this.getData().arte != null) return; }
+                                case TALENT -> { if (this.talent != null) return; }
+                                case WEAPON -> { if (this.weapon != null) return; }
+                                case ARTEFACT -> { if (this.arte != null) return; }
                             }
                         }
                         return; // 🌟 On arrête ici, on ne veut SURTOUT PAS ouvrir le menu de switch
                     }
 
                     // CAS 2 : LE PERSONNAGE ACTIF EST MORT (Remplacement forcé)
-                    if (!p.getFront().isAlive()) {
-                        p.getFront().setFront(false);
-                        setFront(true);
+                    if (p.getFront().pv <= 0) {
+                        p.switchFront(this, jeu);
                         jeu.plt.updateCharac(jeu, () -> {});
                         displaySkillCharac(p, jeu);
                         return; // 🌟 On s'arrête ici
@@ -215,7 +228,7 @@ public class Character {
 
         cardLayout.setCursor(Cursor.HAND);
         if (p.getFront() == null && jeu.plt != null && (!jeu.plt.isPlayer1(p) || jeu instanceof JeuLocal)) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
-        affichageInGame = cardLayout;
+        this.affichageInGame = cardLayout;
         return affichageInGame;
     }
 
@@ -248,7 +261,7 @@ public class Character {
                 if (Cost.calculerQte(coutEffectif) < Cost.calculerQte(coutBase)) {
                     p.switchReductions.forEach(cr -> { if (cr.estDisponible()) cr.consommer(); });
                 }
-                jeu.sendToNet("switch." + getId());
+                jeu.sendToNet("switch." + this.id);
                 p.effectuerSwitch(jeu, this, () -> {
                     p.boutonSwitchActive = false;
                     p.switchFront(this, jeu);
@@ -282,7 +295,7 @@ public class Character {
                 HBox skillsBox = new HBox(5);
                 if (!(jeu.plt instanceof PlateauCoop && jeu.plt.isPlayer1(p))) {
                     // Assemblage et affichage
-                    for (Skill s : getData().getSkills()) skillsBox.getChildren().add(s.getDisplaySkill(jeu, p, this));
+                    for (Skill s : skills) skillsBox.getChildren().add(s.getDisplaySkill(jeu, p, this));
                 }
                 skillsBox.setAlignment(Pos.BOTTOM_CENTER);
                 skillsBox.setId("skills_" + p.getName());
@@ -315,7 +328,173 @@ public class Character {
     }
 
     public void applyEffect(Effect e){
-        getData().listEffect.add(e);
+        listEffect.add(e);
+    }
+
+    public HBox affichageElementApplied(){
+        HBox res = new HBox(3);
+        if (elementApplied.contains(Element.PYRO)) res.getChildren().add(Element.PYRO.getVisul());
+        if (elementApplied.contains(Element.HYDRO)) res.getChildren().add(Element.HYDRO.getVisul());
+        if (elementApplied.contains(Element.ANEMO)) res.getChildren().add(Element.ANEMO.getVisul());
+        if (elementApplied.contains(Element.ELECTRO)) res.getChildren().add(Element.ELECTRO.getVisul());
+        if (elementApplied.contains(Element.DENDRO)) res.getChildren().add(Element.DENDRO.getVisul());
+        if (elementApplied.contains(Element.CRYO)) res.getChildren().add(Element.CRYO.getVisul());
+        if (elementApplied.contains(Element.GEO)) res.getChildren().add(Element.GEO.getVisul());
+        return res;
+    }
+
+    public VBox getDisplayBadge(){
+
+        // 1. Le badge des PV
+        Label hpLabel = new Label(String.valueOf(this.pv));
+        hpLabel.setStyle(
+                "-fx-text-fill: white;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-font-size: 25px;" +
+                        "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
+        );
+        ImageView hpIv = new ImageView(ImageCache.getImage("/images/cards/characters/hud/Genius_Invokation_TCG_Health.png"));
+        hpLabel.setAlignment(Pos.CENTER);
+        hpIv.setFitHeight(65);
+        hpIv.setPreserveRatio(true);
+        StackPane hpPane = new StackPane(hpIv, hpLabel);
+
+        // 2. Le badge des Armes
+        StackPane weaponPane = new StackPane();
+        weaponPane.setAlignment(Pos.CENTER);
+        if (this.weapon != null){
+            ImageView fondArmesIv = new ImageView(ImageCache.getImage("/images/cards/characters/hud/icon_items.png"));
+            fondArmesIv.setFitHeight(40);
+            fondArmesIv.setPreserveRatio(true);
+            ImageView weaponIv = new ImageView(ImageCache.getImage("/images/cards/characters/hud/Genius_Invokation_TCG_Weapon.png"));
+            weaponIv.setFitHeight(26);
+            weaponIv.setPreserveRatio(true);
+
+            weaponPane.getChildren().addAll(fondArmesIv, weaponIv);
+        }
+
+        // 3. Le badge des Artéfacts
+        StackPane artePane = new StackPane();
+        artePane.setAlignment(Pos.CENTER);
+        if (this.arte != null){
+            ImageView fondArteIv = new ImageView(ImageCache.getImage("/images/cards/characters/hud/icon_items.png"));
+            fondArteIv.setFitHeight(40);
+            fondArteIv.setPreserveRatio(true);
+            ImageView arteIv = new ImageView(ImageCache.getImage("/images/cards/characters/hud/Genius_Invokation_TCG_Artifact.png"));
+            arteIv.setFitHeight(26);
+            arteIv.setPreserveRatio(true);
+
+            artePane.getChildren().addAll(fondArteIv, arteIv);
+        }
+
+        // 4. Le badge des Talent
+        StackPane talentPane = new StackPane();
+        talentPane.setAlignment(Pos.CENTER);
+        if (this.talent != null){
+            ImageView fondTalentIv = new ImageView(ImageCache.getImage("/images/cards/characters/hud/icon_items.png"));
+            fondTalentIv.setFitHeight(40);
+            fondTalentIv.setPreserveRatio(true);
+            ImageView talentIv = new ImageView(ImageCache.getImage("/images/cards/characters/hud/Genius_Invokation_TCG_Talent.png"));
+            talentIv.setFitHeight(26);
+            talentIv.setPreserveRatio(true);
+
+            talentPane.getChildren().addAll(fondTalentIv, talentIv);
+        }
+
+        VBox res = new VBox(5, hpPane, weaponPane, artePane, talentPane);
+        res.setAlignment(Pos.TOP_LEFT);
+        res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        res.setSpacing(3);
+
+        return res;
+    }
+
+    public VBox getDisplayStackUlt(){
+        int nbStacks = skills.getLast().getCost().getLast().getQte();
+        VBox res = new VBox();
+
+        for (int i=1; i<=nbStacks; i++) {
+            // On charge les images
+            ImageView badge = new ImageView(ImageCache.getImage("/images/cards/characters/hud/Genius_Invokation_TCG_Energy_Cost.png"));
+            ImageView star = new ImageView(ImageCache.getImage("/images/cards/characters/hud/Genius_Invokation_TCG_Star.png"));
+
+            // On définit la taille
+            badge.setFitHeight(25);
+            badge.setPreserveRatio(true);
+            star.setFitHeight(25);
+            star.setPreserveRatio(true);
+
+            StackPane stack = new StackPane(badge);
+            if (stackUlt >= i) {
+                stack.getChildren().add(star);
+            }
+            stack.setAlignment(Pos.CENTER);
+            res.getChildren().add(stack);
+        }
+        res.setAlignment(Pos.TOP_LEFT);
+        res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        System.out.println("[DISPLAY] " + this.name + " → nbStacks=" + nbStacks + " stackUlt=" + stackUlt);
+
+        return res;
+    }
+
+    public FlowPane affichageEffect(){
+        FlowPane boiteEffect = new FlowPane();
+        boiteEffect.setHgap(2);
+        boiteEffect.setVgap(2);
+        boiteEffect.setPrefWrapLength(50);
+        boiteEffect.setAlignment(Pos.BOTTOM_LEFT);
+        StackPane.setMargin(boiteEffect, new Insets(0, 0, -25, 0));
+
+        boiteEffect.getChildren().clear();
+
+        for(Effect e: listEffect){
+            boiteEffect.getChildren().add(e.affichage());
+        }
+
+        return boiteEffect;
+    }
+
+    //----------------------------------------------
+    //                    EVENT
+    //----------------------------------------------
+
+    public void onSwitchIn(Player p, Runnable actionFin){
+        actionFin.run();
+    }
+
+    public void onSwitchOut(Player p, Runnable actionFin){
+        actionFin.run();
+    }
+
+    public void onAtk(Player p, Runnable actionFin){actionFin.run();}
+
+    public void onSkill(Player p, Runnable actionFin){actionFin.run();}
+
+    public void onUlt(Player p, Runnable actionFin){actionFin.run();}
+
+    public void onEndTurn(Player p, Runnable actionFin){actionFin.run();}
+
+    public void onEndRound(Player p, Runnable actionFin){actionFin.run();}
+
+    public void onStartActionPhase(Player p, Runnable actionFin){
+        for (CostReduction cr : costReductions) {
+            cr.nouveauRound();
+        }
+        if (arte != null && arte.getId() == 2006) {
+            p.guaranteedDices.add(new Dice(Element.CRYO));
+            p.guaranteedDices.add(new Dice(Element.CRYO));
+        }
+        if (arte != null && arte.getId() == 2007) {
+            p.guaranteedDices.add(new Dice(Element.HYDRO));
+            p.guaranteedDices.add(new Dice(Element.HYDRO));
+        }
+
+        // ✅ Sacrificial Sword — recharge le dé pour la prochaine manche
+        Effect sacrificial = getEffect(EffectType.Sacrificial_Sword);
+        if (sacrificial != null) sacrificial.status = 0;
+
+        actionFin.run();
     }
 
     //----------------------------------------------
@@ -327,125 +506,125 @@ public class Character {
 
         // ✅ Bonus Prophecy of Submersion — +2 aux réactions Hydro si Mona active avec artefact
         boolean prophecyActif = attaquant.getFront() != null
-                && attaquant.getFront().getId() == CharacterList.MONA
-                && attaquant.getFront().getData().arte != null
-                && attaquant.getFront().getData().arte.getId() == 2008;
+                && attaquant.getFront().id == CharacterList.MONA
+                && attaquant.getFront().arte != null
+                && attaquant.getFront().arte.getId() == 2008;
 
         int prophecyBonus = prophecyActif ? 2 : 0;
 
         // Melt
-        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.PYRO)) {
-            data.retirerElement(Element.CRYO);
-            data.retirerElement(Element.PYRO);
+        if (elementApplied.contains(Element.CRYO) && elementApplied.contains(Element.PYRO)) {
+            elementApplied.remove(Element.CRYO);
+            elementApplied.remove(Element.PYRO);
             return 2;
         }
         // Vaporize ✅ Hydro impliqué
-        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.PYRO)) {
-            data.retirerElement(Element.HYDRO);
-            data.retirerElement(Element.PYRO);
+        if (elementApplied.contains(Element.HYDRO) && elementApplied.contains(Element.PYRO)) {
+            elementApplied.remove(Element.HYDRO);
+            elementApplied.remove(Element.PYRO);
             return 2 + prophecyBonus;
         }
         // Overload
-        if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.ELECTRO)) {
-            data.retirerElement(Element.ELECTRO);
-            data.retirerElement(Element.PYRO);
+        if (elementApplied.contains(Element.PYRO) && elementApplied.contains(Element.ELECTRO)) {
+            elementApplied.remove(Element.ELECTRO);
+            elementApplied.remove(Element.PYRO);
             if (this == defenseur.getFront()) defenseur.switchNextCarac(jeu);
             return 2;
         }
         // SuperConduct
-        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.ELECTRO)) {
+        if (elementApplied.contains(Element.CRYO) && elementApplied.contains(Element.ELECTRO)) {
             for (Character c : defenseur.getCharac()) {
-                if (c != this && c.isAlive()) c.setCurrentHp(c.getCurrentHp() - 1);
+                if (c != this && c.pv > 0) c.pv -= 1;
             }
-            data.retirerElement(Element.ELECTRO);
-            data.retirerElement(Element.CRYO);
+            elementApplied.remove(Element.ELECTRO);
+            elementApplied.remove(Element.CRYO);
             return 1;
         }
         // Electro-Charged ✅ Hydro impliqué
-        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.ELECTRO)) {
+        if (elementApplied.contains(Element.HYDRO) && elementApplied.contains(Element.ELECTRO)) {
             for (Character c : defenseur.getCharac()) {
-                if (c != this && c.isAlive()) c.setCurrentHp(c.getCurrentHp() - 1);
+                if (c != this && c.pv > 0) c.pv -= 1;
             }
-            data.retirerElement(Element.ELECTRO);
-            data.retirerElement(Element.HYDRO);
+            elementApplied.remove(Element.ELECTRO);
+            elementApplied.remove(Element.HYDRO);
             return 1 + prophecyBonus;
         }
         // Frozen ✅ Hydro impliqué
-        if (data.elementApplied.contains(Element.CRYO) && data.elementApplied.contains(Element.HYDRO)) {
-            getData().listEffect.add(new Effect(EffectType.FROZEN, 0, 1, 0, EffectTag.DOT));
-            data.retirerElement(Element.CRYO);
-            data.retirerElement(Element.HYDRO);
+        if (elementApplied.contains(Element.CRYO) && elementApplied.contains(Element.HYDRO)) {
+            listEffect.add(new Effect(EffectType.FROZEN, 0, 1, 0, EffectTag.DOT));
+            elementApplied.remove(Element.CRYO);
+            elementApplied.remove(Element.HYDRO);
             return 1 + prophecyBonus;
         }
         // Swirl
-        boolean conditionAnemo = data.elementApplied.contains(Element.ELECTRO)
-                || data.elementApplied.contains(Element.PYRO)
-                || data.elementApplied.contains(Element.HYDRO)
-                || data.elementApplied.contains(Element.CRYO);
-        if (conditionAnemo && data.elementApplied.contains(Element.ANEMO)) {
+        boolean conditionAnemo = elementApplied.contains(Element.ELECTRO)
+                || elementApplied.contains(Element.PYRO)
+                || elementApplied.contains(Element.HYDRO)
+                || elementApplied.contains(Element.CRYO);
+        if (conditionAnemo && elementApplied.contains(Element.ANEMO)) {
             Element ele;
-            if (data.elementApplied.contains(Element.ELECTRO)) ele = Element.ELECTRO;
-            else if (data.elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
-            else if (data.elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
+            if (elementApplied.contains(Element.ELECTRO)) ele = Element.ELECTRO;
+            else if (elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
+            else if (elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
             else ele = Element.CRYO;
             for (Character c : defenseur.getCharac()) {
-                if (c != this && c.isAlive()) {
-                    c.getData().elementApplied.add(ele);
-                    c.setCurrentHp(c.getCurrentHp() - 1);
+                if (c != this && c.pv > 0) {
+                    c.elementApplied.add(ele);
+                    c.pv -= 1;
                 }
             }
-            data.retirerElement(ele);
-            data.retirerElement(Element.ANEMO);
+            elementApplied.remove(ele);
+            elementApplied.remove(Element.ANEMO);
             return 0;
         }
         // Crystallize
-        boolean conditionGeo = data.elementApplied.contains(Element.ELECTRO)
-                || data.elementApplied.contains(Element.PYRO)
-                || data.elementApplied.contains(Element.HYDRO)
-                || data.elementApplied.contains(Element.CRYO);
-        if (conditionGeo && data.elementApplied.contains(Element.GEO)) {
+        boolean conditionGeo = elementApplied.contains(Element.ELECTRO)
+                || elementApplied.contains(Element.PYRO)
+                || elementApplied.contains(Element.HYDRO)
+                || elementApplied.contains(Element.CRYO);
+        if (conditionGeo && elementApplied.contains(Element.GEO)) {
             Element ele;
-            if (data.elementApplied.contains(Element.ELECTRO)) ele = Element.ELECTRO;
-            else if (data.elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
-            else if (data.elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
+            if (elementApplied.contains(Element.ELECTRO)) ele = Element.ELECTRO;
+            else if (elementApplied.contains(Element.PYRO)) ele = Element.PYRO;
+            else if (elementApplied.contains(Element.HYDRO)) ele = Element.HYDRO;
             else ele = Element.CRYO;
             if (attaquant.getFront() != null) attaquant.getFront().addShieldCrystallize(attaquant);
-            data.retirerElement(ele);
-            data.retirerElement(Element.GEO);
+            elementApplied.remove(ele);
+            elementApplied.remove(Element.GEO);
             return 1;
         }
         // Burning
-        if (data.elementApplied.contains(Element.PYRO) && data.elementApplied.contains(Element.DENDRO)) {
+        if (elementApplied.contains(Element.PYRO) && elementApplied.contains(Element.DENDRO)) {
             if (attaquant.getSum().size() < 4)
                 attaquant.useCard(new Summons(jeu.getApp().getCardByID(5001), 1, 1, DgtType.PYRO), jeu, null);
-            data.retirerElement(Element.PYRO);
-            data.retirerElement(Element.DENDRO);
+            elementApplied.remove(Element.PYRO);
+            elementApplied.remove(Element.DENDRO);
             return 1;
         }
         // Bloom ✅ Hydro impliqué
-        if (data.elementApplied.contains(Element.HYDRO) && data.elementApplied.contains(Element.DENDRO)) {
+        if (elementApplied.contains(Element.HYDRO) && elementApplied.contains(Element.DENDRO)) {
             if (!attaquant.checkEffect(EffectType.DENDRO_CORE_BUFF)) {
                 for (Character c : attaquant.getCharac()) {
-                    if (c != null && c.getData() != null)
-                        c.getData().listEffect.add(new Effect(EffectType.DENDRO_CORE_BUFF, 2, 1, 0, EffectTag.BUFF));
+                    if (c != null)
+                        c.listEffect.add(new Effect(EffectType.DENDRO_CORE_BUFF, 2, 1, 0, EffectTag.BUFF));
                 }
                 if (attaquant.getSum().size() < 4)
                     attaquant.useCard(new Summons(jeu.getApp().getCardByID(5000), 1, 2, DgtType.DENDRO), jeu, null);
             }
-            data.retirerElement(Element.HYDRO);
-            data.retirerElement(Element.DENDRO);
+            elementApplied.remove(Element.HYDRO);
+            elementApplied.remove(Element.DENDRO);
             return 1 + prophecyBonus;
         }
         // Quicken
-        if (data.elementApplied.contains(Element.ELECTRO) && data.elementApplied.contains(Element.DENDRO)) {
+        if (elementApplied.contains(Element.ELECTRO) && elementApplied.contains(Element.DENDRO)) {
             if (!attaquant.checkEffect(EffectType.Catalyzing_Field_Buff)) {
                 for (Character c : attaquant.getCharac()) {
-                    if (c != null && c.getData() != null)
-                        c.getData().listEffect.add(new Effect(EffectType.Catalyzing_Field_Buff, 1, 2, 0, EffectTag.BUFF));
+                    if (c != null)
+                        c.listEffect.add(new Effect(EffectType.Catalyzing_Field_Buff, 1, 2, 0, EffectTag.BUFF));
                 }
             }
-            data.retirerElement(Element.ELECTRO);
-            data.retirerElement(Element.DENDRO);
+            elementApplied.remove(Element.ELECTRO);
+            elementApplied.remove(Element.DENDRO);
             return 1;
         }
         return 0;
@@ -453,8 +632,22 @@ public class Character {
 
     public void addShieldCrystallize(Player p){
         int nbShield = 0;
-        for (Effect e: getData().listEffect) if(e.getType() == EffectType.SHIELD_Crystallize) nbShield += 1;
-        if (nbShield < 2) getData().listEffect.add(new Effect(EffectType.SHIELD_Crystallize, 1, -1, 0, EffectTag.SHIELD));
+        for (Effect e: listEffect) if(e.getType() == EffectType.SHIELD_Crystallize) nbShield += 1;
+        if (nbShield < 2) listEffect.add(new Effect(EffectType.SHIELD_Crystallize, 1, -1, 0, EffectTag.SHIELD));
+    }
+
+    public void apply(DgtType type){
+        if (EnumSet.of(DgtType.ELECTRO, DgtType.DENDRO, DgtType.ANEMO, DgtType.CRYO, DgtType.PYRO, DgtType.HYDRO, DgtType.GEO).contains(type)){
+            switch (type){
+                case GEO -> elementApplied.add(Element.GEO);
+                case CRYO -> elementApplied.add(Element.CRYO);
+                case PYRO -> elementApplied.add(Element.PYRO);
+                case ANEMO -> elementApplied.add(Element.ANEMO);
+                case HYDRO -> elementApplied.add(Element.HYDRO);
+                case DENDRO -> elementApplied.add(Element.DENDRO);
+                case ELECTRO -> elementApplied.add(Element.ELECTRO);
+            }
+        }
     }
 
     //----------------------------------------------
@@ -468,7 +661,7 @@ public class Character {
         boolean quickenDeclenche = false;
         boolean Called_In_For_Cleanup = false;
 
-        for (Effect e : getData().listEffect) {
+        for (Effect e : listEffect) {
             // DendroCore
             if (e.getType() == EffectType.DENDRO_CORE_BUFF
                     && EnumSet.of(DgtType.ELECTRO, DgtType.PYRO).contains(dgtType)) {
@@ -484,7 +677,7 @@ public class Character {
             // Workout
             if (e.getType() == EffectType.WORKOUT && e.getValue() == 1) {
                 e.setValue(2);
-                this.getData().getEffect(EffectType.WORKOUT).status = 2;
+                this.getEffect(EffectType.WORKOUT).status = 2;
                 dmgBuff += 1;
             }
             // Called In For Cleanup
@@ -500,21 +693,21 @@ public class Character {
 
         if (dendroCoreDeclenche) {
             for (Character c : attaquant.getCharac()) {
-                if (c != null && c.getData() != null)
-                    c.getData().listEffect.removeIf(effect -> effect.getType() == EffectType.DENDRO_CORE_BUFF);
+                if (c != null)
+                    c.listEffect.removeIf(effect -> effect.getType() == EffectType.DENDRO_CORE_BUFF);
             }
         }
         if (quickenDeclenche) {
             for (Character c : attaquant.getCharac()) {
-                if (c != null && c.getData() != null) {
-                    for (Effect ef : c.getData().listEffect)
+                if (c != null) {
+                    for (Effect ef : c.listEffect)
                         if (ef.getType() == EffectType.Catalyzing_Field_Buff) ef.triggerEffect();
-                    c.getData().listEffect.removeIf(effect -> effect.getDuration() <= 0);
+                    c.listEffect.removeIf(effect -> effect.getDuration() <= 0);
                 }
             }
         }
         if (Called_In_For_Cleanup) {
-            attaquant.getFront().getData().listEffect
+            attaquant.getFront().listEffect
                     .removeIf(effect -> effect.getType() == EffectType.Called_In_For_Cleanup);
         }
 
@@ -528,15 +721,15 @@ public class Character {
 
         // Réduction SHIELD_CRYSTALLIZE
         int shieldValue = 0;
-        for (Effect e : getData().listEffect)
+        for (Effect e : listEffect)
             if (e.getType() == EffectType.SHIELD_Crystallize) shieldValue += e.getValue();
 
         if (dmg >= shieldValue) {
             res -= shieldValue;
-            getData().listEffect.removeIf(e -> e.getType() == EffectType.SHIELD_Crystallize);
+            listEffect.removeIf(e -> e.getType() == EffectType.SHIELD_Crystallize);
         } else {
             int dgtAReduire = dmg;
-            Iterator<Effect> iterateur = getData().listEffect.iterator();
+            Iterator<Effect> iterateur = listEffect.iterator();
             while (iterateur.hasNext()) {
                 Effect e = iterateur.next();
                 if (e.getType() == EffectType.SHIELD_Crystallize && dgtAReduire > 0) {
@@ -552,12 +745,12 @@ public class Character {
         }
 
         // ✅ Ice Lotus de Ganyu — shield 2 usages, réduit les dégâts de 1 par usage
-        Effect iceLotus = getData().getEffect(EffectType.Ice_Lotus);
+        Effect iceLotus = getEffect(EffectType.Ice_Lotus);
         if (iceLotus != null && res > 0) {
             res = Math.max(0, res - 1);
             iceLotus.setValue(iceLotus.getValue() - 1);
             if (iceLotus.getValue() <= 0) {
-                getData().listEffect.removeIf(e -> e.getType() == EffectType.Ice_Lotus);
+                listEffect.removeIf(e -> e.getType() == EffectType.Ice_Lotus);
             }
             jeu.plt.updateCharac(jeu, () -> {});
         }
@@ -579,9 +772,9 @@ public class Character {
         }
 
         // Augmentation FROZEN
-        if (isFrozen() && EnumSet.of(DgtType.PHYSICAL, DgtType.PYRO).contains(type)) {
+        if (isEffectApplied(EffectType.FROZEN) && EnumSet.of(DgtType.PHYSICAL, DgtType.PYRO).contains(type)) {
             res += 2;
-            getData().listEffect.removeIf(e -> e.getType() == EffectType.FROZEN);
+            listEffect.removeIf(e -> e.getType() == EffectType.FROZEN);
         }
 
         res += calculerReaction(p, jeu);
@@ -658,7 +851,7 @@ public class Character {
         Label damage = new Label("-" + dmg);
         damage.setStyle(
                 "-fx-font-size: 120px;" +
-                "-fx-effect: dropshadow(three-pass-box, white, 1, 2.0, 1, 1);" +
+                        "-fx-effect: dropshadow(three-pass-box, white, 1, 2.0, 1, 1);" +
                         "-fx-font-weight: bold;"
         );
         damage.setTextFill(DgtType.getColor(dgtType));
@@ -688,7 +881,7 @@ public class Character {
                         new KeyValue(icon.scaleYProperty(), 0),
                         new KeyValue(damage.scaleXProperty(), 0),
                         new KeyValue(damage.scaleYProperty(), 0)
-                        ),
+                ),
                 new KeyFrame(Duration.millis(200),
                         new KeyValue(icon.scaleXProperty(), 1.2),
                         new KeyValue(icon.scaleYProperty(), 1.2)
@@ -730,20 +923,20 @@ public class Character {
     public void declencherEffetsApresAction(Player p) {
         // WORKOUT (Collective of Plenty)
         if (p.getSupportCard(4001) != null) {
-            Effect workout = this.getData().getEffect(EffectType.WORKOUT);
+            Effect workout = this.getEffect(EffectType.WORKOUT);
 
             if (workout != null && workout.status != 2) {
                 workout.setValue(workout.getValue() + 3); // Ou +2 selon l'action
             } else if (workout == null) {
                 workout = new Effect(EffectType.WORKOUT, 3, -1, 0, EffectTag.BUFF);
-                this.getData().listEffect.add(workout);
+                this.listEffect.add(workout);
             }
 
             // TRIGGER DU SOIN
             switch (workout.status) {
                 case 0 -> {
                     if (workout.getValue() >= 3) {
-                        CharacterData.heal(this, 1);
+                        pv += 1;
                         workout.status = 1;
                     }
                 }
@@ -757,10 +950,13 @@ public class Character {
     }
 
     //----------------------------------------------
-    //             GETTER / SETTER
+    //                   GETTER
     //----------------------------------------------
 
-    @JsonIgnore
+    public boolean isEffectApplied(EffectType type) {
+        for (Effect e: listEffect) if (e.getType().equals(type)) return true;
+        return false;
+    }
     public HBox getCostDisplay(List<Cost> cost){
         HBox res = new HBox(1);
         for(Cost c: cost){
@@ -769,7 +965,10 @@ public class Character {
         res.setAlignment(Pos.CENTER);
         return res;
     }
-    @JsonIgnore
+    public Effect getEffect(EffectType type){
+        for (Effect e: listEffect) if(e.getType().equals(type)) return e;
+        return null;
+    }
     public double[] getPos(){
         Bounds positionGlobale = affichageInGame.localToScene(affichageInGame.getBoundsInLocal());
 
@@ -782,64 +981,27 @@ public class Character {
 
         return res;
     }
-    public CharacterList getId(){
-        return id;
+    public Skill getSkillById(String skillId){
+        for (Skill skill : skills) if (skill.getId().equals(skillId)) return skill;
+        return null;
     }
-    public String getName(){
-        return name;
+    public static Character getCharacter(CharacterList id){
+        Character res = null;
+        switch (id){
+            case GANYU -> res = new Ganyu();
+            case ALHAITHAM ->  res = new Alhaitham();
+            case BENNETT ->  res = new Bennett();
+            case CYNO ->   res = new Cyno();
+            case DILUC ->   res = new Diluc();
+            case EXEMPLE ->   res = new Exemple();
+            case KAEYA ->    res = new Kaeya();
+            case KAMISATO_AYAKA ->   res = new KamisatoAyaka();
+            case MONA ->     res = new Mona();
+            case NOELLE ->    res = new Noelle();
+            case SUCROSE ->     res = new Sucrose();
+            case XINGQIU ->     res = new Xingqiu();
+        }
+        return res;
     }
-    public Element getElement(){
-        return element;
-    }
-    public String getArme(){
-        return arme;
-    }
-    public int getMaxHp(){
-        return maxHp;
-    }
-    public int getCurrentHp(){
-        return data.getCurrentHp();
-    }
-    public void setCurrentHp(int hp){
-        data.setCurrentHp(hp);
-    }
-    public boolean isAlive(){
-        return getCurrentHp() > 0;
-    }
-    public void setId(CharacterList idN){
-        id = idN;
-    }
-    public void setName(String nameN){
-        name = nameN;
-    }
-    public CharacterData getData(){
-        return data;
-    }
-    public void setElement(String i){
-        element = Element.getElement(i);
-    }
-    public void setArme(String arme){
-        this.arme = arme;
-    }
-    public void setMaxHp(int n){
-        maxHp = n;
-    }
-    public boolean getFront(){
-        return data.getFront();
-    }
-    public void setFront(boolean b){
-        data.setInFront(b);
-    }
-    public boolean isFrozen() {
-        for (Effect e: getData().listEffect) if (e.getType() == EffectType.FROZEN) return true;
-        return false;
-    }
-    //----------------------------------------------
-    //                  toString
-    //----------------------------------------------
-    @Override
-    public String toString(){
-        String res = "\nid : " + id + " Personnage : " + name + "\nElément " + element + " avec " + maxHp + " PV maximum - Arme : " + arme + "\n";
-        return (res + data.toString());
-    }
+
 }

@@ -113,9 +113,9 @@ public class Network {
 
         switch (parts[0]) {
             case "skill" -> {
-                if (app.getPlayers()[0].getFront().getData().getSkillById(parts[1]) != null) {
+                if (app.getPlayers()[0].getFront().getSkillById(parts[1]) != null) {
                     Character c = app.getPlayers()[1].getFront();
-                    c.getData().getSkillById(parts[1]).lancerSkill(c, app.getPlayers()[0], this.jeu);
+                    c.getSkillById(parts[1]).lancerSkill(c, app.getPlayers()[0], this.jeu);
                 }
             }
             case "card" -> {
@@ -182,7 +182,7 @@ public class Network {
                 Character[] characs = new  Character[3];
                 Card[]  cards = new Card[30];
                 for (int i = 0; i < characs.length; i++)
-                    characs[i] = new Character(jeu.getApp().getCharacByID(CharacterList.getCharacterList(parts[1].split(":")[i])));
+                    characs[i] = Character.getCharacter(CharacterList.getCharacterList(parts[1].split(":")[i]));
                 for (int i = 0; i < cards.length; i++)
                     cards[i] = jeu.getApp().getCardByID(Integer.parseInt(parts[2].split(":")[i])).copier();
                 jeu.p1.setDeck(new Deck(characs, cards));

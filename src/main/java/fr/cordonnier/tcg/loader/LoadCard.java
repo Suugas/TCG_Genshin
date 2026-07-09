@@ -127,10 +127,10 @@ public class LoadCard {
                     Character original = d.trouverCharacter(data.characterIds.get(i), catalogueCarac);
 
                     if (original != null) {
-                        Character clone = new Character(original);
+                        Character clone = Character.getCharacter(original.id);
                         d.getCarac()[i] = clone;
                     } else {
-                        System.out.println("!!!!! L'original est null !!!!!!");
+                        System.out.println("!!! L'original est null !!!");
                     }
                 }
 

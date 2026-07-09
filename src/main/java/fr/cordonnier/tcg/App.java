@@ -345,14 +345,14 @@ public class App extends Application{
             case 3034 -> {
                 int nbCryo = 0;
                 for (Character charac : deck.getCarac()) {
-                    if (charac != null && charac.getElement() == Element.CRYO) nbCryo++;
+                    if (charac != null && charac.element == Element.CRYO) nbCryo++;
                 }
                 if (nbCryo < 2) return "You need at least 2 Cryo characters in your deck.";
                 return null;
             }
             case 2008 -> {
                 for (Character charac : deck.getCarac()) {
-                    if (charac != null && charac.getId() == CharacterList.MONA) return null;
+                    if (charac != null && charac.id == CharacterList.MONA) return null;
                 }
                 return "You need Mona in your deck.";
             }
@@ -457,13 +457,13 @@ public class App extends Application{
         container.setAlignment(Pos.CENTER);
         container.setCursor(Cursor.HAND);
 
-        String path = "/images/cards/characters/" + p.getId() + "_character_card.png";
+        String path = "/images/cards/characters/" + p.id + "_character_card.png";
         ImageView iv = new ImageView(ImageCache.getImage(path));
         iv.setFitWidth(150);
         iv.setPreserveRatio(true);
         container.getChildren().add(iv);
 
-        Label labelNom = new Label(p.getName());
+        Label labelNom = new Label(p.name);
         labelNom.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
         container.getChildren().add(labelNom);
         container.setOnMouseClicked(e -> afficherDetailsPersonnage(p, index, deckActu));
@@ -484,19 +484,19 @@ public class App extends Application{
         Stage popup = new Stage();
         popup.initOwner(primaryStage);
         popup.initModality(Modality.APPLICATION_MODAL);
-        popup.setTitle("Détails : " + p.getName());
+        popup.setTitle("Détails : " + p.name);
 
         VBox layout = new VBox(20);
         layout.setAlignment(Pos.CENTER);
         layout.setPadding(new Insets(20));
         layout.setStyle("-fx-background-color: #2c3e50;");
 
-        String path = "/images/cards/characters/" + p.getId().toString() + "_character_card.png";
+        String path = "/images/cards/characters/" + p.id.toString() + "_character_card.png";
         ImageView bigView = new ImageView(ImageCache.getImage(path));
         bigView.setFitWidth(500);
         bigView.setPreserveRatio(true);
 
-        Label info = new Label(p.getName() + " - " + p.getElement());
+        Label info = new Label(p.name + " - " + p.element);
         info.setStyle("-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;");
         VBox description = new VBox(5, info);
         description.setAlignment(Pos.CENTER);
@@ -506,7 +506,7 @@ public class App extends Application{
         stats.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         stats.setStyle("-fx-background: transparent;" +
                 "-fx-background-color: transparent;");
-        for (Skill n : p.getData().getSkills()) description.getChildren().add(n.getDisplayDescription(p));
+        for (Skill n : p.skills) description.getChildren().add(n.getDisplayDescription(p));
 
         Button btnChanger = new Button("Changer ce personnage");
         btnChanger.setPrefWidth(200);
@@ -608,20 +608,20 @@ public class App extends Application{
             VBox item = new VBox(5);
             item.setAlignment(Pos.CENTER);
             item.setCursor(Cursor.HAND);
-            ImageView view = new ImageView((ImageCache.getImage("/images/cards/characters/" + nouveauPerso.getId().toString() + "_character_card.png")));
+            ImageView view = new ImageView((ImageCache.getImage("/images/cards/characters/" + nouveauPerso.id.toString() + "_character_card.png")));
             view.setFitWidth(120);
             view.setPreserveRatio(true);
             item.setOnMouseClicked(e -> {
-                if (deckContientPerso(deckActu, nouveauPerso.getId()) && !(nouveauPerso.getId() == CharacterList.EXEMPLE)) {
+                if (deckContientPerso(deckActu, nouveauPerso.id) && !(nouveauPerso.id == CharacterList.EXEMPLE)) {
                     System.out.println("Personnage déjà présent !");
                 } else {
-                    deckActu.ajouterCharacter(nouveauPerso.getId(), indexDansDeck, this.listCharacs);
+                    deckActu.ajouterCharacter(nouveauPerso.id, indexDansDeck, this.listCharacs);
                     deckActu.saveDeck();
                     selectionStage.close();
                     rafraichirInterfaceDeck(deckActu);
                 }
             });
-            item.getChildren().addAll(view, new Label(nouveauPerso.getName()));
+            item.getChildren().addAll(view, new Label(nouveauPerso.name));
             catalogue.getChildren().add(item);
         }
 
@@ -632,7 +632,7 @@ public class App extends Application{
 
     private boolean deckContientPerso(Deck deck, CharacterList id) {
         for (Character c : deck.getCarac()) {
-            if (c != null && c.getId() == id) return true;
+            if (c != null && c.id == id) return true;
         }
         return false;
     }
@@ -694,7 +694,7 @@ public class App extends Application{
     }
 
     public Character getCharacByID(CharacterList id) {
-        for (Character c: listCharacs) if (c.getId() == id) return c;
+        for (Character c: listCharacs) if (c.id == id) return c;
         return null;
     }
 

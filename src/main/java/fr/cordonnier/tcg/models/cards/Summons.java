@@ -122,8 +122,8 @@ public class Summons extends Card{
                     case 5003 -> {
                         jeu.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(DgtType.HYDRO), 20);
                         int dmgRecu = cible.calculDmgReceived(damage, DgtType.HYDRO, p, jeu);
-                        cible.setCurrentHp(cible.getCurrentHp() - dmgRecu);
-                        cible.getData().apply(DgtType.HYDRO);
+                        cible.pv -= dmgRecu;
+                        cible.apply(DgtType.HYDRO);
                         setDuration(0); // se supprime après l'attaque de fin de phase
                         jeu.plt.updateCharac(jeu, () -> {});
                         jeu.testFin();
@@ -135,7 +135,7 @@ public class Summons extends Card{
 
                 // Dégâts standard (pour tous sauf 5003 qui a son propre calcul)
                 int degatsFinaux = cible.calculDmgReceived(this.damage, this.element, p, jeu);
-                cible.setCurrentHp(cible.getCurrentHp() - degatsFinaux);
+                cible.pv -= degatsFinaux;
                 jeu.plt.updateCharac(jeu, () -> {});
                 jeu.testFin();
             }
