@@ -74,7 +74,8 @@ public abstract class Character {
     }
 
     // Dans Character.java
-    public static Character cloner(Character original) {
+    public static Character cloner(Character original)
+    {
         if (original == null) return null;
         Character clone = getCharacter(original.id);
 
@@ -436,6 +437,11 @@ public abstract class Character {
 
     public VBox getDisplayStackUlt()
     {
+        if (skills == null || skills.isEmpty()) {
+            System.err.println("ERREUR : Skills vides pour " + this.name);
+            return new VBox(); // Retourne une boîte vide au lieu de crasher
+        }
+
         int nbStacks = skills.getLast().getCost().getLast().getQte();
         VBox res = new VBox();
 

@@ -195,9 +195,13 @@ public class Network {
                 // 1. Utiliser le Catalogue de l'App pour cloner les vrais personnages
                 String[] characNames = parts[1].split(":");
                 for (int i = 0; i < characs.length; i++) {
-                    CharacterList id = CharacterList.valueOf(characNames[i]);
-                    // ✅ On utilise le template complet de l'app puis on le clone
-                    characs[i] = Character.cloner(app.getCharacByID(id));
+                    CharacterList id = CharacterList.getCharacterList(parts[1].split(":")[i]);
+                    characs[i] = Character.getCharacter(id);
+
+                    // ✅ Vérification cruciale pour éviter le NullPointerException
+                    if (characs[i] == null) {
+                        System.err.println("Le personnage " + id + " n'est pas dans le switch de Character.getCharacter !");
+                    }
                 }
 
                 // 2. Cartes
