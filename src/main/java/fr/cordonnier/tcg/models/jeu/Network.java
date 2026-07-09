@@ -131,7 +131,8 @@ public class Network {
                 }
             }
             case "card" -> {
-                if (jeu.getCardFrom(jeu.getCollectionCards(), Integer.parseInt(parts[1])) != null) {
+                if (jeu.getCardFrom(jeu.getCollectionCards(), Integer.parseInt(parts[1])) != null)
+                {
                     Card paramCard = null;
                     if (!parts[2].split(":")[0].equals("null")) {
                         Player player = app.getPlayers()[Integer.parseInt(parts[2].split(":")[0])];
@@ -177,28 +178,38 @@ public class Network {
                 String starterPseudo = parts[1];
                 int whoStarts = starterPseudo.equals(this.pseudo) ? 0 : 1;
 
-                txt.setText("Envoi de votre deck...");
-
-                // 1. On envoie notre deck au serveur (format deck.persoID1:persoID2:persoID3.cardID1:cardID2...)
-                this.send("deck." + app.getPlayers()[1].getDeck().toString());// ATTENTION
-
-                // 2. On prépare le jeu, mais on ne lance pas le launch() tout de suite
+                // 1. Initialiser le jeu AVANT d'envoyer le deck
                 this.jeu = new JeuCoop(app, primaryStageRef, this);
                 ((JeuCoop) jeu).setIdStartPlayer(whoStarts);
+
+                // 2. Envoyer le deck
+                this.send("deck." + app.getPlayers()[1].getDeck().toString()); // A VERIFIE
             }
             case "deck" -> {
-                Character[] characs = new  Character[3];
-                Card[]  cards = new Card[30];
-                for (int i = 0; i < characs.length; i++)
-                    characs[i] = Character.getCharacter(CharacterList.getCharacterList(parts[1].split(":")[i]));
-                for (int i = 0; i < cards.length; i++)
-                    cards[i] = jeu.getApp().getCardByID(Integer.parseInt(parts[2].split(":")[i])).copier();
+                // Si jeu est toujours null, on ne peut rien faire
+                if (this.jeu == null) return;
+
+                Character[] characs = new Character[3];
+                Card[] cards = new Card[30];
+
+                // 1. Utiliser le Catalogue de l'App pour cloner les vrais personnages
+                String[] characNames = parts[1].split(":");
+                for (int i = 0; i < characs.length; i++) {
+                    CharacterList id = CharacterList.valueOf(characNames[i]);
+                    // ✅ On utilise le template complet de l'app puis on le clone
+                    characs[i] = Character.cloner(app.getCharacByID(id));
+                }
+
+                // 2. Cartes
+                String[] cardIds = parts[2].split(":");
+                for (int i = 0; i < cards.length; i++) {
+                    cards[i] = app.getCardByID(Integer.parseInt(cardIds[i])).copier();
+                }
+
                 jeu.p1.setDeck(new Deck(characs, cards));
-                Platform.runLater(() -> {
-                    if (this.jeu != null) {
-                        this.jeu.launch();
-                    }
-                });
+
+                // 3. Lancer le jeu
+                Platform.runLater(() -> this.jeu.launch());
             }
         }
     }
