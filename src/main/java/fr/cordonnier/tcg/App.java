@@ -66,7 +66,8 @@ public class App extends Application{
     public int nbRound = 1;
     public boolean entre2Tour = false;
 
-    private Button createImageButton(String texte, String imagePath) {
+    private Button createImageButton(String texte, String imagePath)
+    {
         Button btn = new Button(texte);
         Image img = new Image(getClass().getResourceAsStream(imagePath));
         BackgroundImage bImg = new BackgroundImage(img,
@@ -79,7 +80,8 @@ public class App extends Application{
     }
 
     @Override
-    public void start(Stage primaryStage) throws Exception {
+    public void start(Stage primaryStage) throws Exception
+    {
         this.primaryStage = primaryStage;
 
         LoadCard loader = new LoadCard();
@@ -96,7 +98,8 @@ public class App extends Application{
         showMenu();
     }
 
-    public void showMenu(){
+    public void showMenu()
+    {
         GridPane root = new GridPane();
         root.setAlignment(Pos.CENTER);
 
@@ -139,7 +142,8 @@ public class App extends Application{
         primaryStage.show();
     }
 
-    public void showSelectDeck(){
+    public void showSelectDeck()
+    {
         VBox root = new VBox(10);
         root.setAlignment(Pos.CENTER);
         root.setStyle("-fx-background-color: #c88c56");
@@ -231,7 +235,8 @@ public class App extends Application{
         primaryStage.setScene(selectDeck);
     }
 
-    public void setSelectDeck(Player p, Button b){
+    public void setSelectDeck(Player p, Button b)
+    {
         Stage popup = new Stage();
         popup.initOwner(primaryStage);
         popup.initModality(Modality.APPLICATION_MODAL);
@@ -274,73 +279,77 @@ public class App extends Application{
         popup.show();
     }
 
-    public void showGame(Boolean gameMode) {
+    public void showGame(Boolean gameMode)
+    {
         if (gameMode) {
             Jeu jeu = new JeuLocal(this, primaryStage);
             jeu.launch();
-        } else {
-            // ✅ Popup de saisie IP/Port pour le mode Online
-            Stage popup = new Stage();
-            popup.initOwner(primaryStage);
-            popup.initModality(Modality.APPLICATION_MODAL);
-            popup.setTitle("Connexion au serveur");
-
-            Label labelIp = new Label("Adresse IP :");
-            labelIp.setStyle("-fx-font-size: 16px; -fx-text-fill: white;");
-            TextField champIp = new TextField("127.0.0.1");
-            champIp.setPromptText("ex: 82.45.123.67");
-
-            Label labelPort = new Label("Port :");
-            labelPort.setStyle("-fx-font-size: 16px; -fx-text-fill: white;");
-            TextField champPort = new TextField("5000");
-            champPort.setPromptText("ex: 5000");
-
-            Label labelErreur = new Label("");
-            labelErreur.setStyle("-fx-text-fill: red; -fx-font-size: 13px;");
-
-            Button btnValider = new Button("Valider");
-            btnValider.setStyle("-fx-font-size: 16px; -fx-background-color: #4CAF50; -fx-text-fill: white;");
-            btnValider.setMaxWidth(Double.MAX_VALUE);
-
-            btnValider.setOnAction(e -> {
-                String ip = champIp.getText().trim();
-                String portStr = champPort.getText().trim();
-
-                if (ip.isEmpty()) {
-                    labelErreur.setText("L'adresse IP ne peut pas être vide.");
-                    return;
-                }
-                int port;
-                try {
-                    port = Integer.parseInt(portStr);
-                    if (port < 1 || port > 65535) throw new NumberFormatException();
-                } catch (NumberFormatException ex) {
-                    labelErreur.setText("Port invalide (1 - 65535).");
-                    return;
-                }
-
-                popup.close();
-                // ✅ Lance Network avec l'IP et le port saisis
-                new Network(this, primaryStage, gameMode, ip, port);
-            });
-
-            VBox layout = new VBox(12, labelIp, champIp, labelPort, champPort, labelErreur, btnValider);
-            layout.setPadding(new Insets(25));
-            layout.setAlignment(Pos.CENTER_LEFT);
-            layout.setPrefWidth(350);
-            layout.setStyle("-fx-background-color: #2c3e50;");
-
-            popup.setScene(new Scene(layout));
-            popup.setResizable(false);
-            popup.show();
+            return;
         }
+
+        // ✅ Popup de saisie IP/Port pour le mode Online
+        Stage popup = new Stage();
+        popup.initOwner(primaryStage);
+        popup.initModality(Modality.APPLICATION_MODAL);
+        popup.setTitle("Connexion au serveur");
+
+        Label labelId = new Label("Pseudo");
+        labelId.setStyle("-fx-font-size: 16px; -fx-text-fill: white;");
+        TextField champId = new TextField("");
+        champId.setPromptText("ex: XX_Wither57_XX");
+
+        Label labelPort = new Label("ID de la room :");
+        labelPort.setStyle("-fx-font-size: 16px; -fx-text-fill: white;");
+        TextField champPort = new TextField("");
+        champPort.setPromptText("ex: 5000");
+
+        Label labelErreur = new Label("");
+        labelErreur.setStyle("-fx-text-fill: red; -fx-font-size: 13px;");
+
+        Button btnValider = new Button("Valider");
+        btnValider.setStyle("-fx-font-size: 16px; -fx-background-color: #4CAF50; -fx-text-fill: white;");
+        btnValider.setMaxWidth(Double.MAX_VALUE);
+
+        btnValider.setOnAction(e -> {
+            String id = champId.getText().trim();
+            String portStr = champPort.getText().trim();
+
+            if (id.isEmpty()) {
+                labelErreur.setText("Le pseudo ne peut pas être vide.");
+                return;
+            }
+            int idRoom;
+            try {
+                idRoom = Integer.parseInt(portStr);
+                if (idRoom < 1000 || idRoom > 9999) throw new NumberFormatException();
+            } catch (NumberFormatException ex) {
+                labelErreur.setText("ID invalide.");
+                return;
+            }
+
+            popup.close();
+            // ✅ Lance Network avec l'IP et le port saisis
+            new Network(this, primaryStage, gameMode, id, idRoom);
+        });
+
+        VBox layout = new VBox(12, labelId, champId, labelPort, champPort, labelErreur, btnValider);
+        layout.setPadding(new Insets(25));
+        layout.setAlignment(Pos.CENTER_LEFT);
+        layout.setPrefWidth(350);
+        layout.setStyle("-fx-background-color: #2c3e50;");
+
+        popup.setScene(new Scene(layout));
+        popup.setResizable(false);
+        popup.show();
     }
 
-    public boolean isAddable(Card c, Deck deck) {
+    public boolean isAddable(Card c, Deck deck)
+    {
         return getAddableMessage(c, deck) == null;
     }
 
-    public String getAddableMessage(Card c, Deck deck) {
+    public String getAddableMessage(Card c, Deck deck)
+    {
         switch (c.getId()) {
             case 3034 -> {
                 int nbCryo = 0;
@@ -360,7 +369,8 @@ public class App extends Application{
         }
     }
 
-    public Background setBackgroundGame(String path){
+    public Background setBackgroundGame(String path)
+    {
         Image bgImage = ImageCache.getImage(path);
         BackgroundImage bImg = new BackgroundImage(
                 bgImage,
@@ -372,7 +382,8 @@ public class App extends Application{
         return new Background(bImg);
     }
 
-    public void showCust() {
+    public void showCust()
+    {
         GridPane grid = new GridPane();
         grid.setBackground(setBackgroundGame("/images/backgrounds/Fungus_Mechanicus_Board.png"));
 
@@ -415,7 +426,8 @@ public class App extends Application{
         primaryStage.show();
     }
 
-    public void updateDeckList(VBox container) {
+    public void updateDeckList(VBox container)
+    {
         // Bouton de création de deck
         Stage popup = new Stage();
         popup.initOwner(primaryStage);
@@ -452,7 +464,8 @@ public class App extends Application{
         container.getChildren().add(createDeck);
     }
 
-    private Node creerVuePersonnage(Character p, int index, Deck deckActu) {
+    private Node creerVuePersonnage(Character p, int index, Deck deckActu)
+    {
         VBox container = new VBox(5);
         container.setAlignment(Pos.CENTER);
         container.setCursor(Cursor.HAND);
@@ -470,7 +483,8 @@ public class App extends Application{
         return container;
     }
 
-    private Node creerVueCarte(Card c, int index, Deck deckActu) {
+    private Node creerVueCarte(Card c, int index, Deck deckActu)
+    {
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
         iv.setFitWidth(100);
         iv.setPreserveRatio(true);
@@ -480,7 +494,8 @@ public class App extends Application{
         return iv;
     }
 
-    private void afficherDetailsPersonnage(Character p, int index, Deck deckActu) {
+    private void afficherDetailsPersonnage(Character p, int index, Deck deckActu)
+    {
         Stage popup = new Stage();
         popup.initOwner(primaryStage);
         popup.initModality(Modality.APPLICATION_MODAL);
@@ -517,7 +532,8 @@ public class App extends Application{
         popup.show();
     }
 
-    private void afficherDetailsCarte(Card c, int index, Deck deckActu) {
+    private void afficherDetailsCarte(Card c, int index, Deck deckActu)
+    {
         Stage popup = new Stage();
         popup.initOwner(primaryStage);
         popup.initModality(Modality.APPLICATION_MODAL);
@@ -543,7 +559,8 @@ public class App extends Application{
         popup.show();
     }
 
-    private void ouvrirSelectionNouvelleCarte(int indexDansDeck, Deck deckActu) {
+    private void ouvrirSelectionNouvelleCarte(int indexDansDeck, Deck deckActu)
+    {
         Stage selectionStage = new Stage();
         selectionStage.initModality(Modality.APPLICATION_MODAL);
 
@@ -596,7 +613,8 @@ public class App extends Application{
         selectionStage.show();
     }
 
-    private void ouvrirSelectionNouveauPerso(int indexDansDeck, Deck deckActu) {
+    private void ouvrirSelectionNouveauPerso(int indexDansDeck, Deck deckActu)
+    {
         Stage selectionStage = new Stage();
         selectionStage.initModality(Modality.APPLICATION_MODAL);
 
@@ -630,21 +648,24 @@ public class App extends Application{
         selectionStage.show();
     }
 
-    private boolean deckContientPerso(Deck deck, CharacterList id) {
+    private boolean deckContientPerso(Deck deck, CharacterList id)
+    {
         for (Character c : deck.getCarac()) {
             if (c != null && c.id == id) return true;
         }
         return false;
     }
 
-    private boolean deckContientCarte(Deck deck, int cardId) {
+    private boolean deckContientCarte(Deck deck, int cardId)
+    {
         for (Card c : deck.getCards()) {
             if (c != null && c.getId() == cardId && !(c instanceof EventCard) && !(c instanceof SupportCard) && !(c instanceof EquipementCard)) return true;
         }
         return false;
     }
 
-    private void rafraichirInterfaceDeck(Deck deckActu) {
+    private void rafraichirInterfaceDeck(Deck deckActu)
+    {
         if (deckActu == null) return;
 
         caracHbox.getChildren().clear();
@@ -677,14 +698,16 @@ public class App extends Application{
 
     public void showColl() {}
 
-    public int trouverPlayerJouant(Player[] p) {
+    public int trouverPlayerJouant(Player[] p)
+    {
         for (int i = 0; i < p.length; i++) {
             if (p[i].isPlaying()) return i;
         }
         return -1;
     }
 
-    public Card getCardByID(int id) {
+    public Card getCardByID(int id)
+    {
         for (List<Card> lC : listCards) {
             for (Card c : lC) {
                 if (c.getId() == id) return c;
@@ -693,7 +716,8 @@ public class App extends Application{
         return null;
     }
 
-    public Character getCharacByID(CharacterList id) {
+    public Character getCharacByID(CharacterList id)
+    {
         for (Character c: listCharacs) if (c.id == id) return c;
         return null;
     }
@@ -702,7 +726,8 @@ public class App extends Application{
         return new Player[]{p1, p2};
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws Exception
+    {
         launch(args);
         LoadCharacter loaderCarac = new LoadCharacter();
         List<Character> listeCarac = loaderCarac.loadCharac();

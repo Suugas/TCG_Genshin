@@ -22,26 +22,27 @@ import java.net.Socket;
 
 public class Network {
 
-    private final String        serverIp;   // ✅ plus de static final
-    private final int           serverPort;
+    private final String        serverIp = "51.77.150.177";
+    private final int           serverPort =  2230;
+    private String              pseudo;
+    private int                 idRoom;
 
     private Socket              socket;
     private PrintWriter         out;
     private BufferedReader      in;
     private Jeu                 jeu;
-    private volatile int        playerID = 0;
     private final App           app;
     private final boolean       gameMode;
     private Label               txt;
     private Stage               primaryStageRef;
 
     // ✅ Nouveau constructeur avec IP et port en paramètres
-    public Network(App app, Stage primaryStage, Boolean gameMode, String serverIp, int serverPort) {
+    public Network(App app, Stage primaryStage, Boolean gameMode, String pseudo, int idRoom) {
         this.app             = app;
         this.gameMode        = gameMode;
         this.primaryStageRef = primaryStage;
-        this.serverIp        = serverIp;
-        this.serverPort      = serverPort;
+        this.pseudo          = pseudo;
+        this.idRoom          = idRoom;
 
         txt = new Label("CONNEXION ...");
         txt.setStyle(
@@ -60,13 +61,24 @@ public class Network {
 
         Thread connectThread = new Thread(() -> {
             try {
-                socket = new Socket(serverIp, serverPort); // ✅ utilise les champs
+                socket = new Socket(serverIp, serverPort);
                 out    = new PrintWriter(new BufferedWriter(new OutputStreamWriter(socket.getOutputStream())), true);
                 in     = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
+                // 🌟 LIGNE AJOUTÉE : On envoie la demande de connexion à la Room avec le pseudo
+                out.println("JOIN:" + this.idRoom + ":" + this.pseudo);
+
                 String welcome = in.readLine();
-                if (welcome != null && welcome.startsWith("PLAYER_ID:")) {
-                    playerID = Integer.parseInt(welcome.split(":")[1].trim());
+
+                // On vérifie si la room n'était pas pleine (Erreur potentielle)
+                if (welcome != null && welcome.startsWith("ERROR:")) {
+                    final String errorMsg = welcome.split(":")[1];
+                    Platform.runLater(() -> {
+                        txt.setText(errorMsg);
+                        txt.setStyle("-fx-text-fill: red; -fx-font-size: 16px; -fx-font-weight: bold;");
+                    });
+                    disconnect();
+                    return; // On arrête là
                 }
 
                 Platform.runLater(() -> {
@@ -162,7 +174,12 @@ public class Network {
             }
             case "over" -> app.getPlayers()[0].over = true;
             case "start" -> {
-                int whoStarts = Integer.parseInt(parts[1]);
+                String starterPseudo = parts[1]; // Récupère le pseudo envoyé par le serveur
+
+                // C'est ici qu'on fait ta vérification !
+                // Si le pseudo gagnant est le mien, je commence (index 0 local). Sinon l'autre commence (index 1 local).
+                int whoStarts = starterPseudo.equals(this.pseudo) ? 0 : 1;
+
                 txt.setText("Lancement...");
                 txt.setStyle(
                         "-fx-text-fill: green;" +
@@ -202,7 +219,7 @@ public class Network {
         }
     }
 
-    public int getPlayerID()  { return playerID; }
+    public String getPlayerID()  { return pseudo; }
 
     public boolean isConnected() {
         return socket != null && socket.isConnected() && !socket.isClosed();

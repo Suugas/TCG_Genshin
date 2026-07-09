@@ -1236,16 +1236,16 @@ public class JeuCoop extends Jeu {
         }
 
         pieceRotation.jouerProchaineAction(() -> {
-            int idPlayer = (network.getPlayerID() == idStartPlayer) ? 0 : 1;
+            int idPlayer = this.idStartPlayer;
+
             this.nextPlayer = plt.listPlayers[idPlayer];
 
-            Label titre = new Label("You start first");
+            Label titre = new Label(idPlayer == 0 ? "You start first" : "Opponent starts");
             titre.setStyle(
                     "-fx-text-fill: white;" +
                             "-fx-font-size: 50;" +
                             "-fx-font-weight: bold;"
             );
-
             gameWindow.getChildren().add(titre);
             if (plt.isPlayer1(nextPlayer)) {
                 titre.setRotate(180);
