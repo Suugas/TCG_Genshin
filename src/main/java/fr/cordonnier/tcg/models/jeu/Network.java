@@ -37,7 +37,8 @@ public class Network {
     private Stage               primaryStageRef;
 
     // ✅ Nouveau constructeur avec IP et port en paramètres
-    public Network(App app, Stage primaryStage, Boolean gameMode, String pseudo, int idRoom) {
+    public Network(App app, Stage primaryStage, Boolean gameMode, String pseudo, int idRoom)
+    {
         this.app             = app;
         this.gameMode        = gameMode;
         this.primaryStageRef = primaryStage;
@@ -103,7 +104,8 @@ public class Network {
         connectThread.start();
     }
 
-    private void startListening() {
+    private void startListening()
+    {
         Thread listenThread = new Thread(() -> {
             try {
                 String line;
@@ -119,7 +121,8 @@ public class Network {
         listenThread.start();
     }
 
-    private void handleMessage(String message) {
+    private void handleMessage(String message)
+    {
         System.out.println("[RÉSEAU] Message reçu : " + message);
         String[] parts = message.split("\\.");
 

@@ -956,7 +956,8 @@ public class JeuCoop extends Jeu {
         }
     }
 
-    public void checkBothPlayersReady() {
+    public void checkBothPlayersReady()
+    {
         if (this.gameState == 0) {
             // Si les deux joueurs ont bien sélectionné leur personnage actif
             if (this.p1.getFront() != null && this.p2.getFront() != null) {

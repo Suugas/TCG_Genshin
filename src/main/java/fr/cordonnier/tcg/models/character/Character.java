@@ -166,7 +166,7 @@ public abstract class Character {
                     this.front = true;
 
                     // ✅ 2. On prévient l'adversaire
-                    if (jeu instanceof JeuCoop) jeu.sendToNet("switch." + this.id);
+                    if (jeu instanceof JeuCoop) jeu.sendToNet("switch." + this.id.name());
                     System.out.println("Choix initial : " + this.name);
 
                     // ✅ 3. On met à jour l'image
