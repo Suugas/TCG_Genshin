@@ -43,7 +43,8 @@ public class Player {
     public boolean over = false;
 
 
-    public void creerPioche(){
+    public void creerPioche()
+    {
         pioche.clear();
         for(Card c: deck.getCards()){
             if (c != null) {
@@ -57,7 +58,8 @@ public class Player {
      * @param name
      * @param i le nombre de dés à chaques tours
      */
-    public Player(String name, int i, Deck d){
+    public Player(String name, int i, Deck d)
+    {
         this.name = name;
         pool = new DicePool(i);
         plateau[0] = sup;
@@ -70,7 +72,8 @@ public class Player {
         pool.lancerDices();
     }
 
-    public void piocherCard(int x, Jeu jeu, Runnable finAction){
+    public void piocherCard(int x, Jeu jeu, Runnable finAction)
+    {
         int cartesAPiocher = Math.min(x, pioche.size()); // Sécurité si le deck est presque vide
         if (cartesAPiocher == 0) return;
 
@@ -97,7 +100,8 @@ public class Player {
         }
     }
 
-    public void animePiocheCard(Card c, Jeu jeu, int index, int cartesAPiocher, Runnable finAction){
+    public void animePiocheCard(Card c, Jeu jeu, int index, int cartesAPiocher, Runnable finAction)
+    {
         // 1. Position de la pioche (Départ)
         Node piocheVisuelle = null;
         String idRecherche = (this == jeu.plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
@@ -178,7 +182,8 @@ public class Player {
         sequence.play();
     }
 
-    public void defausser(List<Card> cards, Jeu jeu){
+    public void defausser(List<Card> cards, Jeu jeu)
+    {
         for(int i = 0; i < cards.size(); i++){
             Card c = cards.get(i);
             if (main.contains(c)) main.remove(c);
@@ -191,7 +196,8 @@ public class Player {
         jeu.plt.updateMainP(jeu, this);
     }
 
-    public void animeDefausseCard(Card c, Jeu jeu, int index, int total){
+    public void animeDefausseCard(Card c, Jeu jeu, int index, int total)
+    {
         // 1. Position de la pioche (Arrivée)
         Node piocheVisuelle = null;
         String idRecherche = (this == jeu.plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
@@ -262,7 +268,8 @@ public class Player {
         sequence.play();
     }
 
-    public void useCard(Card c, Jeu jeu, Character charac){
+    public void useCard(Card c, Jeu jeu, Character charac)
+    {
         // SUMMONS
         if(c instanceof Summons){
             useSummons((Summons)c, jeu);
@@ -298,19 +305,22 @@ public class Player {
         jeu.plt.updateMain(jeu);
     }
 
-    public void useSummons(Summons c, Jeu jeu){
+    public void useSummons(Summons c, Jeu jeu)
+    {
         this.sum.add(c);
         main.remove(c);
         jeu.plt.updateSumm(jeu, this);
     }
 
-    public void useSupportCard(SupportCard c, Jeu jeu){
+    public void useSupportCard(SupportCard c, Jeu jeu)
+    {
         this.sup.add(c);
         main.remove(c);
         jeu.plt.updateSupp(jeu, this);
     }
 
-    public void switchNextCarac(Jeu jeu){
+    public void switchNextCarac(Jeu jeu)
+    {
         int id = 0;
         for (Character c: getCharac()){
             if (c.front){
@@ -324,7 +334,8 @@ public class Player {
         System.out.println("Le perso " + getCharac()[id] + " est désormais en front");
     }
 
-    public void switchFront(Character c, Jeu jeu) {
+    public void switchFront(Character c, Jeu jeu)
+    {
         Character ancienFront = getFront();
         ActionManager action =  new ActionManager();
 
@@ -349,7 +360,8 @@ public class Player {
         action.jouerProchaineAction(() -> jeu.plt.updateCharac(jeu, () -> {}));
     }
 
-    public void effectuerSwitch(Jeu jeu, Character charac, Runnable resetMenu) {
+    public void effectuerSwitch(Jeu jeu, Character charac, Runnable resetMenu)
+    {
         // WORKOUT
         if (this.getSupportCard(4001) != null) {
             if (charac.getEffect(EffectType.WORKOUT) != null && charac.getEffect(EffectType.WORKOUT).status != 2)
@@ -394,7 +406,8 @@ public class Player {
      * Appelé quand ce joueur déclare la fin de son tour (clic sur le sablier).
      * Contient toute la logique qui était dans le setOnMouseClicked du sablier.
      */
-    public void endRound(Jeu jeu, Plateau plt) {
+    public void endRound(Jeu jeu, Plateau plt)
+    {
         if (jeu.gameState != 1 || jeu.entre2Tour) return;
         jeu.entre2Tour = true;
 
@@ -446,7 +459,8 @@ public class Player {
         }
     }
 
-    public void finTour(Runnable onFin) {
+    public void finTour(Runnable onFin)
+    {
         List<Character> persos = Arrays.stream(getCharac())
                 .filter(c -> c != null).toList();
         if (persos.isEmpty()) { onFin.run(); return; }
@@ -460,7 +474,8 @@ public class Player {
         }
     }
 
-    public void finManche(Jeu jeu, Runnable onFinished){
+    public void finManche(Jeu jeu, Runnable onFinished)
+    {
         ActionManager manager = new ActionManager();
 
         // 1. Les DOTs (Poison, Brûlure, etc.)
@@ -575,7 +590,8 @@ public class Player {
         });
     }
 
-    public boolean teamIsAlive() {
+    public boolean teamIsAlive()
+    {
         int persoVivant = 0;
 
         for (Character c : deck.getCarac()) {
@@ -594,13 +610,15 @@ public class Player {
     /**
      * Méthode pour convertir un dé en dé voulu
      */
-    public void convertirDiceVoulu(List<Dice> dices, Jeu jeu){
+    public void convertirDiceVoulu(List<Dice> dices, Jeu jeu)
+    {
         for (Dice d: dices){
             d.changerFace(getFront().element);
         }
     }
 
-    public void hideSkills(Jeu jeu){
+    public void hideSkills(Jeu jeu)
+    {
             if (skillState == 0) return;
             else if (skillsBox != null) {
                 Timeline transition = new Timeline(new KeyFrame(Duration.millis(50),
@@ -618,7 +636,8 @@ public class Player {
     //                  CHECK
     // ----------------------------------------------
 
-    public boolean checkEffect(EffectType effect){
+    public boolean checkEffect(EffectType effect)
+    {
         for(Effect e: getFront().listEffect){
             if(e.getType() == effect) return true;
         }
@@ -633,7 +652,8 @@ public class Player {
         sup.remove(c); // ✅ modifie directement la vraie liste
     }
 
-    public Character getNextCharacter() {
+    public Character getNextCharacter()
+    {
         for (int i = 0; i < getCharac().length; i++) {
             if (getCharac()[i].front) {
                 // On cherche le prochain personnage vivant
@@ -646,7 +666,8 @@ public class Player {
         return getFront();
     }
 
-    public SupportCard getSupportCard(int id){
+    public SupportCard getSupportCard(int id)
+    {
         for(SupportCard s: getSup()) if(s.getId() == id) return s;
         return null;
     }
@@ -679,7 +700,8 @@ public class Player {
         name = n;
     }
 
-    public Character getFront(){
+    public Character getFront()
+    {
         for (Character c:getCharac()){
             if (c.front){
                 return c;
@@ -699,12 +721,14 @@ public class Player {
     public List<Card> getMain(){
         return main;
     }
-    public List<Summons> getSum(){
+    public List<Summons> getSum()
+    {
         List<Summons> res = new ArrayList<Summons>();
         for (Card c: sum) res.add((Summons)c);
         return res;
     }
-    public List<SupportCard> getSup(){
+    public List<SupportCard> getSup()
+    {
         List<SupportCard> res = new ArrayList<SupportCard>();
         for (Card c: sup) res.add((SupportCard) c);
         return res;
@@ -722,29 +746,34 @@ public class Player {
         return pioche;
     }
 
-    public Character getCharacterById(CharacterList id){
+    public Character getCharacterById(CharacterList id)
+    {
         for (Character c: getCharac()){
             if (c.id == id) return c;
         }
         return null;
     }
 
-    public Card getCardMainById(int id){
+    public Card getCardMainById(int id)
+    {
         for (Card c: getMain()) if (c.getId() == id) return c;
         return null;
     }
 
-    public Card getCardSummById(int id){
+    public Card getCardSummById(int id)
+    {
         for (Card c: getSum()) if (c.getId() == id) return c;
         return null;
     }
 
-    public Card getCardSuppById(int id){
+    public Card getCardSuppById(int id)
+    {
         for (Card c: getSup()) if (c.getId() == id) return c;
         return null;
     }
 
-    public boolean checkCost(List<Dice> cost) {
+    public boolean checkCost(List<Dice> cost)
+    {
         // 1. Création de la liste temporaire (copie profonde des dés actuels)
         List<Dice> tempPool = new ArrayList<>(this.pool.getPool());
         // 3. Parcours du coût demandé
@@ -761,13 +790,15 @@ public class Player {
         return true;
     }
 
-    public void desacCard(){
+    public void desacCard()
+    {
         for (Card c: main){
             c.activation = false;
         }
     }
 
-    public void consommerCost(List<Dice> cost) {
+    public void consommerCost(List<Dice> cost)
+    {
         System.out.println("Consommation du coût en cours...");
 
         // TRÈS IMPORTANT : Trier pour consommer les dés spécifiques AVANT les OMNI
@@ -783,7 +814,8 @@ public class Player {
     }
 
     @Override
-    public String toString() {
+    public String toString()
+    {
         return "Player{" +
                 "name='" + name + " - skillState=" + skillState +
                 '}';

@@ -22,8 +22,8 @@ import java.net.Socket;
 
 public class Network {
 
-    private final String        serverIp = "192.168.0.140"; //"51.77.150.177";
-    private final int           serverPort =  5000; //2230;
+    private final String        serverIp = "51.77.150.177";
+    private final int           serverPort =  2230;
     private String              pseudo;
     private int                 idRoom;
 
@@ -158,21 +158,28 @@ public class Network {
                         CharacterList.getCharacterList(parts[1]));
 
                 if (charac != null && charac != app.getPlayers()[0].getFront()) {
-                    app.getPlayers()[0].effectuerSwitch(jeu, charac, () ->
-                            app.getPlayers()[0].switchFront(charac, jeu)
-                    );
 
-                    Platform.runLater(() -> {
-                        jeu.plt.updateCharac(jeu, () -> {});
-                        jeu.plt.updatePlat(jeu);
+                    if (jeu.gameState == 0) {
+                        // --- SÉLECTION INITIALE (T0) ---
+                        charac.front = true; // Instantané !
 
-                        // ✅ VÉRIFICATION SYNCHRONISÉE
-                        // On vérifie si les deux joueurs ont maintenant un "front" (personnage actif)
-                        if (jeu.p1.getFront() != null && jeu.p2.getFront() != null) {
-                            // Si c'est le cas, on lance la suite !
-                            ((JeuCoop)jeu).lancerPhaseRollAutomatique();
-                        }
-                    });
+                        Platform.runLater(() -> {
+                            jeu.plt.updateCharac(jeu, () -> {});
+                            jeu.plt.updatePlat(jeu);
+                            // On demande à l'arbitre si on peut commencer
+                            ((JeuCoop)jeu).checkBothPlayersReady();
+                        });
+
+                    } else {
+                        // --- CHANGEMENT EN PLEINE PARTIE (Mid-game) ---
+                        app.getPlayers()[0].effectuerSwitch(jeu, charac, () ->
+                                app.getPlayers()[0].switchFront(charac, jeu)
+                        );
+                        Platform.runLater(() -> {
+                            jeu.plt.updateCharac(jeu, () -> {});
+                            jeu.plt.updatePlat(jeu);
+                        });
+                    }
                 }
             }
             case "over" -> app.getPlayers()[0].over = true;

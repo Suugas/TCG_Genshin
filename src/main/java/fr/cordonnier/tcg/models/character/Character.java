@@ -11,6 +11,7 @@ import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.jeu.Jeu;
+import fr.cordonnier.tcg.models.jeu.JeuCoop;
 import fr.cordonnier.tcg.models.jeu.JeuLocal;
 import fr.cordonnier.tcg.models.plateau.PlateauCoop;
 import fr.cordonnier.tcg.utils.ActionManager;
@@ -157,28 +158,39 @@ public abstract class Character {
                 jeu.plt.updateMain(jeu);
             }
             if (p.getFront() == null && jeu.plt != null && (!jeu.plt.isPlayer1(p) || jeu instanceof JeuLocal)) {
-                if (jeu.gameState == 0){
+                if (jeu.gameState == 0)
+                {
                     System.out.println(p);
-                    p.switchFront(this, jeu);
-                    jeu.sendToNet("switch." + this.id);
-                    System.out.println("Carte cliquée : " + this.name + " (ID: " + this.id + ")");
-                    if (jeu.plt.getOtherPlayer(p).getFront() != null) {
-                        ActionManager actionManager = new ActionManager();
-                        actionManager.ajouterAction(fin -> {
-                            PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, jeu, jeu.plt.getPlayingPlayer())));
-                            pauseDemarrage.setOnFinished(e -> {
-                                fin.run();
-                            });
-                            pauseDemarrage.play();
-                        });
-                        actionManager.jouerProchaineAction(() -> {
-                            jeu.rollPhase(() -> {
-                            });
-                        });
-                    };
+
+                    // ✅ 1. On définit le front IMMÉDIATEMENT (sans ActionManager pour le T0)
+                    this.front = true;
+
+                    // ✅ 2. On prévient l'adversaire
+                    if (jeu instanceof JeuCoop) jeu.sendToNet("switch." + this.id);
+                    System.out.println("Choix initial : " + this.name);
+
+                    // ✅ 3. On met à jour l'image
                     jeu.plt.updateCharac(jeu, () -> {});
                     displaySkillCharac(p, jeu);
-                }else if (jeu.gameState == 2 || jeu.gameState == 1){
+
+                    // ✅ 4. On demande à l'arbitre si on peut commencer
+                    if (jeu instanceof JeuCoop) {
+                        ((JeuCoop)jeu).checkBothPlayersReady();
+                    } else if (jeu instanceof JeuLocal) {
+                        // Ancien code conservé au cas où tu joues hors ligne
+                        if (jeu.plt.getOtherPlayer(p).getFront() != null) {
+                            ActionManager actionManager = new ActionManager();
+                            actionManager.ajouterAction(fin -> {
+                                PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.START_ROUND, jeu, jeu.plt.getPlayingPlayer())));
+                                pauseDemarrage.setOnFinished(e -> fin.run());
+                                pauseDemarrage.play();
+                            });
+                            actionManager.jouerProchaineAction(() -> jeu.rollPhase(() -> {}));
+                        }
+                    }
+                }
+                else if (jeu.gameState == 2 || jeu.gameState == 1)
+                {
                     System.out.println(p);
                     p.switchFront(this, jeu);
                     System.out.println("Carte cliquée : " + this.name + " (ID: " + this.name + ")");
