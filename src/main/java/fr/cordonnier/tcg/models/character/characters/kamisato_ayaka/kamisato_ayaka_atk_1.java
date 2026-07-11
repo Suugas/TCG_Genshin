@@ -18,7 +18,7 @@ public class kamisato_ayaka_atk_1 extends Skill {
                 "kamisato_ayaka_atk_1",
                 "Kamisato Art: Kabuki",
                 "Deals 2 Physical DMG.",
-                List.of(new Cost(Element.HYDRO, 1),
+                List.of(new Cost(Element.CRYO, 1),
                         new Cost(Element.UNALIGNED, 2)
                 ),
                 DgtType.PHYSICAL,
