@@ -127,7 +127,7 @@ public class Network {
             case "skill" -> {
                 if (app.getPlayers()[0].getFront().getSkillById(parts[1]) != null) {
                     Character c = app.getPlayers()[0].getFront();
-                    c.getSkillById(parts[1]).lancerSkill(c, app.getPlayers()[1], this.jeu);
+                    c.getSkillById(parts[1]).lancerSkill(app.getPlayers()[1].getFront(), app.getPlayers()[0], this.jeu);
                 }
             }
             case "card" -> {
