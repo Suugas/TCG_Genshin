@@ -186,9 +186,9 @@ public class Network {
                                 "-fx-font-size: 24px;" +
                                 "-fx-font-weight: bold;"
                 );
+                this.jeu = new JeuCoop(app, primaryStageRef, this);
                 PauseTransition pause = new PauseTransition(Duration.millis(1000));
                 pause.setOnFinished(e -> {
-                    this.jeu = new JeuCoop(app, primaryStageRef, this);
                     ((JeuCoop) jeu).setIdStartPlayer(whoStarts);
                     jeu.sendToNet(jeu.p2.getDeck().toString());
                     this.jeu.launch();
