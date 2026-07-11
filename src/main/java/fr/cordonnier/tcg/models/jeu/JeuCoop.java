@@ -128,7 +128,7 @@ public class JeuCoop extends Jeu {
     @Override
     public void launch() {
         getPrimaryStage().setScene(gameScene);
-        //getPrimaryStage().setFullScreen(true);
+        getPrimaryStage().setFullScreen(true);
         getPrimaryStage().show();
 
         ActionManager actionManager = new ActionManager();
@@ -178,6 +178,8 @@ public class JeuCoop extends Jeu {
             );
             pollRemote.setCycleCount(Animation.INDEFINITE);
             pollRemote.play();
+
+            plt.listPlayers[0].piocherCard(5, this, () -> {});
 
             // ✅ J2 (LOCAL) — UI complète, pIndex = 1
             Player p = plt.listPlayers[1];
@@ -858,7 +860,11 @@ public class JeuCoop extends Jeu {
                                 }
                             });
                             d.isClicked = false;
-                            sendToNet("over");
+                            PauseTransition pause = new PauseTransition(Duration.seconds(1));
+                            pause.setOnFinished(event -> {
+                                sendToNet("over");
+                            });
+                            pause.play();
                         }
                     }
                 } else {

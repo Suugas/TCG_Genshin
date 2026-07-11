@@ -95,8 +95,9 @@ public class Player {
             pioche.remove(c);
             main.add(c);
 
-            // 🌟 On lance l'animation en lui donnant son "numéro" dans la file
-            animePiocheCard(c, jeu, y, cartesAPiocher, validerNbCartesPioche);
+            if (this == jeu.p2) {
+                animePiocheCard(c, jeu, y, cartesAPiocher, validerNbCartesPioche);
+            }
         }
     }
 
