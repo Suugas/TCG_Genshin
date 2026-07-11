@@ -139,7 +139,7 @@ public abstract class Character {
                 if (jeu.gameState == 0){
                     System.out.println(p);
                     p.switchFront(this, jeu);
-                    jeu.sendToNet("switch." + this.id);
+                    jeu.sendToNet("switch." + this.id.name());
                     System.out.println("Carte cliquée : " + this.name + " (ID: " + this.id + ")");
                     if (jeu.plt.getOtherPlayer(p).getFront() != null) {
                         ActionManager actionManager = new ActionManager();
@@ -433,7 +433,6 @@ public abstract class Character {
         }
         res.setAlignment(Pos.TOP_LEFT);
         res.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        System.out.println("[DISPLAY] " + this.name + " → nbStacks=" + nbStacks + " stackUlt=" + stackUlt);
 
         return res;
     }
@@ -982,7 +981,11 @@ public abstract class Character {
         return res;
     }
     public Skill getSkillById(String skillId){
-        for (Skill skill : skills) if (skill.getId().equals(skillId)) return skill;
+        for (Skill skill : skills) if (skill.getId() == (skillId)) {
+            System.out.println(skillId + " - " + skill.getId());
+            return skill;
+        }
+
         return null;
     }
     public static Character getCharacter(CharacterList id){

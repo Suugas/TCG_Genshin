@@ -858,12 +858,14 @@ public class JeuCoop extends Jeu {
                                 }
                             });
                             d.isClicked = false;
+                            sendToNet("over");
                         }
                     }
                 } else {
                     relanceFaite[1] = true;
                     // ❌ RETIRE pollRemote.stop(); ICI
                     verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                    sendToNet("over");
                 }
             });
         });

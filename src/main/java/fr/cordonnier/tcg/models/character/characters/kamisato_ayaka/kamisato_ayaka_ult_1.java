@@ -17,13 +17,17 @@ public class kamisato_ayaka_ult_1 extends Skill {
     public kamisato_ayaka_ult_1() {
         super(
                 "kamisato_ayaka_ult_1",
-                "Ripple of Fate",
-                "Deals 1 Hydro DMG.",
-                List.of(new Cost(Element.HYDRO, 1),
-                        new Cost(Element.UNALIGNED, 2)
+                "Kamisato Art: Soumetsu",
+                "Deals 4 Cryo DMG, summons 1 Frostflake Seki no To.\n" +
+                        "\n" +
+                        "Frostflake Seki no To\n" +
+                        "End Phase: Deal 2 Cryo DMG.\n" +
+                        "Usage(s): 2",
+                List.of(new Cost(Element.CRYO, 3),
+                        new Cost(Element.ENERGY, 3)
                 ),
-                DgtType.HYDRO,
-                1,
+                DgtType.CRYO,
+                4,
                 0,
                 true
         );
