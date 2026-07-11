@@ -981,7 +981,11 @@ public abstract class Character {
         return res;
     }
     public Skill getSkillById(String skillId){
-        for (Skill skill : skills) if (skill.getId().equals(skillId)) return skill;
+        for (Skill skill : skills) if (skill.getId() == (skillId)) {
+            System.out.println(skillId + " - " + skill.getId());
+            return skill;
+        }
+
         return null;
     }
     public static Character getCharacter(CharacterList id){
