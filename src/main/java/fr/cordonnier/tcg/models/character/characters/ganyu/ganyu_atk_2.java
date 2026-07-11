@@ -30,8 +30,8 @@ public class ganyu_atk_2 extends Skill {
     }
 
     @Override
-    public void animation(int dmg, DgtType typeEffectif, fr.cordonnier.tcg.models.character.Character c, Player p, Jeu jeu, Runnable actionFin, Runnable apresAttaque) {
-        fr.cordonnier.tcg.models.character.Character playingCharacter = p.getFront();
+    public void animation(int dmg, DgtType typeEffectif, Character c, Player p, Jeu jeu, Runnable actionFin, Runnable apresAttaque) {
+        Character playingCharacter = p.getFront();
         final double[] posEnd = c.getPos();
         double dX = posEnd[0] - playingCharacter.getPos()[0];
         double dY = posEnd[1] - playingCharacter.getPos()[1];
@@ -115,7 +115,7 @@ public class ganyu_atk_2 extends Skill {
     }
 
     public void lancerSkill(Character charac, Player p, Jeu jeu) {
-        if (jeu instanceof JeuCoop) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
+        if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
         Character playingCharacter = p.getFront();
 
         DgtType typeEffectif = this.dgtType;

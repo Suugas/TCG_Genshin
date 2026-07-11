@@ -29,8 +29,8 @@ public class mona_skill_1 extends Skill {
 
     @Override
     public void lancerSkill(fr.cordonnier.tcg.models.character.Character charac, Player p, Jeu jeu) {
-        if (jeu instanceof JeuCoop) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
-        fr.cordonnier.tcg.models.character.Character playingCharacter = p.getFront();
+        if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
+        Character playingCharacter = p.getFront();
 
         DgtType typeEffectif = this.dgtType;
 
