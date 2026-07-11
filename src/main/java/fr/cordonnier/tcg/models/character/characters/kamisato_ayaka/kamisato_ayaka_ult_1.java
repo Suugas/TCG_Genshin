@@ -34,8 +34,8 @@ public class kamisato_ayaka_ult_1 extends Skill {
     }
 
     public void lancerSkill(fr.cordonnier.tcg.models.character.Character charac, Player p, Jeu jeu) {
-        if (jeu instanceof JeuCoop) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
-        fr.cordonnier.tcg.models.character.Character playingCharacter = p.getFront();
+        if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
+        Character playingCharacter = p.getFront();
 
         DgtType typeEffectif = this.dgtType;
 
