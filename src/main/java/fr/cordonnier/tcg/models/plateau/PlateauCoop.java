@@ -27,8 +27,7 @@ public class PlateauCoop extends Plateau{
 
     public String srcSablier;
 
-    public PlateauCoop(Player p1, Player p2, Jeu jeu)
-    {
+    public PlateauCoop(Player p1, Player p2, Jeu jeu) {
         super(p1, p2);
 
         grid = new GridPane();
@@ -62,8 +61,7 @@ public class PlateauCoop extends Plateau{
         loadGride(jeu);
     }
 
-    public void loadGride(Jeu jeu)
-    {
+    public void loadGride(Jeu jeu) {
         Node mainPlatP1 = getMainPlat(listPlayers[0], jeu);
         mainPlatP1.setRotate(180);
         Node sumP1 = getSummons(listPlayers[0], jeu);
@@ -120,8 +118,7 @@ public class PlateauCoop extends Plateau{
     //                  UPDATE
     //---------------------------------------------
 
-    public void updateMain(Jeu jeu)
-    {
+    public void updateMain(Jeu jeu){
         viderCase(2, 0); // On vide la colonne 1 !
         viderCase(2, 3);
 
@@ -133,10 +130,9 @@ public class PlateauCoop extends Plateau{
         grid.add(getMainPlat(listPlayers[1], jeu), 2, 3);
     }
 
-    public void updateMainP(Jeu jeu, Player p)
-    {
+    public void updateMainP(Jeu jeu, Player p){
         boolean retourner = false;
-        int x = 2, y; // x doit TOUJOURS être 1
+        int x = 2, y; // x doit TOUJOURS Ãªtre 1
 
         if (p == listPlayers[0]) { y = 0; retourner = true; }
         else { y = 3; }
@@ -155,8 +151,7 @@ public class PlateauCoop extends Plateau{
         grid.add(affichage, x, y);
     }
 
-    public void updateSablier(Jeu jeu)
-    {
+    public void updateSablier(Jeu jeu){
         grid.getChildren().removeIf(node -> node.getId() == "Sablier");
 
         ImageView horsAction = new ImageView(ImageCache.getImage("/images/sandglass_off.png"));
@@ -218,16 +213,14 @@ public class PlateauCoop extends Plateau{
         grid.add(this.sablier, 0, 1, 1, 2);
     }
 
-    public void updatePool(Player p, Jeu jeu)
-    {
+    public void updatePool(Player p, Jeu jeu){
         if (!isPlayer1(p)){
             viderCase(4,1);
             grid.add(getPool(p), 4, 1);
         }
     }
 
-    public void updatePlat(Jeu jeu)
-    {
+    public void updatePlat(Jeu jeu){
 
         // On update les skills
         for(Player p: listPlayers) {
@@ -243,8 +236,7 @@ public class PlateauCoop extends Plateau{
     }
 
     @Override
-    public void updateDescription(Node description, Player p)
-    {
+    public void updateDescription(Node description, Player p) {
         viderCase(1, 3);
         if (description != null) {
             grid.add(description, 1, 3);
@@ -255,8 +247,7 @@ public class PlateauCoop extends Plateau{
     //                  Disable
     //---------------------------------------------
 
-    public void disablePlat(Jeu jeu)
-    {
+    public void disablePlat(Jeu jeu){
         for (Node p: getElementCase(1, 1)) {
             p.setVisible(false);
         }
@@ -289,8 +280,7 @@ public class PlateauCoop extends Plateau{
         }
     }
 
-    public void disableCharac(Jeu jeu)
-    {
+    public void disableCharac(Jeu jeu){
         for (Node p: getElementCase(2, 1)) {
             p.setVisible(false);
         }
@@ -302,8 +292,7 @@ public class PlateauCoop extends Plateau{
     //-----------------------------------------------
     //-----------------------------------------------
 
-    public void finTour(Jeu jeu)
-    {
+    public void finTour(Jeu jeu) {
         System.out.println("--- FIN DE TOUR ---");
         jeu.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
 
@@ -329,24 +318,24 @@ public class PlateauCoop extends Plateau{
 
         ActionManager actions = new ActionManager();
 
-        // ✅ ÉTAPE 0 : onEndTurn uniquement pour J2 (joueur local)
-        // J1 distant gère ses propres onEndTurn de son côté
+        // âœ… Ã‰TAPE 0 : onEndTurn uniquement pour J2 (joueur local)
+        // J1 distant gÃ¨re ses propres onEndTurn de son cÃ´tÃ©
         actions.ajouterAction(fin -> {
             if (!isPlayer1(joueurActuel)) {
-                joueurActuel.finTour(fin); // ✅ J2 local → hook onEndTurn
+                joueurActuel.finTour(fin); // âœ… J2 local â†’ hook onEndTurn
             } else {
-                fin.run(); // J1 distant → on ne touche pas à ses persos
+                fin.run(); // J1 distant â†’ on ne touche pas Ã  ses persos
             }
         });
 
-        // ÉTAPE 1 : Front du joueur actuel mort ?
+        // Ã‰TAPE 1 : Front du joueur actuel mort ?
         actions.ajouterAction(fin -> {
             if (joueurActuel.getFront() != null && !(joueurActuel.getFront().pv > 0)) {
-                // ✅ En coop : sélection seulement si c'est J2 (joueur local)
+                // âœ… En coop : sÃ©lection seulement si c'est J2 (joueur local)
                 if (!isPlayer1(joueurActuel)) {
                     jeu.displayCharacterSelector(joueurActuel, fin);
                 } else {
-                    // J1 mort → on attend que le réseau envoie son switch
+                    // J1 mort â†’ on attend que le rÃ©seau envoie son switch
                     fin.run();
                 }
             } else {
@@ -354,15 +343,15 @@ public class PlateauCoop extends Plateau{
             }
         });
 
-        // ÉTAPE 2 : Front de l'adversaire mort ?
+        // Ã‰TAPE 2 : Front de l'adversaire mort ?
         actions.ajouterAction(fin -> {
             Player adversaire = getOtherPlayer(joueurActuel);
             if (adversaire.getFront() != null && !(adversaire.getFront().pv > 0)) {
-                // ✅ En coop : sélection seulement si l'adversaire est J2 (joueur local)
+                // âœ… En coop : sÃ©lection seulement si l'adversaire est J2 (joueur local)
                 if (!isPlayer1(adversaire)) {
                     jeu.displayCharacterSelector(adversaire, fin);
                 } else {
-                    // J1 adversaire mort → le réseau gère son switch
+                    // J1 adversaire mort â†’ le rÃ©seau gÃ¨re son switch
                     fin.run();
                 }
             } else {
@@ -370,7 +359,7 @@ public class PlateauCoop extends Plateau{
             }
         });
 
-        // ÉTAPE 3 : Sablier + annonceur
+        // Ã‰TAPE 3 : Sablier + annonceur
         actions.ajouterAction(fin -> {
             int duree = 2;
             if (jeu.nextPlayer == null)
@@ -384,10 +373,10 @@ public class PlateauCoop extends Plateau{
             pauseAnnonce.play();
         });
 
-        // ÉTAPE 4 : Prochain joueur joue
+        // Ã‰TAPE 4 : Prochain joueur joue
         actions.jouerProchaineAction(() -> {
             prochainJoueur.playing = true;
-            // ✅ En coop : skillState = 1 seulement pour J2 (joueur local)
+            // âœ… En coop : skillState = 1 seulement pour J2 (joueur local)
             prochainJoueur.skillState = isPlayer1(prochainJoueur) ? 0 : 1;
             jeu.entre2Tour = false;
             updateCharac(jeu, () -> {});
@@ -395,8 +384,7 @@ public class PlateauCoop extends Plateau{
         });
     }
 
-    public void resetPlayer(Jeu jeu)
-    {
+    public void resetPlayer(Jeu jeu){
         for (Player p: listPlayers){
             updateMainP(jeu, p);
             p.getFront();
@@ -404,7 +392,7 @@ public class PlateauCoop extends Plateau{
             p.desacCard();
 
             if (jeu.gameState != 0) {
-                // Sécurité "défensive" classique
+                // SÃ©curitÃ© "dÃ©fensive" classique
                 if (p.getFront() != null) {
                     p.getFront().displaySkillCharac(p, jeu);
                 }
@@ -413,15 +401,14 @@ public class PlateauCoop extends Plateau{
     }
 
     // Dans PlateauLocal.java
-    public void resetActionVariables(Jeu jeu, Player p)
-    {
+    public void resetActionVariables(Jeu jeu, Player p) {
         // 1. On annule toutes les intentions d'attaque
         jeu.atk = false;
         jeu.skill = false;
         jeu.ult = false;
         this.cardClicked = false;
 
-        // 3. On rafraîchit l'affichage des skills pour qu'ils redeviennent "dorés" (non sélectionnés)
+        // 3. On rafraÃ®chit l'affichage des skills pour qu'ils redeviennent "dorÃ©s" (non sÃ©lectionnÃ©s)
         Player joueurActif = getPlayingPlayer();
         if (joueurActif != null && joueurActif.getFront() != null) {
             joueurActif.carteSelected = null;
@@ -439,8 +426,7 @@ public class PlateauCoop extends Plateau{
     //----------------------------------------------
 
     // Carte 3000
-    public void displayIndic3000(Player p, Jeu jeu, EventCard c)
-    {
+    public void displayIndic3000(Player p, Jeu jeu, EventCard c) {
         for (Summons s: p.getSum()) {
             // SETUP
             Region affichage = new Region();
@@ -457,16 +443,16 @@ public class PlateauCoop extends Plateau{
 
             // ANIMATION
             FadeTransition clignotement = new FadeTransition(Duration.seconds(0.8), affichage);
-            clignotement.setFromValue(0.2); // Opacité minimale
-            clignotement.setToValue(0.9);   // Opacité maximale
-            clignotement.setCycleCount(Timeline.INDEFINITE); // Tourne à l'infini
+            clignotement.setFromValue(0.2); // OpacitÃ© minimale
+            clignotement.setToValue(0.9);   // OpacitÃ© maximale
+            clignotement.setCycleCount(Timeline.INDEFINITE); // Tourne Ã  l'infini
             clignotement.setAutoReverse(true); // Fait l'aller-retour automatiquement
             clignotement.play();
 
             affichage.setOnMouseClicked(event -> {
-                // TRÈS IMPORTANT : On arrête l'animation pour libérer la mémoire
+                // TRÃˆS IMPORTANT : On arrÃªte l'animation pour libÃ©rer la mÃ©moire
                 removeIndic3000(p);
-                System.out.println("Carte d'invocation cliquée : On joue " + c.getName());
+                System.out.println("Carte d'invocation cliquÃ©e : On joue " + c.getName());
                 c.executerCarte(p, jeu, s, null);
                 event.consume();
             });
@@ -474,16 +460,14 @@ public class PlateauCoop extends Plateau{
         }
     }
 
-    public void removeIndic3000(Player p)
-    {
+    public void removeIndic3000(Player p) {
         for (Summons s: p.getSum()) {
             s.getAffichageZone().getChildren().removeIf(node -> "INDIC_3000".equals(node.getId()));
         }
     }
 
-    // ÉQUIPEMENT
-    public void displayIndicEquipement(Player p, Jeu jeu, EquipementCard c)
-    {
+    // Ã‰QUIPEMENT
+    public void displayIndicEquipement(Player p, Jeu jeu, EquipementCard c) {
         for (fr.cordonnier.tcg.models.character.Character charac: p.getCharac()) {
             if (charac.affichageInGame == null) continue;
             if (conditionEquipement(c, charac)) {
@@ -502,16 +486,16 @@ public class PlateauCoop extends Plateau{
 
                 // ANIMATION
                 FadeTransition clignotement = new FadeTransition(Duration.seconds(0.8), affichage);
-                clignotement.setFromValue(0.2); // Opacité minimale
-                clignotement.setToValue(0.9);   // Opacité maximale
-                clignotement.setCycleCount(Timeline.INDEFINITE); // Tourne à l'infini
+                clignotement.setFromValue(0.2); // OpacitÃ© minimale
+                clignotement.setToValue(0.9);   // OpacitÃ© maximale
+                clignotement.setCycleCount(Timeline.INDEFINITE); // Tourne Ã  l'infini
                 clignotement.setAutoReverse(true); // Fait l'aller-retour automatiquement
                 clignotement.play();
 
                 affichage.setOnMouseClicked(event -> {
-                    // TRÈS IMPORTANT : On arrête l'animation pour libérer la mémoire
+                    // TRÃˆS IMPORTANT : On arrÃªte l'animation pour libÃ©rer la mÃ©moire
                     removeIndicEquipement(p);
-                    System.out.println("Zone d'invocation cliquée : On joue " + c.getName());
+                    System.out.println("Zone d'invocation cliquÃ©e : On joue " + c.getName());
                     c.executerCarte(p, jeu, null, charac);
                     event.consume();
                 });
@@ -521,8 +505,7 @@ public class PlateauCoop extends Plateau{
         }
     }
 
-    public void removeIndicEquipement(Player p)
-    {
+    public void removeIndicEquipement(Player p) {
         for (fr.cordonnier.tcg.models.character.Character charac: p.getCharac()) {
             if (charac.affichageInGame != null) {
                 charac.affichageInGame.getChildren().removeIf(node -> "INDIC_EQUIPEMENT".equals(node.getId()));
@@ -530,18 +513,17 @@ public class PlateauCoop extends Plateau{
         }
     }
 
-    public boolean conditionEquipement(EquipementCard c, Character charac)
-    {
+    public boolean conditionEquipement(EquipementCard c, fr.cordonnier.tcg.models.character.Character charac) {
         System.out.println("Talent : " + charac.talent + " - Weapon : " + charac.weapon + " - Arte : " + charac.arte);
 
-        // ✅ Vérification de l'emplacement (avec -> pour éviter le fall-through)
+        // âœ… VÃ©rification de l'emplacement (avec -> pour Ã©viter le fall-through)
         switch (c.getType()) {
             case TALENT -> { if (charac.talent != null) return false; }
             case WEAPON -> { if (charac.weapon != null) return false; }
             case ARTEFACT -> { if (charac.arte != null) return false; }
         }
 
-        // ✅ Cartes spécifiques à un personnage
+        // âœ… Cartes spÃ©cifiques Ã  un personnage
         if (c.getId() == 2008 && charac.id != CharacterList.MONA) return false;
         if (c.getId() == 2009 && charac.id != CharacterList.KAMISATO_AYAKA) return false;
         if (c.getId() == 2010 && !charac.arme.equalsIgnoreCase("sword")) return false;
@@ -550,17 +532,16 @@ public class PlateauCoop extends Plateau{
     }
 
     // SUMMONS ET SUPPORT
-    public void displayIndicSummSupp(Player p, Jeu jeu, Card c)
-    {
-        // 1. Le conteneur visuel (Region est plus léger qu'une VBox pour un simple fond)
+    public void displayIndicSummSupp(Player p, Jeu jeu, Card c) {
+        // 1. Le conteneur visuel (Region est plus lÃ©ger qu'une VBox pour un simple fond)
         Region affichage = new Region();
 
         affichage.setId("INDIC_SUMMONS");
 
-        // On force le rectangle à prendre toute la case du GridPane
+        // On force le rectangle Ã  prendre toute la case du GridPane
         affichage.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
-        // Je te propose un style "brillant" (jaune doré semi-transparent) plutôt que noir,
+        // Je te propose un style "brillant" (jaune dorÃ© semi-transparent) plutÃ´t que noir,
         // pour bien montrer que c'est une action positive !
         affichage.setStyle(
                 "-fx-background-color: rgba(255, 215, 0, 0.3);" +
@@ -573,17 +554,17 @@ public class PlateauCoop extends Plateau{
 
         // 2. L'animation magique (FadeTransition)
         FadeTransition clignotement = new FadeTransition(Duration.seconds(0.8), affichage);
-        clignotement.setFromValue(0.2); // Opacité minimale
-        clignotement.setToValue(0.8);   // Opacité maximale
-        clignotement.setCycleCount(Timeline.INDEFINITE); // Tourne à l'infini
+        clignotement.setFromValue(0.2); // OpacitÃ© minimale
+        clignotement.setToValue(0.8);   // OpacitÃ© maximale
+        clignotement.setCycleCount(Timeline.INDEFINITE); // Tourne Ã  l'infini
         clignotement.setAutoReverse(true); // Fait l'aller-retour automatiquement
         clignotement.play();
 
         // 3. L'action au clic
         affichage.setOnMouseClicked(event -> {
-            // TRÈS IMPORTANT : On arrête l'animation pour libérer la mémoire
+            // TRÃˆS IMPORTANT : On arrÃªte l'animation pour libÃ©rer la mÃ©moire
             clignotement.stop();
-            System.out.println("Zone d'invocation cliquée : On joue " + c.getName());
+            System.out.println("Zone d'invocation cliquÃ©e : On joue " + c.getName());
             c.executerCarte(p, jeu, null, null);
         });
 
@@ -594,16 +575,14 @@ public class PlateauCoop extends Plateau{
         this.grid.add(affichage, x, y);
     }
 
-    public void removeIndicSummons()
-    {
-        // On parcourt tous les éléments du plateau, et on supprime
+    public void removeIndicSummons() {
+        // On parcourt tous les Ã©lÃ©ments du plateau, et on supprime
         // celui (ou ceux) qui portent l'ID "INDIC_SUMMONS"
         this.grid.getChildren().removeIf(node -> "INDIC_SUMMONS".equals(node.getId()));
     }
 
-    // WOODEN TOY SWORD — Heal sur personnage choisi
-    public void displayIndicWoodenSword(Player p, Jeu jeu, EventCard c)
-    {
+    // WOODEN TOY SWORD â€” Heal sur personnage choisi
+    public void displayIndicWoodenSword(Player p, Jeu jeu, EventCard c) {
         for (fr.cordonnier.tcg.models.character.Character charac : p.getCharac()) {
             // On ne propose que les personnages vivants
             if (charac.pv <= 0) continue;
@@ -634,7 +613,7 @@ public class PlateauCoop extends Plateau{
 
             affichage.setOnMouseClicked(event -> {
                 removeIndicWoodenSword(p);
-                c.executerCarte(p, jeu, null, charac); // on passe le Character cliqué
+                c.executerCarte(p, jeu, null, charac); // on passe le Character cliquÃ©
                 event.consume();
             });
 
@@ -642,8 +621,7 @@ public class PlateauCoop extends Plateau{
         }
     }
 
-    public void removeIndicWoodenSword(Player p)
-    {
+    public void removeIndicWoodenSword(Player p) {
         for (fr.cordonnier.tcg.models.character.Character charac : p.getCharac()) {
             if (charac.affichageInGame != null) {
                 charac.affichageInGame.getChildren().removeIf(node -> "INDIC_WOODEN_SWORD".equals(node.getId()));
@@ -652,8 +630,7 @@ public class PlateauCoop extends Plateau{
     }
 
     // QUICK KNIT
-    public void displayIndicQuickKnit(Player p, Jeu jeu, EventCard c)
-    {
+    public void displayIndicQuickKnit(Player p, Jeu jeu, EventCard c) {
         for (Summons s : p.getSum()) {
             Region affichage = new Region();
             affichage.setId("INDIC_QUICK_KNIT");
@@ -684,8 +661,7 @@ public class PlateauCoop extends Plateau{
         }
     }
 
-    public void removeIndicQuickKnit(Player p)
-    {
+    public void removeIndicQuickKnit(Player p) {
         for (Summons s : p.getSum()) {
             s.getAffichageZone().getChildren()
                     .removeIf(node -> "INDIC_QUICK_KNIT".equals(node.getId()));
@@ -700,8 +676,7 @@ public class PlateauCoop extends Plateau{
         return p == listPlayers[0];
     }
 
-    public FlowPane getSupport(Player p, Jeu jeu)
-    {
+    public FlowPane getSupport(Player p, Jeu jeu) {
         FlowPane flow = new FlowPane();
 
         flow.setHgap(20);
@@ -719,8 +694,7 @@ public class PlateauCoop extends Plateau{
         return flow;
     }
 
-    public FlowPane getSummons(Player p, Jeu jeu)
-    {
+    public FlowPane getSummons(Player p, Jeu jeu) {
         FlowPane flow = new FlowPane();
 
         flow.setHgap(10);
@@ -738,8 +712,7 @@ public class PlateauCoop extends Plateau{
         return flow;
     }
 
-    public HBox getCharacPlat(Player p, Jeu jeu, Runnable actionSuivante)
-    {
+    public HBox getCharacPlat(Player p, Jeu jeu, Runnable actionSuivante) {
         HBox hB = new HBox(50);
         if (isPlayer1(p)) hB.setAlignment(Pos.BOTTOM_CENTER);
         else hB.setAlignment(Pos.BOTTOM_CENTER);
@@ -756,7 +729,7 @@ public class PlateauCoop extends Plateau{
             }
         }
 
-        // CONDITION : Si aucun personnage n'a été ajouté (HBox vide), on met le placeholder
+        // CONDITION : Si aucun personnage n'a Ã©tÃ© ajoutÃ© (HBox vide), on met le placeholder
         if (hB.getChildren().isEmpty()) {
             Region placeholder = new Region();
             placeholder.setPrefSize(150, 200);
@@ -764,12 +737,11 @@ public class PlateauCoop extends Plateau{
             hB.getChildren().add(placeholder);
         }
 
-        // Un SEUL return à la toute fin de la méthode
+        // Un SEUL return Ã  la toute fin de la mÃ©thode
         return hB;
     }
 
-    public HBox getMainPlat(Player p, Jeu jeu)
-    {
+    public HBox getMainPlat(Player p, Jeu jeu) {
         if (!isPlayer1(p))
         {
             HBox hB = new HBox(-80);
@@ -859,16 +831,14 @@ public class PlateauCoop extends Plateau{
         return this.grid;
     }
 
-    public Player getOtherPlayer(Player p)
-    {
+    public Player getOtherPlayer(Player p){
         if (p == listPlayers[0]) return listPlayers[1];
         return listPlayers[0];
     }
 
     // #####################################
 
-    public void deleteElementSauf(Node node, Player p)
-    {
+    public void deleteElementSauf(Node node, Player p){
         int x,y;
         if (p == listPlayers[0]) {
             x = 2;
@@ -884,10 +854,9 @@ public class PlateauCoop extends Plateau{
         }
     }
 
-    public void viderCase(int col, int row)
-    {
+    public void viderCase(int col, int row) {
         grid.getChildren().removeIf(node -> {
-            // On récupère la position de l'élément (0 par défaut si non défini)
+            // On rÃ©cupÃ¨re la position de l'Ã©lÃ©ment (0 par dÃ©faut si non dÃ©fini)
             Integer nodeCol = GridPane.getColumnIndex(node);
             Integer nodeRow = GridPane.getRowIndex(node);
 
@@ -898,20 +867,19 @@ public class PlateauCoop extends Plateau{
         });
     }
 
-    public List<Node> getElementCase(int x, int y)
-    {
+    public List<Node> getElementCase(int x, int y) {
         List<Node> res = new ArrayList<>();
-        // On parcourt tous les éléments présents sur le plateau
+        // On parcourt tous les Ã©lÃ©ments prÃ©sents sur le plateau
         for (Node node : grid.getChildren()) {
-            // On récupère la colonne (x) et la ligne (y)
+            // On rÃ©cupÃ¨re la colonne (x) et la ligne (y)
             Integer nodeCol = GridPane.getColumnIndex(node);
             Integer nodeRow = GridPane.getRowIndex(node);
 
-            // Sécurité : si JavaFX renvoie null, c'est que l'élément est en 0
+            // SÃ©curitÃ© : si JavaFX renvoie null, c'est que l'Ã©lÃ©ment est en 0
             int c = (nodeCol == null) ? 0 : nodeCol;
             int r = (nodeRow == null) ? 0 : nodeRow;
 
-            // Si les coordonnées correspondent, on renvoie l'élément
+            // Si les coordonnÃ©es correspondent, on renvoie l'Ã©lÃ©ment
             if (c == x && r == y) {
                 res.add(node);
             }
@@ -920,10 +888,9 @@ public class PlateauCoop extends Plateau{
         return res;
     }
 
-    public void deleteElementCase(Node n, int col, int row)
-    {
+    public void deleteElementCase(Node n, int col, int row) {
         grid.getChildren().removeIf(node -> {
-            // On récupère la position de l'élément (0 par défaut si non défini)
+            // On rÃ©cupÃ¨re la position de l'Ã©lÃ©ment (0 par dÃ©faut si non dÃ©fini)
             Integer nodeCol = GridPane.getColumnIndex(node);
             Integer nodeRow = GridPane.getRowIndex(node);
 
@@ -934,14 +901,12 @@ public class PlateauCoop extends Plateau{
         });
     }
 
-    public Player getPlayingPlayer()
-    {
+    public Player getPlayingPlayer(){
         for(Player p: listPlayers) if(p.playing) return p;
         return null;
     }
 
-    public static double[] getPos(Node n)
-    {
+    public static double[] getPos(Node n){
         Bounds positionGlobale = n.localToScene(n.getBoundsInLocal());
 
         double x = positionGlobale.getMinX();
@@ -953,4 +918,5 @@ public class PlateauCoop extends Plateau{
 
         return res;
     }
+
 }

@@ -126,8 +126,7 @@ public class JeuCoop extends Jeu {
     // /////////////////////////////////////////
 
     @Override
-    public void launch()
-    {
+    public void launch() {
         getPrimaryStage().setScene(gameScene);
         //getPrimaryStage().setFullScreen(true);
         getPrimaryStage().show();
@@ -393,8 +392,7 @@ public class JeuCoop extends Jeu {
     // ✅ Méthode utilitaire pour éviter la duplication entre le poll et la validation J2
     private void finStartingHand(
             GridPane layerUIBackground, Pane layerCartes,
-            GridPane layerDescriptions, int[] cartesARepiocher, Runnable fin)
-    {
+            GridPane layerDescriptions, int[] cartesARepiocher, Runnable fin) {
 
         // ✅ Reset over du joueur distant
         plt.listPlayers[0].over = false;
@@ -418,8 +416,7 @@ public class JeuCoop extends Jeu {
         testFinPioche.run();
     }
 
-    public void showGame(Stage primaryStage, Player p1, Player p2)
-    {
+    public void showGame(Stage primaryStage, Player p1, Player p2){
         atk = false;
         skill = false;
         ult = false;
@@ -702,8 +699,7 @@ public class JeuCoop extends Jeu {
     }
 
     @Override
-    public void rollPhase(Runnable finAction)
-    {
+    public void rollPhase(Runnable finAction) {
         ActionManager actions = new ActionManager();
         actions.ajouterAction(fin -> {
             PauseTransition pauseDemarrage = new PauseTransition(
@@ -862,12 +858,14 @@ public class JeuCoop extends Jeu {
                                 }
                             });
                             d.isClicked = false;
+                            sendToNet("over");
                         }
                     }
                 } else {
                     relanceFaite[1] = true;
                     // ❌ RETIRE pollRemote.stop(); ICI
                     verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                    sendToNet("over");
                 }
             });
         });
@@ -942,8 +940,7 @@ public class JeuCoop extends Jeu {
     }
 
     @Override
-    public void verifierFinPhase(boolean[] relanceFaite, List<List<Dice>> desParJoueur, SubScene vue3D, Pane layerUI, Node fog, Runnable fin)
-    {
+    public void verifierFinPhase(boolean[] relanceFaite, List<List<Dice>> desParJoueur, SubScene vue3D, Pane layerUI, Node fog, Runnable fin) {
         if (relanceFaite[0] && relanceFaite[1]) {
             // ✅ J1 : pool déjà set via réseau — on ne l'écrase pas
             // ✅ J2 : on set son pool depuis ses dés locaux
@@ -956,18 +953,7 @@ public class JeuCoop extends Jeu {
         }
     }
 
-    public void checkBothPlayersReady()
-    {
-        if (this.gameState == 0) {
-            // Si les deux joueurs ont bien sélectionné leur personnage actif
-            if (this.p1.getFront() != null && this.p2.getFront() != null) {
-                lancerPhaseRollAutomatique();
-            }
-        }
-    }
-
-    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action, Node description)
-    {
+    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action, Node description){
         plt.removeIndicEquipement(p);
         plt.removeIndic3000(p);
         // cache les interfaces
@@ -1042,8 +1028,7 @@ public class JeuCoop extends Jeu {
         fog.setVisible(true);
     }
 
-    public void displayCardSelector(Player p, List<Card> cartes, int nbCads, String titre)
-    {
+    public void displayCardSelector(Player p, List<Card> cartes, int nbCads, String titre){
         plt.disablePlat(this);
         plt.disableCharac(this);
 
@@ -1133,16 +1118,14 @@ public class JeuCoop extends Jeu {
         fog.setVisible(true);
     }
 
-    public void displayCharacterSelector(Player p, Runnable finAction)
-    {
+    public void displayCharacterSelector(Player p, Runnable finAction){
         Announcer.getAnnouncer(Announcer.CHOOSING_CHARAC_IF_DEAD, this, p);
         p.getFront().front = false;
         System.out.println("Front ? : " + p.getFront() == null);
         plt.updateCharac(this, finAction);
     }
 
-    public void lancerPhaseFin()
-    {
+    public void lancerPhaseFin() {
         System.out.println("--- FIN DE MANCHE ---");
         if (testFin()) return;
 
@@ -1225,8 +1208,7 @@ public class JeuCoop extends Jeu {
         });
     }
 
-    public void setPlayerStart(Runnable fin)
-    {
+    public void setPlayerStart(Runnable fin){
 
         ImageView bordpiece = new ImageView(ImageCache.getImage("/images/coin/bord.png"));
         bordpiece.setId("Coin");
@@ -1286,8 +1268,7 @@ public class JeuCoop extends Jeu {
         });
     }
 
-    public void lancerEcranFin()
-    {
+    public void lancerEcranFin(){
         Label fin = new Label("FIN");
         fin.setAlignment(Pos.CENTER);
         fin.setStyle("-fx-text-fill: Red;" +
@@ -1303,27 +1284,6 @@ public class JeuCoop extends Jeu {
             getApp().showMenu();
         });
         timeline.play();
-    }
-
-    public void lancerPhaseRollAutomatique() {
-        // On vérifie qu'on est bien dans la phase de sélection initiale
-        if (this.gameState == 0) {
-            this.gameState = 1; // Passage à la phase d'action/roll
-
-            ActionManager actionManager = new ActionManager();
-            actionManager.ajouterAction(fin -> {
-                PauseTransition pause = new PauseTransition(Duration.seconds(
-                        Announcer.getAnnouncer(Announcer.START_ROUND, this, this.plt.getPlayingPlayer())));
-                pause.setOnFinished(e -> fin.run());
-                pause.play();
-            });
-
-            actionManager.jouerProchaineAction(() -> {
-                this.rollPhase(() -> {
-                    // Initialisation après le roll
-                });
-            });
-        }
     }
 
     public Network getNetwork(){return this.network;}

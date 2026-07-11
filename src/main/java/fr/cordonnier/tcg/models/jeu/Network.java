@@ -37,8 +37,7 @@ public class Network {
     private Stage               primaryStageRef;
 
     // ✅ Nouveau constructeur avec IP et port en paramètres
-    public Network(App app, Stage primaryStage, Boolean gameMode, String pseudo, int idRoom)
-    {
+    public Network(App app, Stage primaryStage, Boolean gameMode, String pseudo, int idRoom) {
         this.app             = app;
         this.gameMode        = gameMode;
         this.primaryStageRef = primaryStage;
@@ -83,7 +82,7 @@ public class Network {
                 }
 
                 Platform.runLater(() -> {
-                    txt.setText("En attente d'un autre joueur...\nID de la room : " + this.idRoom);
+                    txt.setText("En attente d'un autre joueur...");
                     startListening();
                 });
 
@@ -104,8 +103,7 @@ public class Network {
         connectThread.start();
     }
 
-    private void startListening()
-    {
+    private void startListening() {
         Thread listenThread = new Thread(() -> {
             try {
                 String line;
@@ -121,8 +119,7 @@ public class Network {
         listenThread.start();
     }
 
-    private void handleMessage(String message)
-    {
+    private void handleMessage(String message) {
         System.out.println("[RÉSEAU] Message reçu : " + message);
         String[] parts = message.split("\\.");
 
@@ -134,8 +131,7 @@ public class Network {
                 }
             }
             case "card" -> {
-                if (jeu.getCardFrom(jeu.getCollectionCards(), Integer.parseInt(parts[1])) != null)
-                {
+                if (jeu.getCardFrom(jeu.getCollectionCards(), Integer.parseInt(parts[1])) != null) {
                     Card paramCard = null;
                     if (!parts[2].split(":")[0].equals("null")) {
                         Player player = app.getPlayers()[Integer.parseInt(parts[2].split(":")[0])];
@@ -159,73 +155,54 @@ public class Network {
             case "switch" -> {
                 Character charac = app.getPlayers()[0].getCharacterById(
                         CharacterList.getCharacterList(parts[1]));
-
                 if (charac != null && charac != app.getPlayers()[0].getFront()) {
-
-                    if (jeu.gameState == 0) {
-                        // --- SÉLECTION INITIALE (T0) ---
-                        charac.front = true; // Instantané !
-
-                        Platform.runLater(() -> {
-                            jeu.plt.updateCharac(jeu, () -> {});
-                            jeu.plt.updatePlat(jeu);
-                            // On demande à l'arbitre si on peut commencer
-                            ((JeuCoop)jeu).checkBothPlayersReady();
+                    app.getPlayers()[0].effectuerSwitch(jeu, charac, () ->
+                            app.getPlayers()[0].switchFront(charac, jeu)
+                    );
+                    if (app.getPlayers()[1].getFront() != null && jeu.gameState == 0) {
+                        ActionManager actionManager = new ActionManager();
+                        actionManager.ajouterAction(fin -> {
+                            PauseTransition pauseDemarrage = new PauseTransition(
+                                    Duration.seconds(Announcer.getAnnouncer(
+                                            Announcer.START_ROUND, jeu, jeu.plt.getPlayingPlayer())));
+                            pauseDemarrage.setOnFinished(e -> fin.run());
+                            pauseDemarrage.play();
                         });
-
-                    } else {
-                        // --- CHANGEMENT EN PLEINE PARTIE (Mid-game) ---
-                        app.getPlayers()[0].effectuerSwitch(jeu, charac, () ->
-                                app.getPlayers()[0].switchFront(charac, jeu)
-                        );
-                        Platform.runLater(() -> {
-                            jeu.plt.updateCharac(jeu, () -> {});
-                            jeu.plt.updatePlat(jeu);
-                        });
+                        actionManager.jouerProchaineAction(() -> jeu.rollPhase(() -> {}));
                     }
                 }
             }
             case "over" -> app.getPlayers()[0].over = true;
             case "start" -> {
-                String starterPseudo = parts[1];
+                String starterPseudo = parts[1]; // Récupère le pseudo envoyé par le serveur
+
+                // C'est ici qu'on fait ta vérification !
+                // Si le pseudo gagnant est le mien, je commence (index 0 local). Sinon l'autre commence (index 1 local).
                 int whoStarts = starterPseudo.equals(this.pseudo) ? 0 : 1;
 
-                // 1. Initialiser le jeu AVANT d'envoyer le deck
+                txt.setText("Lancement...");
+                txt.setStyle(
+                        "-fx-text-fill: green;" +
+                                "-fx-font-size: 24px;" +
+                                "-fx-font-weight: bold;"
+                );
                 this.jeu = new JeuCoop(app, primaryStageRef, this);
-                ((JeuCoop) jeu).setIdStartPlayer(whoStarts);
-
-                // 2. Envoyer le deck
-                this.send("deck." + app.getPlayers()[1].getDeck().toString()); // A VERIFIE
+                PauseTransition pause = new PauseTransition(Duration.millis(1000));
+                pause.setOnFinished(e -> {
+                    ((JeuCoop) jeu).setIdStartPlayer(whoStarts);
+                    jeu.sendToNet(jeu.p2.getDeck().toString());
+                    this.jeu.launch();
+                });
+                pause.play();
             }
             case "deck" -> {
-                // Si jeu est toujours null, on ne peut rien faire
-                if (this.jeu == null) return;
-
-                Character[] characs = new Character[3];
-                Card[] cards = new Card[30];
-
-                // 1. Utiliser le Catalogue de l'App pour cloner les vrais personnages
-                String[] characNames = parts[1].split(":");
-                for (int i = 0; i < characs.length; i++) {
-                    CharacterList id = CharacterList.getCharacterList(parts[1].split(":")[i]);
-                    characs[i] = Character.getCharacter(id);
-
-                    // ✅ Vérification cruciale pour éviter le NullPointerException
-                    if (characs[i] == null) {
-                        System.err.println("Le personnage " + id + " n'est pas dans le switch de Character.getCharacter !");
-                    }
-                }
-
-                // 2. Cartes
-                String[] cardIds = parts[2].split(":");
-                for (int i = 0; i < cards.length; i++) {
-                    cards[i] = app.getCardByID(Integer.parseInt(cardIds[i])).copier();
-                }
-
+                Character[] characs = new  Character[3];
+                Card[]  cards = new Card[30];
+                for (int i = 0; i < characs.length; i++)
+                    characs[i] = Character.getCharacter(CharacterList.getCharacterList(parts[1].split(":")[i]));
+                for (int i = 0; i < cards.length; i++)
+                    cards[i] = jeu.getApp().getCardByID(Integer.parseInt(parts[2].split(":")[i])).copier();
                 jeu.p1.setDeck(new Deck(characs, cards));
-
-                // 3. Lancer le jeu
-                Platform.runLater(() -> this.jeu.launch());
             }
         }
     }

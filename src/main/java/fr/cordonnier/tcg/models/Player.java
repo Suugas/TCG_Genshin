@@ -619,17 +619,17 @@ public class Player {
 
     public void hideSkills(Jeu jeu)
     {
-            if (skillState == 0) return;
-            else if (skillsBox != null) {
-                Timeline transition = new Timeline(new KeyFrame(Duration.millis(50),
-                        new KeyValue(skillsBox.opacityProperty(), 0.0),
-                        new KeyValue(skillsBox.translateXProperty(), 200)
-                ));
-                transition.setOnFinished(ev -> {
-                    getFront().disableDisplaySkillCharac(this, jeu);
-                });
-                transition.play();
-            }
+        if (skillState == 0) return;
+        else if (skillsBox != null) {
+            Timeline transition = new Timeline(new KeyFrame(Duration.millis(50),
+                    new KeyValue(skillsBox.opacityProperty(), 0.0),
+                    new KeyValue(skillsBox.translateXProperty(), 200)
+            ));
+            transition.setOnFinished(ev -> {
+                getFront().disableDisplaySkillCharac(this, jeu);
+            });
+            transition.play();
+        }
     }
 
     //----------------------------------------------
@@ -702,11 +702,7 @@ public class Player {
 
     public Character getFront()
     {
-        for (Character c:getCharac()){
-            if (c.front){
-                return c;
-            }
-        }
+        for (Character c:getCharac()) if (c.front) return c;
         return null;
     }
 

@@ -53,9 +53,9 @@ public class Effect {
 
         effectTxt.setStyle(
                 "-fx-text-fill: white;" +               // Le texte en blanc
-                "-fx-font-weight: bold;" +              // En gras
-                "-fx-font-size: 15px;" +                // Taille de la police
-                "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
+                        "-fx-font-weight: bold;" +              // En gras
+                        "-fx-font-size: 15px;" +                // Taille de la police
+                        "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
         );
         StackPane.setMargin(effectTxt, new Insets(0, -25, -7, 0));
 

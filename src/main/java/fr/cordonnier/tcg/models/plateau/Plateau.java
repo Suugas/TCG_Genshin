@@ -29,8 +29,7 @@ public abstract class Plateau{
     public StackPane sablier;
 
 
-    public Plateau(Player p1, Player p2)
-    {
+    public Plateau(Player p1, Player p2) {
         listPlayers[0] = p1;
         listPlayers[1] = p2;
 
@@ -44,8 +43,7 @@ public abstract class Plateau{
     //                  UPDATE
     //---------------------------------------------
 
-    public void updateCharac(Jeu jeu, Runnable actionSuivante)
-    {
+    public void updateCharac(Jeu jeu, Runnable actionSuivante){
         viderCase(2, 1);
         viderCase(2, 2);
 
@@ -57,8 +55,7 @@ public abstract class Plateau{
         grid.add(getCharacPlat(listPlayers[1], jeu, actionSuivante), 2, 2);
     }
 
-    public void updateCharacPlayer(Player p, Jeu jeu, Runnable actionSuivante)
-    {
+    public void updateCharacPlayer(Player p, Jeu jeu, Runnable actionSuivante){
         if (isPlayer1(p)){
             viderCase(2, 1);
 
@@ -78,8 +75,7 @@ public abstract class Plateau{
 
     public abstract void updateMain(Jeu jeu);
 
-    public void updateMainP(Jeu jeu, Player p)
-    {
+    public void updateMainP(Jeu jeu, Player p){
         boolean retourner = false;
         int x = 2, y; // x doit TOUJOURS être 1
 
@@ -100,8 +96,7 @@ public abstract class Plateau{
         grid.add(affichage, x, y);
     }
 
-    public void updateSumm(Jeu jeu, Player p)
-    {
+    public void updateSumm(Jeu jeu, Player p){
         boolean retourner = false;
         int x = 3, y; // x doit TOUJOURS être 1
 
@@ -122,8 +117,7 @@ public abstract class Plateau{
         grid.add(affichage, x, y);
     }
 
-    public void updateSupp(Jeu jeu, Player p)
-    {
+    public void updateSupp(Jeu jeu, Player p){
         boolean retourner = false;
         int x = 1, y; // x doit TOUJOURS être 1
 
@@ -158,8 +152,7 @@ public abstract class Plateau{
 
     public abstract void disablePlat(Jeu jeu);
 
-    public void disableCharac(Jeu jeu)
-    {
+    public void disableCharac(Jeu jeu){
         for (Node p: getElementCase(2, 1)) {
             p.setVisible(false);
         }
@@ -173,8 +166,7 @@ public abstract class Plateau{
 
     public abstract void finTour(Jeu jeu);
 
-    public void resetPlayer(Jeu jeu)
-    {
+    public void resetPlayer(Jeu jeu){
         for (Player p: listPlayers){
             updateMainP(jeu, p);
             p.getFront();
@@ -191,8 +183,7 @@ public abstract class Plateau{
     }
 
     // Dans PlateauLocal.java
-    public void resetActionVariables(Jeu jeu, Player p)
-    {
+    public void resetActionVariables(Jeu jeu, Player p) {
         // 1. On annule toutes les intentions d'attaque
         jeu.atk = false;
         jeu.skill = false;
@@ -216,8 +207,7 @@ public abstract class Plateau{
     //           SUMMONS/SUPPORT/EQUIPEMENT
     //----------------------------------------------
 
-    public void displayPlayingCard(Card c, Player p, Jeu jeu, Runnable actionFin)
-    {
+    public void displayPlayingCard(Card c, Player p, Jeu jeu, Runnable actionFin){
 
         // Setup
         ImageView imgCard = new ImageView(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
@@ -261,8 +251,7 @@ public abstract class Plateau{
     }
 
     // Carte 3000
-    public void displayIndic3000(Player p, Jeu jeu, EventCard c)
-    {
+    public void displayIndic3000(Player p, Jeu jeu, EventCard c) {
         for (Summons s: p.getSum()) {
             // SETUP
             Region affichage = new Region();
@@ -296,16 +285,14 @@ public abstract class Plateau{
         }
     }
 
-    public void removeIndic3000(Player p)
-    {
+    public void removeIndic3000(Player p) {
         for (Summons s: p.getSum()) {
             s.getAffichageZone().getChildren().removeIf(node -> "INDIC_3000".equals(node.getId()));
         }
     }
 
     // ÉQUIPEMENT
-    public void displayIndicEquipement(Player p, Jeu jeu, EquipementCard c)
-    {
+    public void displayIndicEquipement(Player p, Jeu jeu, EquipementCard c) {
         for (Character charac: p.getCharac()) {
             if (charac.affichageInGame == null) continue;
             if (conditionEquipement(c, charac)) {
@@ -343,8 +330,7 @@ public abstract class Plateau{
         }
     }
 
-    public void removeIndicEquipement(Player p)
-    {
+    public void removeIndicEquipement(Player p) {
         for (fr.cordonnier.tcg.models.character.Character charac: p.getCharac()) {
             if (charac.affichageInGame != null) {
                 charac.affichageInGame.getChildren().removeIf(node -> "INDIC_EQUIPEMENT".equals(node.getId()));
@@ -352,8 +338,7 @@ public abstract class Plateau{
         }
     }
 
-    public boolean conditionEquipement(EquipementCard c, Character charac)
-    {
+    public boolean conditionEquipement(EquipementCard c, Character charac) {
         System.out.println("Talent : " + charac.talent + " - Weapon : " + charac.weapon + " - Arte : " + charac.arte);
 
         // ✅ Vérification de l'emplacement (avec -> pour éviter le fall-through)
@@ -372,8 +357,7 @@ public abstract class Plateau{
     }
 
     // SUMMONS ET SUPPORT
-    public void displayIndicSummSupp(Player p, Jeu jeu, Card c)
-    {
+    public void displayIndicSummSupp(Player p, Jeu jeu, Card c) {
         // 1. Le conteneur visuel (Region est plus léger qu'une VBox pour un simple fond)
         Region affichage = new Region();
 
@@ -416,16 +400,14 @@ public abstract class Plateau{
         this.grid.add(affichage, x, y);
     }
 
-    public void removeIndicSummons()
-    {
+    public void removeIndicSummons() {
         // On parcourt tous les éléments du plateau, et on supprime
         // celui (ou ceux) qui portent l'ID "INDIC_SUMMONS"
         this.grid.getChildren().removeIf(node -> "INDIC_SUMMONS".equals(node.getId()));
     }
 
     // WOODEN TOY SWORD — Heal sur personnage choisi
-    public void displayIndicWoodenSword(Player p, Jeu jeu, EventCard c)
-    {
+    public void displayIndicWoodenSword(Player p, Jeu jeu, EventCard c) {
         for (fr.cordonnier.tcg.models.character.Character charac : p.getCharac()) {
             // On ne propose que les personnages vivants
             if (charac.pv <= 0) continue;
@@ -464,8 +446,7 @@ public abstract class Plateau{
         }
     }
 
-    public void removeIndicWoodenSword(Player p)
-    {
+    public void removeIndicWoodenSword(Player p) {
         for (fr.cordonnier.tcg.models.character.Character charac : p.getCharac()) {
             if (charac.affichageInGame != null) {
                 charac.affichageInGame.getChildren().removeIf(node -> "INDIC_WOODEN_SWORD".equals(node.getId()));
@@ -474,8 +455,7 @@ public abstract class Plateau{
     }
 
     // QUICK KNIT
-    public void displayIndicQuickKnit(Player p, Jeu jeu, EventCard c)
-    {
+    public void displayIndicQuickKnit(Player p, Jeu jeu, EventCard c) {
         for (Summons s : p.getSum()) {
             Region affichage = new Region();
             affichage.setId("INDIC_QUICK_KNIT");
@@ -506,8 +486,7 @@ public abstract class Plateau{
         }
     }
 
-    public void removeIndicQuickKnit(Player p)
-    {
+    public void removeIndicQuickKnit(Player p) {
         for (Summons s : p.getSum()) {
             s.getAffichageZone().getChildren()
                     .removeIf(node -> "INDIC_QUICK_KNIT".equals(node.getId()));
@@ -522,8 +501,7 @@ public abstract class Plateau{
         return p == listPlayers[0];
     }
 
-    public FlowPane getSupport(Player p, Jeu jeu)
-    {
+    public FlowPane getSupport(Player p, Jeu jeu) {
         FlowPane flow = new FlowPane();
 
         flow.setHgap(20);
@@ -541,8 +519,7 @@ public abstract class Plateau{
         return flow;
     }
 
-    public FlowPane getSummons(Player p, Jeu jeu)
-    {
+    public FlowPane getSummons(Player p, Jeu jeu) {
         FlowPane flow = new FlowPane();
 
         flow.setHgap(10);
@@ -560,8 +537,7 @@ public abstract class Plateau{
         return flow;
     }
 
-    public HBox getCharacPlat(Player p, Jeu jeu, Runnable actionSuivante)
-    {
+    public HBox getCharacPlat(Player p, Jeu jeu, Runnable actionSuivante) {
         HBox hB = new HBox(50);
         if (isPlayer1(p)) hB.setAlignment(Pos.BOTTOM_CENTER);
         else hB.setAlignment(Pos.BOTTOM_CENTER);
@@ -590,8 +566,7 @@ public abstract class Plateau{
         return hB;
     }
 
-    public HBox getMainPlat(Player p, Jeu jeu)
-    {
+    public HBox getMainPlat(Player p, Jeu jeu) {
         HBox hB = new HBox(-80);
         hB.setAlignment(Pos.BOTTOM_CENTER);
         double positionOrigine;
@@ -664,8 +639,7 @@ public abstract class Plateau{
 
     // #####################################
 
-    public void deleteElementSauf(Node node, Player p)
-    {
+    public void deleteElementSauf(Node node, Player p){
         int x,y;
         if (p == listPlayers[0]) {
             x = 2;
@@ -681,8 +655,7 @@ public abstract class Plateau{
         }
     }
 
-    public void viderCase(int col, int row)
-    {
+    public void viderCase(int col, int row) {
         grid.getChildren().removeIf(node -> {
             // On récupère la position de l'élément (0 par défaut si non défini)
             Integer nodeCol = GridPane.getColumnIndex(node);
@@ -695,8 +668,7 @@ public abstract class Plateau{
         });
     }
 
-    public List<Node> getElementCase(int x, int y)
-    {
+    public List<Node> getElementCase(int x, int y) {
         List<Node> res = new ArrayList<>();
         // On parcourt tous les éléments présents sur le plateau
         for (Node node : grid.getChildren()) {
@@ -717,8 +689,7 @@ public abstract class Plateau{
         return res;
     }
 
-    public void deleteElementCase(Node n, int col, int row)
-    {
+    public void deleteElementCase(Node n, int col, int row) {
         grid.getChildren().removeIf(node -> {
             // On récupère la position de l'élément (0 par défaut si non défini)
             Integer nodeCol = GridPane.getColumnIndex(node);
@@ -731,14 +702,12 @@ public abstract class Plateau{
         });
     }
 
-    public Player getPlayingPlayer()
-    {
+    public Player getPlayingPlayer(){
         for(Player p: listPlayers) if(p.playing) return p;
         return null;
     }
 
-    public static double[] getPos(Node n)
-    {
+    public static double[] getPos(Node n){
         Bounds positionGlobale = n.localToScene(n.getBoundsInLocal());
 
         double x = positionGlobale.getMinX();

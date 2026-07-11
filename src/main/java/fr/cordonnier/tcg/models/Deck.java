@@ -348,7 +348,7 @@ public class Deck {
     //----------------------------------------------
     @Override
     public String toString(){
-        String res = "";
+        String res = "deck.";
         for (int i = 0; i<3; i++){
             if (getCarac()[i] != null) res += getCarac()[i].id.name();
             else res += "null";

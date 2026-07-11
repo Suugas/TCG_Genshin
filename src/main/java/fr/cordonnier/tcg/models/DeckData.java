@@ -12,7 +12,7 @@ public class DeckData {
     @JsonProperty("cardIds")
     public List<Integer> cardIds;      // Liste d'IDs (int) selon ta classe Card
 
-    public DeckData() {} // Nécessaire pour Jackson
+    public DeckData() {} // NÃ©cessaire pour Jackson
 
     public String toString(){
         String res = "";
