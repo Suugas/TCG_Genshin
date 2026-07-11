@@ -29,7 +29,7 @@ public class kamisato_ayaka_atk_1 extends Skill {
     }
 
     public void lancerSkill(Character charac, Player p, Jeu jeu) {
-        if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
+        if (jeu instanceof JeuCoop && !p.isPlaying()) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
         Character playingCharacter = p.getFront();
 
         // Passif Ayaka — conversion PHYSICAL → CRYO si effet actif
