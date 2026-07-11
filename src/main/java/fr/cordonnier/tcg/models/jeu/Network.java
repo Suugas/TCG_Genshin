@@ -126,7 +126,7 @@ public class Network {
         switch (parts[0]) {
             case "skill" -> {
                 if (app.getPlayers()[0].getFront().getSkillById(parts[1]) != null) {
-                    Character c = app.getPlayers()[1].getFront();
+                    Character c = app.getPlayers()[0].getFront();
                     c.getSkillById(parts[1]).lancerSkill(c, app.getPlayers()[1], this.jeu);
                 }
             }
