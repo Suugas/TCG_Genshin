@@ -710,7 +710,8 @@ public class JeuCoop extends Jeu {
             pauseDemarrage.play();
         });
 
-        actions.ajouterAction(fin -> {
+        actions.ajouterAction(fin ->
+        {
             Group monde3D = new Group();
             AmbientLight lumiereAmbiante = new AmbientLight(Color.rgb(180, 180, 180));
             PointLight spot = new PointLight(Color.WHITE);
@@ -874,9 +875,11 @@ public class JeuCoop extends Jeu {
                     sendToNet("over");
                 }
             });
-        });
+        }
+        );
 
-        actions.jouerProchaineAction(() -> {
+        actions.jouerProchaineAction(() ->
+        {
             // ✅ Reset de l'attribut over du joueur distant
             plt.listPlayers[0].over = false;
 
@@ -942,7 +945,8 @@ public class JeuCoop extends Jeu {
                 });
             });
             pause.play();
-        });
+        }
+        );
     }
 
     @Override
