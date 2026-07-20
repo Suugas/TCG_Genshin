@@ -38,6 +38,14 @@ public abstract class Card {
         this.name = name;
     }
 
+    public Card(int id, String name, String description, boolean drawable, List<Cost> cost) throws Exception {
+        this.id = id;
+        this.name = name;
+        this.cost = cost;
+        this.description = description;
+        this.drawable = drawable;
+    }
+
     // Dans Card.java
 
     // 1. Le constructeur de copie mis à jour

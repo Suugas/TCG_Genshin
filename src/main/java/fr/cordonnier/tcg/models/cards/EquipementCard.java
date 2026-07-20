@@ -8,6 +8,7 @@ import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.jeu.Jeu;
+import javafx.scene.layout.StackPane;
 
 import java.util.List;
 
@@ -19,6 +20,16 @@ public class EquipementCard extends Card{
     // Constructeur vide pour Jackson (JSON)
     public EquipementCard() throws Exception {
         super();
+    }
+
+    public EquipementCard(int id, String name, String description, boolean drawable, List<Cost> cost) throws Exception {
+        super(
+                id,
+                name,
+                description,
+                drawable,
+                cost
+        );
     }
 
     // 1. Le constructeur de copie spécifique à Summons
