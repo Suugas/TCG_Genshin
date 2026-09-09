@@ -25,7 +25,8 @@ public class PlateauLocal extends Plateau{
 
     public String srcSablier;
 
-    public PlateauLocal(Player p1, Player p2, Jeu jeu) {
+    public PlateauLocal(Player p1, Player p2, Jeu jeu)
+    {
         super(p1, p2);
 
 
@@ -57,7 +58,8 @@ public class PlateauLocal extends Plateau{
         loadGride(jeu);
     }
 
-    public void loadGride(Jeu jeu) {
+    public void loadGride(Jeu jeu)
+    {
         Node mainPlatP1 = getMainPlat(listPlayers[0], jeu);
         mainPlatP1.setRotate(180);
         Node sumP1 = getSummons(listPlayers[0], jeu);
@@ -114,7 +116,8 @@ public class PlateauLocal extends Plateau{
     //                  UPDATE
     //---------------------------------------------
 
-    public void updateMain(Jeu jeu){
+    public void updateMain(Jeu jeu)
+    {
         viderCase(2, 0); // On vide la colonne 1 !
         viderCase(2, 3);
 
@@ -126,7 +129,8 @@ public class PlateauLocal extends Plateau{
         grid.add(getMainPlat(listPlayers[1], jeu), 2, 3);
     }
 
-    public void updateMainP(Jeu jeu, Player p){
+    public void updateMainP(Jeu jeu, Player p)
+    {
         boolean retourner = false;
         int x = 2, y; // x doit TOUJOURS être 1
 
@@ -147,7 +151,8 @@ public class PlateauLocal extends Plateau{
         grid.add(affichage, x, y);
     }
 
-    public void updateSablier(Jeu jeu){
+    public void updateSablier(Jeu jeu)
+    {
         grid.getChildren().removeIf(node -> node.getId() == "Sablier");
 
         ImageView horsAction = new ImageView(ImageCache.getImage("/images/sandglass_off.png"));
@@ -208,7 +213,8 @@ public class PlateauLocal extends Plateau{
         grid.add(this.sablier, 0, 1, 1, 2);
     }
 
-    public void updatePool(Player p, Jeu jeu){
+    public void updatePool(Player p, Jeu jeu)
+    {
         if (p == listPlayers[0]){
             viderCase(4,1);
             Node aff = getPool(p);
@@ -220,7 +226,8 @@ public class PlateauLocal extends Plateau{
         }
     }
 
-    public void updatePlat(Jeu jeu){
+    public void updatePlat(Jeu jeu)
+    {
 
         // On update les skills
         for(Player p: listPlayers) {
@@ -236,7 +243,8 @@ public class PlateauLocal extends Plateau{
     }
 
     @Override
-    public void updateDescription(Node description, Player p) {
+    public void updateDescription(Node description, Player p)
+    {
         if (p == listPlayers[0]) {
             viderCase(1, 0);
             if (description != null) {
@@ -255,7 +263,8 @@ public class PlateauLocal extends Plateau{
     //                  Disable
     //---------------------------------------------
 
-    public void disablePlat(Jeu jeu){
+    public void disablePlat(Jeu jeu)
+    {
         for (Node p: getElementCase(1, 1)) {
             p.setVisible(false);
         }
@@ -291,12 +300,12 @@ public class PlateauLocal extends Plateau{
     //-----------------------------------------------
     //-----------------------------------------------
 
-    public void finTour(Jeu jeu) {
+    public void finTour(Jeu jeu)
+    {
         System.out.println("--- FIN DE TOUR ---");
         jeu.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
 
         Player joueurActuel = getPlayingPlayer();
-        // ❌ Supprimer : joueurActuel.finTour();
 
         if (jeu.testFin()) return;
 
@@ -317,7 +326,7 @@ public class PlateauLocal extends Plateau{
         ActionManager actions = new ActionManager();
 
         // ✅ ÉTAPE 0 : onEndTurn de chaque personnage du joueur actuel
-        actions.ajouterAction(fin -> joueurActuel.finTour(fin));
+        actions.ajouterAction(fin -> joueurActuel.finTour(jeu, fin));
 
         // ÉTAPE 1 : Joueur actuel mort ?
         actions.ajouterAction(fin -> {
@@ -358,7 +367,8 @@ public class PlateauLocal extends Plateau{
         });
     }
 
-    public void resetPlayer(Jeu jeu){
+    public void resetPlayer(Jeu jeu)
+    {
         for (Player p: listPlayers){
             updateMainP(jeu, p);
             p.getFront();
@@ -375,7 +385,8 @@ public class PlateauLocal extends Plateau{
     }
 
     // Dans PlateauLocal.java
-    public void resetActionVariables(Jeu jeu, Player p) {
+    public void resetActionVariables(Jeu jeu, Player p)
+    {
         // 1. On annule toutes les intentions d'attaque
         jeu.atk = false;
         jeu.skill = false;
@@ -425,7 +436,8 @@ public class PlateauLocal extends Plateau{
         return flow;
     }
 
-    public FlowPane getSummons(Player p, Jeu jeu) {
+    public FlowPane getSummons(Player p, Jeu jeu)
+    {
         FlowPane flow = new FlowPane();
 
         flow.setHgap(10);
@@ -472,7 +484,8 @@ public class PlateauLocal extends Plateau{
         return hB;
     }
 
-    public HBox getMainPlat(Player p, Jeu jeu) {
+    public HBox getMainPlat(Player p, Jeu jeu)
+    {
         HBox hB = new HBox(-80);
         hB.setAlignment(Pos.BOTTOM_CENTER);
         double positionOrigine;

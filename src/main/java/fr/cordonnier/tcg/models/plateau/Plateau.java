@@ -43,7 +43,8 @@ public abstract class Plateau{
     //                  UPDATE
     //---------------------------------------------
 
-    public void updateCharac(Jeu jeu, Runnable actionSuivante){
+    public void updateCharac(Jeu jeu, Runnable actionSuivante)
+    {
         viderCase(2, 1);
         viderCase(2, 2);
 
@@ -55,7 +56,8 @@ public abstract class Plateau{
         grid.add(getCharacPlat(listPlayers[1], jeu, actionSuivante), 2, 2);
     }
 
-    public void updateCharacPlayer(Player p, Jeu jeu, Runnable actionSuivante){
+    public void updateCharacPlayer(Player p, Jeu jeu, Runnable actionSuivante)
+    {
         if (isPlayer1(p)){
             viderCase(2, 1);
 
@@ -75,9 +77,10 @@ public abstract class Plateau{
 
     public abstract void updateMain(Jeu jeu);
 
-    public void updateMainP(Jeu jeu, Player p){
+    public void updateMainP(Jeu jeu, Player p)
+    {
         boolean retourner = false;
-        int x = 2, y; // x doit TOUJOURS être 1
+        int x = 2, y;
 
         if (p == listPlayers[0]) { y = 0; retourner = true; }
         else { y = 3; }
@@ -96,9 +99,10 @@ public abstract class Plateau{
         grid.add(affichage, x, y);
     }
 
-    public void updateSumm(Jeu jeu, Player p){
+    public void updateSumm(Jeu jeu, Player p)
+    {
         boolean retourner = false;
-        int x = 3, y; // x doit TOUJOURS être 1
+        int x = 3, y;
 
         if (p == listPlayers[0]) { y = 1; retourner = true; }
         else { y = 2; }
@@ -117,9 +121,10 @@ public abstract class Plateau{
         grid.add(affichage, x, y);
     }
 
-    public void updateSupp(Jeu jeu, Player p){
+    public void updateSupp(Jeu jeu, Player p)
+    {
         boolean retourner = false;
-        int x = 1, y; // x doit TOUJOURS être 1
+        int x = 1, y;
 
         if (p == listPlayers[0]) { y = 1; retourner = true; }
         else { y = 2; }
@@ -166,7 +171,8 @@ public abstract class Plateau{
 
     public abstract void finTour(Jeu jeu);
 
-    public void resetPlayer(Jeu jeu){
+    public void resetPlayer(Jeu jeu)
+    {
         for (Player p: listPlayers){
             updateMainP(jeu, p);
             p.getFront();
@@ -183,7 +189,8 @@ public abstract class Plateau{
     }
 
     // Dans PlateauLocal.java
-    public void resetActionVariables(Jeu jeu, Player p) {
+    public void resetActionVariables(Jeu jeu, Player p)
+    {
         // 1. On annule toutes les intentions d'attaque
         jeu.atk = false;
         jeu.skill = false;
@@ -207,7 +214,8 @@ public abstract class Plateau{
     //           SUMMONS/SUPPORT/EQUIPEMENT
     //----------------------------------------------
 
-    public void displayPlayingCard(Card c, Player p, Jeu jeu, Runnable actionFin){
+    public void displayPlayingCard(Card c, Player p, Jeu jeu, Runnable actionFin)
+    {
 
         // Setup
         ImageView imgCard = new ImageView(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));

@@ -101,7 +101,7 @@ public class ganyu_atk_2 extends Skill {
             for (Character charac : jeu.plt.getOtherPlayer(p).getCharac())
                 jeu.particleSystem.eteincel(charac.getPos()[0], charac.getPos()[1], DgtType.getColor(dgtType), 100, 5, 6);
             c.pv -= c.calculDmgReceived(dmg, typeEffectif, p, jeu);
-            playingCharacter.declencherEffetsApresAction(p);
+            playingCharacter.declencherEffetsApresAction(p, jeu, this.id);
             jeu.plt.updateCharacPlayer(jeu.plt.getOtherPlayer(p), jeu, () -> {
             });
             // :white_check_mark: apresAttaque remplace plt.finTour(app)

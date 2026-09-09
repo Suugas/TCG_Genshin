@@ -3,6 +3,7 @@ package fr.cordonnier.tcg.models.character;
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.EquipementCard;
 import fr.cordonnier.tcg.models.cards.Summons;
+import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.character.characters.*;
 import fr.cordonnier.tcg.models.character.characters.ganyu.Ganyu;
 import fr.cordonnier.tcg.models.character.characters.kamisato_ayaka.KamisatoAyaka;
@@ -49,7 +50,8 @@ public abstract class Character {
 
     public Character() {}
 
-    public Character(CharacterList id, String name, int pv, int pvMax, List<Skill> skills, Element element, String arme) {
+    public Character(CharacterList id, String name, int pv, int pvMax, List<Skill> skills, Element element, String arme)
+    {
         this.id = id;
         this.name = name;
         this.pv = pv;
@@ -61,7 +63,8 @@ public abstract class Character {
     }
 
     // Dans Character.java
-    public Character(Character other) {
+    public Character(Character other)
+    {
         this.id = other.id;
         this.name = other.name;
         this.pv = other.pv;
@@ -71,7 +74,8 @@ public abstract class Character {
         this.arme = other.arme;
     }
 
-    public Node affichageCard(){
+    public Node affichageCard()
+    {
         String path = "/images/cards/characters/" + this.id.toString().toLowerCase() + "_character_card.png";
 
         Image img = ImageCache.getImage(path);
@@ -83,7 +87,8 @@ public abstract class Character {
         return iv;
     }
 
-    public StackPane affichageCardJeu(Player p, Jeu jeu, Runnable actionSuivante){
+    public StackPane affichageCardJeu(Player p, Jeu jeu, Runnable actionSuivante)
+    {
         if (this.pv <= 0){
             return new StackPane(affichageCard());
         }
@@ -232,7 +237,8 @@ public abstract class Character {
         return affichageInGame;
     }
 
-    private void displaySwitchMenu(StackPane layout, Player p, Jeu jeu){
+    private void displaySwitchMenu(StackPane layout, Player p, Jeu jeu)
+    {
         ImageView btnReload = new ImageView(ImageCache.getImage("/images/reload.png"));
 
         btnReload.setFitWidth(35);
@@ -282,7 +288,8 @@ public abstract class Character {
         layout.getChildren().add(menu);
     }
 
-    public void displaySkillCharac(Player p, Jeu jeu){
+    public void displaySkillCharac(Player p, Jeu jeu)
+    {
         if (p == jeu.plt.listPlayers[0]) jeu.plt.viderCase(3, 0);
         else jeu.plt.viderCase(3, 3);
 
@@ -331,7 +338,8 @@ public abstract class Character {
         listEffect.add(e);
     }
 
-    public HBox affichageElementApplied(){
+    public HBox affichageElementApplied()
+    {
         HBox res = new HBox(3);
         if (elementApplied.contains(Element.PYRO)) res.getChildren().add(Element.PYRO.getVisul());
         if (elementApplied.contains(Element.HYDRO)) res.getChildren().add(Element.HYDRO.getVisul());
@@ -343,7 +351,8 @@ public abstract class Character {
         return res;
     }
 
-    public VBox getDisplayBadge(){
+    public VBox getDisplayBadge()
+    {
 
         // 1. Le badge des PV
         Label hpLabel = new Label(String.valueOf(this.pv));
@@ -409,7 +418,8 @@ public abstract class Character {
         return res;
     }
 
-    public VBox getDisplayStackUlt(){
+    public VBox getDisplayStackUlt()
+    {
         int nbStacks = skills.getLast().getCost().getLast().getQte();
         VBox res = new VBox();
 
@@ -437,7 +447,8 @@ public abstract class Character {
         return res;
     }
 
-    public FlowPane affichageEffect(){
+    public FlowPane affichageEffect()
+    {
         FlowPane boiteEffect = new FlowPane();
         boiteEffect.setHgap(2);
         boiteEffect.setVgap(2);
@@ -454,32 +465,60 @@ public abstract class Character {
         return boiteEffect;
     }
 
-    //----------------------------------------------
-    //                    EVENT
-    //----------------------------------------------
+    // ------------------------------------------------------------
+    //   HOOKS — signatures mises à jour avec Jeu + appels effets
+    // ------------------------------------------------------------
 
-    public void onSwitchIn(Player p, Runnable actionFin){
+    public void onSwitchIn(Player p, Jeu jeu, Runnable actionFin) {
+        // ✅ Notifie les cartes de soutien
+        for (SupportCard card : new ArrayList<>(p.getSup()))
+            card.onSwitchIn(this, p, jeu);
         actionFin.run();
     }
 
-    public void onSwitchOut(Player p, Runnable actionFin){
+    public void onSwitchOut(Player p, Jeu jeu, Runnable actionFin) {
+        for (SupportCard card : new ArrayList<>(p.getSup()))
+            card.onSwitchOut(this, p, jeu);
         actionFin.run();
     }
 
-    public void onAtk(Player p, Runnable actionFin){actionFin.run();}
+    public void onAtk(String skillId, Player p, Jeu jeu, Runnable actionFin) {
+        // ✅ Déclenche les effets du personnage
+        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, jeu, this);
+        listEffect.removeIf(Effect::isConsumed);
+        // ✅ Notifie les cartes de soutien
+        for (SupportCard card : new ArrayList<>(p.getSup())) card.onSkillUsed(skillId, this, p, jeu);
+        actionFin.run();
+    }
 
-    public void onSkill(Player p, Runnable actionFin){actionFin.run();}
+    public void onSkill(String skillId, Player p, Jeu jeu, Runnable actionFin) {
+        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, jeu, this);
+        listEffect.removeIf(Effect::isConsumed);
+        for (SupportCard card : new ArrayList<>(p.getSup())) card.onSkillUsed(skillId, this, p, jeu);
+        actionFin.run();
+    }
 
-    public void onUlt(Player p, Runnable actionFin){actionFin.run();}
+    public void onUlt(String skillId, Player p, Jeu jeu, Runnable actionFin) {
+        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, jeu, this);
+        listEffect.removeIf(Effect::isConsumed);
+        for (SupportCard card : new ArrayList<>(p.getSup())) card.onSkillUsed(skillId, this, p, jeu);
+        actionFin.run();
+    }
 
-    public void onEndTurn(Player p, Runnable actionFin){actionFin.run();}
+    public void onEndTurn(Player p, Jeu jeu, Runnable actionFin) {
+        for (Effect e : new ArrayList<>(listEffect)) e.onEndTurn(p, jeu, this);
+        listEffect.removeIf(Effect::isConsumed);
+        actionFin.run();
+    }
 
-    public void onEndRound(Player p, Runnable actionFin){actionFin.run();}
+    public void onEndRound(Player p, Jeu jeu, Runnable actionFin) {
+        for (Effect e : new ArrayList<>(listEffect)) e.onEndRound(p, jeu, this);
+        listEffect.removeIf(Effect::isConsumed);
+        actionFin.run();
+    }
 
-    public void onStartActionPhase(Player p, Runnable actionFin){
-        for (CostReduction cr : costReductions) {
-            cr.nouveauRound();
-        }
+    public void onStartActionPhase(Player p, Jeu jeu, Runnable actionFin) {
+        for (CostReduction cr : costReductions) cr.nouveauRound();
         if (arte != null && arte.getId() == 2006) {
             p.guaranteedDices.add(new Dice(Element.CRYO));
             p.guaranteedDices.add(new Dice(Element.CRYO));
@@ -488,11 +527,6 @@ public abstract class Character {
             p.guaranteedDices.add(new Dice(Element.HYDRO));
             p.guaranteedDices.add(new Dice(Element.HYDRO));
         }
-
-        // ✅ Sacrificial Sword — recharge le dé pour la prochaine manche
-        Effect sacrificial = getEffect(EffectType.Sacrificial_Sword);
-        if (sacrificial != null) sacrificial.status = 0;
-
         actionFin.run();
     }
 
@@ -500,7 +534,8 @@ public abstract class Character {
     //                  Reaction
     //----------------------------------------------
 
-    public int calculerReaction(Player attaquant, Jeu jeu) {
+    public int calculerReaction(Player attaquant, Jeu jeu)
+    {
         Player defenseur = jeu.plt.getOtherPlayer(attaquant);
 
         // ✅ Bonus Prophecy of Submersion — +2 aux réactions Hydro si Mona active avec artefact
@@ -629,13 +664,26 @@ public abstract class Character {
         return 0;
     }
 
-    public void addShieldCrystallize(Player p){
+    public void addShieldCrystallize(Player p)
+    {
         int nbShield = 0;
         for (Effect e: listEffect) if(e.getType() == EffectType.SHIELD_Crystallize) nbShield += 1;
         if (nbShield < 2) listEffect.add(new Effect(EffectType.SHIELD_Crystallize, 1, -1, 0, EffectTag.SHIELD));
     }
 
-    public void apply(DgtType type){
+    /** Applique tous les effets actifs sur les dégâts infligés. */
+    public int applyDamageEffects(int baseDmg, DgtType dgtType, String skillId, Player p, Jeu jeu)
+    {
+        int dmg = baseDmg;
+        for (Effect e : new ArrayList<>(listEffect)) {
+            dmg = e.onDamageDealt(dmg, dgtType, skillId, p, jeu, this);
+        }
+        listEffect.removeIf(Effect::isConsumed);
+        return dmg;
+    }
+
+    public void apply(DgtType type)
+    {
         if (EnumSet.of(DgtType.ELECTRO, DgtType.DENDRO, DgtType.ANEMO, DgtType.CRYO, DgtType.PYRO, DgtType.HYDRO, DgtType.GEO).contains(type)){
             switch (type){
                 case GEO -> elementApplied.add(Element.GEO);
@@ -649,112 +697,38 @@ public abstract class Character {
         }
     }
 
+    /** Modifie le type de dégâts via les effets (infusions). */
+    public DgtType modifyDgtType(DgtType base, String skillId, Player p, Jeu jeu) {
+        DgtType result = base;
+        for (Effect e : listEffect) {
+            result = e.onModifyDgtType(result, skillId, p, jeu, this);
+        }
+        return result;
+    }
+
     //----------------------------------------------
     //                  DEGATS
     //----------------------------------------------
 
-    public int calculDmgBuff(DgtType dgtType, Player attaquant) {
-        int dmgBuff = 0;
-
-        boolean dendroCoreDeclenche = false;
-        boolean quickenDeclenche = false;
-        boolean Called_In_For_Cleanup = false;
-
-        for (Effect e : listEffect) {
-            // DendroCore
-            if (e.getType() == EffectType.DENDRO_CORE_BUFF
-                    && EnumSet.of(DgtType.ELECTRO, DgtType.PYRO).contains(dgtType)) {
-                dmgBuff += 2;
-                dendroCoreDeclenche = true;
-            }
-            // Quicken
-            if (e.getType() == EffectType.Catalyzing_Field_Buff
-                    && EnumSet.of(DgtType.ELECTRO, DgtType.DENDRO).contains(dgtType)) {
-                dmgBuff += 1;
-                quickenDeclenche = true;
-            }
-            // Workout
-            if (e.getType() == EffectType.WORKOUT && e.getValue() == 1) {
-                e.setValue(2);
-                this.getEffect(EffectType.WORKOUT).status = 2;
-                dmgBuff += 1;
-            }
-            // Called In For Cleanup
-            if (e.getType() == EffectType.Called_In_For_Cleanup) {
-                dmgBuff += e.getValue();
-                Called_In_For_Cleanup = true;
-            }
-            // ✅ Sacrificial Sword — +1 DMG
-            if (e.getType() == EffectType.Sacrificial_Sword) {
-                dmgBuff += 1;
-            }
-        }
-
-        if (dendroCoreDeclenche) {
-            for (Character c : attaquant.getCharac()) {
-                if (c != null)
-                    c.listEffect.removeIf(effect -> effect.getType() == EffectType.DENDRO_CORE_BUFF);
-            }
-        }
-        if (quickenDeclenche) {
-            for (Character c : attaquant.getCharac()) {
-                if (c != null) {
-                    for (Effect ef : c.listEffect)
-                        if (ef.getType() == EffectType.Catalyzing_Field_Buff) ef.triggerEffect();
-                    c.listEffect.removeIf(effect -> effect.getDuration() <= 0);
-                }
-            }
-        }
-        if (Called_In_For_Cleanup) {
-            attaquant.getFront().listEffect
-                    .removeIf(effect -> effect.getType() == EffectType.Called_In_For_Cleanup);
-        }
-
-        return dmgBuff;
+    /** Rétrocompatibilité — appelle applyDamageEffects sans skillId ni Jeu. */
+    public int calculDmgBuff(DgtType dgtType, Player p)
+    {
+        return applyDamageEffects(0, dgtType, "", p, null);
     }
 
-    public int calculDmgReceived(int dmg, DgtType type, Player p, Jeu jeu) {
+    public int calculDmgReceived(int dmg, DgtType type, Player p, Jeu jeu)
+    {
         int res = dmg;
         animationDgt(dmg, type, p, jeu);
         if (type == DgtType.PIERCING) return dmg;
 
-        // Réduction SHIELD_CRYSTALLIZE
-        int shieldValue = 0;
-        for (Effect e : listEffect)
-            if (e.getType() == EffectType.SHIELD_Crystallize) shieldValue += e.getValue();
-
-        if (dmg >= shieldValue) {
-            res -= shieldValue;
-            listEffect.removeIf(e -> e.getType() == EffectType.SHIELD_Crystallize);
-        } else {
-            int dgtAReduire = dmg;
-            Iterator<Effect> iterateur = listEffect.iterator();
-            while (iterateur.hasNext()) {
-                Effect e = iterateur.next();
-                if (e.getType() == EffectType.SHIELD_Crystallize && dgtAReduire > 0) {
-                    if (e.getValue() <= dgtAReduire) dgtAReduire -= e.getValue();
-                    else {
-                        e.setShield_Crystallize(shieldValue - dgtAReduire);
-                        dgtAReduire = 0;
-                    }
-                    iterateur.remove();
-                }
-            }
-            res = 0;
+        // ✅ Délégué aux effets (Shield, Ice Lotus, Frozen, etc.)
+        for (Effect e : new ArrayList<>(listEffect)) {
+            res = e.onDamageReceived(res, type, p, jeu, this);
         }
+        listEffect.removeIf(Effect::isConsumed);
 
-        // ✅ Ice Lotus de Ganyu — shield 2 usages, réduit les dégâts de 1 par usage
-        Effect iceLotus = getEffect(EffectType.Ice_Lotus);
-        if (iceLotus != null && res > 0) {
-            res = Math.max(0, res - 1);
-            iceLotus.setValue(iceLotus.getValue() - 1);
-            if (iceLotus.getValue() <= 0) {
-                listEffect.removeIf(e -> e.getType() == EffectType.Ice_Lotus);
-            }
-            jeu.plt.updateCharac(jeu, () -> {});
-        }
-
-        // Reflection de Mona — réduit les dégâts reçus de 1
+        // Reflection de Mona (reste ici — liée à l'invocation, pas un effet sur ce personnage)
         for (Player pl : jeu.plt.listPlayers) {
             for (Character c : pl.getCharac()) {
                 if (c == this) {
@@ -770,12 +744,6 @@ public abstract class Character {
             }
         }
 
-        // Augmentation FROZEN
-        if (isEffectApplied(EffectType.FROZEN) && EnumSet.of(DgtType.PHYSICAL, DgtType.PYRO).contains(type)) {
-            res += 2;
-            listEffect.removeIf(e -> e.getType() == EffectType.FROZEN);
-        }
-
         res += calculerReaction(p, jeu);
         return res;
     }
@@ -784,7 +752,8 @@ public abstract class Character {
     //                  ANIMATION
     //----------------------------------------------
 
-    public void subirAttaqueAnimation(Jeu jeu, Runnable actionDeFin) {
+    public void subirAttaqueAnimation(Jeu jeu, Runnable actionDeFin)
+    {
         if (this.affichageInGame != null) {
 
             final double distanceRecul = 40;
@@ -840,7 +809,8 @@ public abstract class Character {
         }
     }
 
-    public void animationDgt(int dmg, DgtType dgtType, Player p, Jeu jeu){
+    public void animationDgt(int dmg, DgtType dgtType, Player p, Jeu jeu)
+    {
         // Image de l'icon
         ImageView icon = new ImageView(ImageCache.getImage("/images/damage_icon.png"));
         icon.setFitHeight(170);
@@ -919,44 +889,25 @@ public abstract class Character {
     //                   EFFECT
     //----------------------------------------------
 
-    public void declencherEffetsApresAction(Player p) {
-        // WORKOUT (Collective of Plenty)
-        if (p.getSupportCard(4001) != null) {
-            Effect workout = this.getEffect(EffectType.WORKOUT);
-
-            if (workout != null && workout.status != 2) {
-                workout.setValue(workout.getValue() + 3); // Ou +2 selon l'action
-            } else if (workout == null) {
-                workout = new Effect(EffectType.WORKOUT, 3, -1, 0, EffectTag.BUFF);
-                this.listEffect.add(workout);
-            }
-
-            // TRIGGER DU SOIN
-            switch (workout.status) {
-                case 0 -> {
-                    if (workout.getValue() >= 3) {
-                        pv += 1;
-                        workout.status = 1;
-                    }
-                }
-                case 1 -> {
-                    if (workout.getValue() >= 5) {
-                        workout.setValue(5);
-                    }
-                }
-            }
-        }
+    /** Remplace declencherEffetsApresAction — dispatch vers onAtk/onSkill/onUlt. */
+    public void declencherEffetsApresAction(Player p, Jeu jeu, String skillId)
+    {
+        if (skillId.contains("atk"))        onAtk(skillId, p, jeu, () -> {});
+        else if (skillId.contains("skill")) onSkill(skillId, p, jeu, () -> {});
+        else if (skillId.contains("ult"))   onUlt(skillId, p, jeu, () -> {});
     }
 
     //----------------------------------------------
     //                   GETTER
     //----------------------------------------------
 
-    public boolean isEffectApplied(EffectType type) {
+    public boolean isEffectApplied(EffectType type)
+    {
         for (Effect e: listEffect) if (e.getType().equals(type)) return true;
         return false;
     }
-    public HBox getCostDisplay(List<Cost> cost){
+    public HBox getCostDisplay(List<Cost> cost)
+    {
         HBox res = new HBox(1);
         for(Cost c: cost){
             res.getChildren().add(c.getCostDisplay());
@@ -964,11 +915,13 @@ public abstract class Character {
         res.setAlignment(Pos.CENTER);
         return res;
     }
-    public Effect getEffect(EffectType type){
+    public Effect getEffect(EffectType type)
+    {
         for (Effect e: listEffect) if(e.getType().equals(type)) return e;
         return null;
     }
-    public double[] getPos(){
+    public double[] getPos()
+    {
         Bounds positionGlobale = affichageInGame.localToScene(affichageInGame.getBoundsInLocal());
 
         double x = positionGlobale.getMinX();
@@ -980,7 +933,8 @@ public abstract class Character {
 
         return res;
     }
-    public Skill getSkillById(String skillId){
+    public Skill getSkillById(String skillId)
+    {
         for (Skill skill : skills) {
             System.out.println(skillId + " - " + skill.getId() + " - " + (skill.getId().equals(skillId)));
             if (skill.getId().equals(skillId)) {
@@ -990,7 +944,8 @@ public abstract class Character {
 
         return null;
     }
-    public static Character getCharacter(CharacterList id){
+    public static Character getCharacter(CharacterList id)
+    {
         Character res = null;
         switch (id){
             case GANYU -> res = new Ganyu();
@@ -1008,5 +963,4 @@ public abstract class Character {
         }
         return res;
     }
-
 }

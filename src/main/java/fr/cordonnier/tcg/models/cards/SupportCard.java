@@ -23,10 +23,24 @@ public class SupportCard extends Card{
     public StackPane affichageZone;
     @JsonIgnore
     public int status = 0;
-    private int duration;
+    public int duration;
     public TypeSupport type;
     @JsonIgnore
     public List<Dice> libenDices = new ArrayList<>();
+
+    public SupportCard(int id, String name, String description, boolean drawable, List<Cost> cost, int status, int duration, TypeSupport type) throws Exception
+    {
+        super(
+                id,
+                name,
+                description,
+                drawable,
+                cost
+                );
+        this.type=type;
+        this.status=status;
+        this.duration=duration;
+    }
 
     // Constructeur vide pour Jackson (JSON)
     public SupportCard() throws Exception {
@@ -221,12 +235,16 @@ public class SupportCard extends Card{
         }
     }
 
+    public void onStartEndPhase(Player p)
+    {}
+
     //*****************************
     //          Get/Set
     //*****************************
 
     @JsonIgnore
-    public StackPane getDisplayDuration(){
+    public StackPane getDisplayDuration()
+    {
         if (getId() == 4010) return new StackPane();
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/sandglass.png"));
         iv.setFitHeight(40);

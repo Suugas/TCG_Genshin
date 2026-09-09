@@ -20,6 +20,16 @@ public class EventCard extends Card{
         super();
     }
 
+    public EventCard(int id, String name, String description, boolean drawable, List<Cost> cost) throws Exception {
+        super(
+                id,
+                name,
+                description,
+                drawable,
+                cost
+        );
+    }
+
     // 1. Le constructeur de copie spécifique à Summons
     public EventCard(EventCard s) {
         super(s); // Appelle Card(Card c) pour copier l'ID, le nom et le coût
@@ -33,7 +43,8 @@ public class EventCard extends Card{
     }
 
     @Override
-    public void executerCarte(Player p, Jeu jeu, Card card, Character charac) {
+    public void executerCarte(Player p, Jeu jeu, Card card, Character charac)
+    {
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
@@ -62,7 +73,8 @@ public class EventCard extends Card{
     }
 
     @Override
-    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
+    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac)
+    {
         return () -> {
             jeu.plt.displayPlayingCard(this, p, jeu, () -> {
                 p.useCard(this, jeu, null);
@@ -74,7 +86,9 @@ public class EventCard extends Card{
         };
     }
 
-    public void activation(Player p, Jeu jeu, Card ca, Character charac) {
+    @Override
+    public void activation(Player p, Jeu jeu, Card ca, Character charac)
+    {
         switch (super.getId()){
             // "A Blessing From 'M'""A Blessing From 'M'"
             case 3000 -> {
@@ -188,4 +202,7 @@ public class EventCard extends Card{
             }
         }
     }
+
+    public void onStartEndPhase(Player p)
+    {}
 }

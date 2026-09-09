@@ -22,7 +22,8 @@ public class EquipementCard extends Card{
         super();
     }
 
-    public EquipementCard(int id, String name, String description, boolean drawable, List<Cost> cost) throws Exception {
+    public EquipementCard(int id, String name, String description, boolean drawable, List<Cost> cost, TypeEquipement type) throws Exception
+    {
         super(
                 id,
                 name,
@@ -30,6 +31,7 @@ public class EquipementCard extends Card{
                 drawable,
                 cost
         );
+        this.type = type;
     }
 
     // 1. Le constructeur de copie spécifique à Summons
@@ -39,14 +41,17 @@ public class EquipementCard extends Card{
 
     // 2. On écrase la méthode copier()
     @Override
-    public EquipementCard copier() {
+    public EquipementCard copier()
+    {
         // Renvoie un vrai objet Summons !
         EquipementCard c = new EquipementCard(this);
         c.setType(this.type);
         return c;
     }
 
-    public void executerCarte(Player p, Jeu jeu, Card card, Character c) {
+    @Override
+    public void executerCarte(Player p, Jeu jeu, Card card, Character c)
+    {
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
@@ -75,7 +80,8 @@ public class EquipementCard extends Card{
     }
 
     @Override
-    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac) {
+    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac)
+    {
         return () -> {
             jeu.plt.displayPlayingCard(this, p, jeu, () -> {
                 p.useCard(this, jeu, charac);
@@ -86,76 +92,11 @@ public class EquipementCard extends Card{
         };
     }
 
-    @Override
-    public void activation(Player p, Jeu jeu, Card card, Character charac) {
-        switch (super.getId()) {
+    public void activation(Player p, Jeu jeu, Card card, Character c)
+    {}
 
-            case 2004 -> {
-                CostReduction reduction = new CostReduction(List.of(new Cost(Element.HYDRO, 1)), 1, 1);
-                charac.costReductions.add(reduction);
-                this.costReductionRef = reduction;
-            }
-            case 2005 -> {
-                CostReduction reduction = new CostReduction(List.of(new Cost(Element.CRYO, 1)), 1, 1);
-                charac.costReductions.add(reduction);
-                this.costReductionRef = reduction;
-            }
-            case 2006 -> {
-                CostReduction reduction = new CostReduction(List.of(new Cost(Element.CRYO, 1)), 1, 1);
-                charac.costReductions.add(reduction);
-                this.costReductionRef = reduction;
-            }
-            case 2007 -> {
-                CostReduction reduction = new CostReduction(List.of(new Cost(Element.HYDRO, 1)), 1, 1);
-                charac.costReductions.add(reduction);
-                this.costReductionRef = reduction;
-            }
-            // Prophecy of Submersion — déclenche l'ult de Mona avec animation
-            case 2008 -> {
-                Player adversaire = jeu.plt.getOtherPlayer(p);
-                if (adversaire.getFront() != null) {
-                    for (Skill s : charac.skills) {
-                        if (s.getId().equals("ult_1")) {
-                            int dmg = s.getDmg() + charac.calculDmgBuff(DgtType.HYDRO, p);
-
-                            // Illusory Bubble si déjà actif
-                            if (charac.getEffect(EffectType.Illusory_Bubble_Buff) != null) {
-                                dmg *= 2;
-                                charac.listEffect
-                                        .removeIf(e -> e.getType() == EffectType.Illusory_Bubble_Buff);
-                            }
-
-                            adversaire.getFront().apply(DgtType.HYDRO);
-
-                            // ✅ Animation sans finTour via la surcharge
-                            s.animation(dmg, DgtType.HYDRO, adversaire.getFront(), p, jeu,
-                                    () -> {
-                                        // Illusory Bubble créé après l'animation
-                                        charac.listEffect.add(
-                                                new Effect(EffectType.Illusory_Bubble_Buff, 1, -1, 0, EffectTag.BUFF));
-                                        jeu.plt.updateCharac(jeu, () -> {});
-                                    },
-                                    () -> {} // ✅ pas de finTour
-                            );
-                            break;
-                        }
-                    }
-                }
-            }
-            // Kanten Senmyou Blessing
-            case 2009 -> {
-                p.switchReductions.add(new CostReduction(
-                        List.of(new Cost(Element.UNALIGNED, 1)), 1, 1));
-            }
-            // Sacrificial Sword
-            case 2010 -> {
-                // +1 DMG géré dans calculDmgBuff via l'effet
-                charac.listEffect.add(
-                        new Effect(EffectType.Sacrificial_Sword, 1, -1, 0, EffectTag.BUFF)
-                );
-            }
-        }
-    }
+    public void onStartEndPhase(Player p)
+    {}
 
     public TypeEquipement getType() {
         return type;

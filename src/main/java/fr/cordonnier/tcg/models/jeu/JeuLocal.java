@@ -41,7 +41,8 @@ public class JeuLocal extends Jeu {
 
     public Rectangle2D rec;
 
-    public JeuLocal(App app, Stage primaryStage) {
+    public JeuLocal(App app, Stage primaryStage)
+    {
         super(app, primaryStage);
         this.plt = new PlateauLocal(p1, p2, this);
 
@@ -112,7 +113,8 @@ public class JeuLocal extends Jeu {
         this.gameScene = new Scene(root, rec.getWidth(), rec.getHeight());
     }
 
-    private void updateBg(ImageView bg, Image bgImage, StackPane root) {
+    private void updateBg(ImageView bg, Image bgImage, StackPane root)
+    {
         double scaleW = root.getWidth()  / bgImage.getWidth();
         double scaleH = root.getHeight() / bgImage.getHeight();
         // Taille naturelle (1:1) sauf si l'écran est plus grand que l'image
@@ -128,7 +130,8 @@ public class JeuLocal extends Jeu {
     // Méthodes
     // /////////////////////////////////////////
 
-    public void launch(){
+    public void launch()
+    {
         // #####################################
         getPrimaryStage().setScene(gameScene);
         getPrimaryStage().setFullScreen(true);
@@ -384,7 +387,8 @@ public class JeuLocal extends Jeu {
         });
     }
 
-    public void showGame(Stage primaryStage, Player p1, Player p2){
+    public void showGame(Stage primaryStage, Player p1, Player p2)
+    {
         atk = false;
         skill = false;
         ult = false;
@@ -667,7 +671,8 @@ public class JeuLocal extends Jeu {
         });
     }
 
-    public void rollPhase(Runnable finAction){
+    public void rollPhase(Runnable finAction)
+    {
         ActionManager actions = new ActionManager();
         actions.ajouterAction(fin -> {
             PauseTransition pauseDemarrage = new PauseTransition(Duration.seconds(Announcer.getAnnouncer(Announcer.ROLL_PHASE, this, null)));
@@ -904,7 +909,8 @@ public class JeuLocal extends Jeu {
         });
     }
 
-    public void verifierFinPhase(boolean[] relanceFaite, List<List<Dice>> desParJoueur, SubScene vue3D, Pane layerUI, Node fog, Runnable fin) {
+    public void verifierFinPhase(boolean[] relanceFaite, List<List<Dice>> desParJoueur, SubScene vue3D, Pane layerUI, Node fog, Runnable fin)
+    {
         if (relanceFaite[0] && relanceFaite[1]) {
             plt.listPlayers[0].getPool().setPool(desParJoueur.get(0));
             plt.listPlayers[1].getPool().setPool(desParJoueur.get(1));
@@ -916,7 +922,8 @@ public class JeuLocal extends Jeu {
         }
     }
 
-    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action, Node description) {
+    public void displayDiceSelector(Player p, List<Cost> costs, boolean conso, Runnable action, Node description)
+    {
         Pos positionDescription = (plt.isPlayer1(p) ? Pos.TOP_LEFT : Pos.BOTTOM_LEFT);
         Pos positionValider = (plt.isPlayer1(p) ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER);
         Double rotation = (plt.isPlayer1(p) ? 180.0 : 0.0);
@@ -998,7 +1005,8 @@ public class JeuLocal extends Jeu {
         fog.setVisible(true);
     }
 
-    public void displayCardSelector(Player p, List<Card> cartes, int nbCads, String titre){
+    public void displayCardSelector(Player p, List<Card> cartes, int nbCads, String titre)
+    {
         plt.disablePlat(this);
         plt.disableCharac(this);
 
@@ -1088,24 +1096,22 @@ public class JeuLocal extends Jeu {
         fog.setVisible(true);
     }
 
-    public void displayCharacterSelector(Player p, Runnable finAction){
+    public void displayCharacterSelector(Player p, Runnable finAction)
+    {
         Announcer.getAnnouncer(Announcer.CHOOSING_CHARAC_IF_DEAD, this, p);
         p.getFront().front = false;
         System.out.println("Front ? : " + p.getFront() == null);
         plt.updateCharac(this, finAction);
     }
 
-    public void lancerPhaseFin() {
+    public void lancerPhaseFin()
+    {
         System.out.println("--- FIN DE MANCHE ---");
         if (testFin()) return;
 
-        // ✅ Liben — on stocke les dés restants avant de vider les pools
-        for (Player p : plt.listPlayers) {
-            SupportCard liben = p.getSupportCard(4007);
-            if (liben != null) {
-                liben.collecterDes(p);
-            }
-        }
+        // ON ACTIVE onStartEndPhase POUR TT LES SUPPORTS
+        for (Player p : plt.listPlayers) for (SupportCard s: p.getSup()) s.onStartEndPhase(p);
+
         p1.setPool(new DicePool(0).getPool());
         p2.setPool(new DicePool(0).getPool());
 
@@ -1177,7 +1183,8 @@ public class JeuLocal extends Jeu {
         });
     }
 
-    public void setPlayerStart(Runnable fin){
+    public void setPlayerStart(Runnable fin)
+    {
 
         ImageView bordpiece = new ImageView(ImageCache.getImage("/images/coin/bord.png"));
         bordpiece.setId("Coin");

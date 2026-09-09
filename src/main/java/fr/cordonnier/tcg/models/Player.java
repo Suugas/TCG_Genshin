@@ -75,10 +75,15 @@ public class Player {
     public void piocherCard(int x, Jeu jeu, Runnable finAction)
     {
         int cartesAPiocher = Math.min(x, pioche.size()); // Sécurité si le deck est presque vide
-        if (cartesAPiocher == 0) return;
+
+        if (cartesAPiocher == 0) {
+            // S'il n'y a plus de cartes, on prévient quand même le jeu qu'on a "fini" pour ne pas le figer
+            if (finAction != null) finAction.run();
+            return;
+        }
 
         Runnable actionApresPioche = ()->{
-            finAction.run();
+            if (finAction != null) finAction.run();
         };
 
         int[] nbCartesPioche = {0};
@@ -89,15 +94,13 @@ public class Player {
 
         for(int y = 0; y < cartesAPiocher; y++) {
 
-
             int i = (int) (Math.random() * pioche.size());
             Card c = pioche.get(i);
             pioche.remove(c);
             main.add(c);
 
-            if (this == jeu.p2) {
-                animePiocheCard(c, jeu, y, cartesAPiocher, validerNbCartesPioche);
-            }
+            // On a retiré le "if (this == jeu.p2)" qui bloquait le Joueur 1
+            animePiocheCard(c, jeu, y, cartesAPiocher, validerNbCartesPioche);
         }
     }
 
@@ -338,23 +341,19 @@ public class Player {
     public void switchFront(Character c, Jeu jeu)
     {
         Character ancienFront = getFront();
-        ActionManager action =  new ActionManager();
+        ActionManager action = new ActionManager();
 
         if (ancienFront != null) {
             action.ajouterAction(fin -> {
-                if (jeu.gameState != 0) ancienFront.onSwitchOut(this, fin);
+                if (jeu.gameState != 0) ancienFront.onSwitchOut(this, jeu, fin); // ✅ +jeu
                 else fin.run();
             });
-
-            action.ajouterAction(fin -> {
-                ancienFront.front = false;
-                fin.run();
-            });
+            action.ajouterAction(fin -> { ancienFront.front = false; fin.run(); });
         }
 
         action.ajouterAction(fin -> {
             c.front = true;
-            if (jeu.gameState != 0) c.onSwitchIn(this, fin);
+            if (jeu.gameState != 0) c.onSwitchIn(this, jeu, fin); // ✅ +jeu
             else fin.run();
         });
 
@@ -460,17 +459,19 @@ public class Player {
         }
     }
 
-    public void finTour(Runnable onFin)
+    /**
+     * Appelé quand ce joueur déclare la fin de son tour (clic sur le sablier).
+     * Contient toute la logique qui était dans le setOnMouseClicked du sablier.
+     */
+    public void finTour(Jeu jeu, Runnable onFin)
     {
-        List<Character> persos = Arrays.stream(getCharac())
-                .filter(c -> c != null).toList();
+        List<Character> persos = Arrays.stream(getCharac()).filter(c -> c != null).toList();
         if (persos.isEmpty()) { onFin.run(); return; }
-
         int[] count = {0};
         for (Character c : persos) {
-            c.onEndTurn(this, () -> {
+            c.onEndTurn(this, jeu, () -> {
                 count[0]++;
-                if (count[0] == persos.size()) onFin.run(); // ✅ une seule fois
+                if (count[0] == persos.size()) onFin.run();
             });
         }
     }
@@ -555,7 +556,7 @@ public class Player {
             List<Character> vivants = Arrays.stream(getCharac()).filter(c -> c != null).toList();
             if (vivants.isEmpty()) { fin.run(); return; }
             for (Character c : vivants) {
-                c.onEndRound(this, () -> {
+                c.onEndRound(this, jeu, () -> {
                     count[0]++;
                     if (count[0] == vivants.size()) fin.run();
                 });
@@ -568,7 +569,7 @@ public class Player {
             if (vivants.isEmpty()) { fin.run(); return; }
             int[] count = {0};
             for (Character c : vivants) {
-                c.onStartActionPhase(this, () -> {
+                c.onStartActionPhase(this, jeu, () -> {
                     count[0]++;
                     if (count[0] == vivants.size()) fin.run();
                 });

@@ -322,7 +322,7 @@ public class PlateauCoop extends Plateau{
         // J1 distant gÃ¨re ses propres onEndTurn de son cÃ´tÃ©
         actions.ajouterAction(fin -> {
             if (!isPlayer1(joueurActuel)) {
-                joueurActuel.finTour(fin); // âœ… J2 local â†’ hook onEndTurn
+                joueurActuel.finTour(jeu, fin); // âœ… J2 local â†’ hook onEndTurn
             } else {
                 fin.run(); // J1 distant â†’ on ne touche pas Ã  ses persos
             }
