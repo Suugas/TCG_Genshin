@@ -302,6 +302,7 @@ public class PlateauLocal extends Plateau{
 
     public void finTour(Jeu jeu)
     {
+        jeu.entre2Tour = true;
         System.out.println("--- FIN DE TOUR ---");
         jeu.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
 
@@ -363,7 +364,9 @@ public class PlateauLocal extends Plateau{
             prochainJoueur.skillState = 1;
             jeu.entre2Tour = false;
             updateCharac(jeu, () -> {});
-            updateMain(jeu);
+            updateSablier(jeu);   // ✅ met à jour les flèches du sablier
+            updatePlat(jeu);      // ✅ displaySkillCharac + main + supports + pool
+            updateMain(jeu);      // ✅ zone dés
         });
     }
 

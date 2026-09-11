@@ -844,51 +844,12 @@ public class JeuLocal extends Jeu {
                 ActionManager actionSupport = new ActionManager();
 
                 for (Player p : plt.listPlayers) {
-                    final Player joueur = p;
-
-                    actionSupport.ajouterAction(fin -> {
-                        int[] duree = {0};
-
-                        SupportCard paimon = joueur.getSupportCard(4005);
-                        if (paimon != null) {
-                            paimon.nouveauTour(joueur, this, () -> {});
-                            plt.updatePool(joueur, this);
-                            plt.updateSupp(this, joueur);
-                            duree[0] += 500;
-                        }
-                        SupportCard liuSu = joueur.getSupportCard(4006);
-                        if (liuSu != null) {
-                            liuSu.nouveauTour(joueur, this, () -> {});
-                            plt.updatePool(joueur, this);
-                            plt.updateSupp(this, joueur);
-                            duree[0] += 500;
-                        }
-                        SupportCard liben = joueur.getSupportCard(4007);
-                        if (liben != null && liben.status >= 3) {
-                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
-                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
-                            plt.updatePool(joueur, this);
-                            joueur.removeSupportCard(liben);
-                            plt.updateSupp(this, joueur);
-                            joueur.piocherCard(2, this, () -> joueur.defausser(List.of(liben), this));
-                            duree[0] += 2000;
-                        }
-                        SupportCard timmie = joueur.getSupportCard(4008);
-                        if (timmie != null && timmie.status >= 3) {
-                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
-                            plt.updatePool(joueur, this);
-                            joueur.removeSupportCard(timmie);
-                            plt.updateSupp(this, joueur);
-                            joueur.piocherCard(1, this, () -> joueur.defausser(List.of(timmie), this));
-                            duree[0] += 2000;
-                        }
-
-                        PauseTransition pauseSupport = new PauseTransition(Duration.millis(duree[0]));
-                        pauseSupport.setOnFinished(event -> fin.run());
-                        pauseSupport.play();
-                    });
+                    for (SupportCard s : new ArrayList<>(p.getSup())) {
+                        final SupportCard card = s;
+                        final Player joueur = p;
+                        actionSupport.ajouterAction(fin -> card.onActionPhaseBegin(joueur, this, fin));
+                    }
                 }
-
                 actionSupport.jouerProchaineAction(() -> {
                     if (nextPlayer == null) return;
 
@@ -1053,10 +1014,6 @@ public class JeuLocal extends Jeu {
             gameWindow.getChildren().remove(res);
             fog.setVisible(false);
 
-            if (p.getSupportCard(4003) != null) {
-                p.getSupportCard(4003).nouveauTour(p, this, ()->{});
-            }
-
             plt.updatePlat(this);
             plt.updateCharac(this, () -> {});
         });
@@ -1110,7 +1067,7 @@ public class JeuLocal extends Jeu {
         if (testFin()) return;
 
         // ON ACTIVE onStartEndPhase POUR TT LES SUPPORTS
-        for (Player p : plt.listPlayers) for (SupportCard s: p.getSup()) s.onStartEndPhase(p);
+        for (Player p : plt.listPlayers) for (SupportCard s: p.getSup()) s.onStartEndPhase(p, this);
 
         p1.setPool(new DicePool(0).getPool());
         p2.setPool(new DicePool(0).getPool());

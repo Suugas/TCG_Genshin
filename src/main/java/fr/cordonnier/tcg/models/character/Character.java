@@ -320,12 +320,6 @@ public abstract class Character {
                 }
                 p.skillsBox = skillsBox;
             }
-            case 2 -> {
-                VBox switchPan = new VBox(5);
-
-                ImageView switchIcon = new ImageView(ImageCache.getImage("/images/switch_charac.png"));
-                getCostDisplay(new ArrayList<>());
-            }
         }
     }
 

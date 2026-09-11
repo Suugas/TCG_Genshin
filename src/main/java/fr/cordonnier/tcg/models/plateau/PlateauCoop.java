@@ -376,11 +376,12 @@ public class PlateauCoop extends Plateau{
         // Ã‰TAPE 4 : Prochain joueur joue
         actions.jouerProchaineAction(() -> {
             prochainJoueur.playing = true;
-            // âœ… En coop : skillState = 1 seulement pour J2 (joueur local)
             prochainJoueur.skillState = isPlayer1(prochainJoueur) ? 0 : 1;
             jeu.entre2Tour = false;
             updateCharac(jeu, () -> {});
-            updateMain(jeu);
+            updateSablier(jeu);   // ✅
+            updatePlat(jeu);      // ✅
+            updateMain(jeu);      // ✅
         });
     }
 

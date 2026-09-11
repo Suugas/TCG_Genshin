@@ -269,7 +269,7 @@ public abstract class Card {
                 // Ce code ne s'exécutera QUE quand le joueur cliquera sur "Valider" !
                 System.out.println("Carte mise à la poubelle : " + this.getName());
 
-                if (p.getSupportCard(4002) != null) p.getSupportCard(4002).activation(p, jeu, null, null);
+                for (SupportCard s : new ArrayList<>(p.getSup())) s.onCardDiscarded(p, jeu);
 
                 p.getMain().remove(this);
                 jeu.plt.updateMain(jeu);
@@ -281,11 +281,9 @@ public abstract class Card {
         layout.getChildren().add(menu);
     }
 
-    // --------------------- TRIGGER ------------------------
-
     // -------------------------------------------------------
-//                     HOOKS CARTE
-// -------------------------------------------------------
+    //                     HOOKS CARTE
+    // -------------------------------------------------------
 
     /**
      * Appelé quand un personnage utilise une compétence (atk/skill/ult).
@@ -303,7 +301,7 @@ public abstract class Card {
      */
     public void onSwitchOut(Character c, Player p, Jeu jeu) {}
 
-    public abstract void onStartEndPhase(Player p);
+    public abstract void onStartEndPhase(Player p, Jeu jeu);
 
     // Méthode utilitaire pour générer le style de tes boutons
     private Label creerBoutonMenu(String texte, String couleurBordure) {

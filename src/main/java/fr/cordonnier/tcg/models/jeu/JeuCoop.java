@@ -716,241 +716,206 @@ public class JeuCoop extends Jeu {
         });
 
         actions.ajouterAction(fin ->
-        {
-            Group monde3D = new Group();
-            AmbientLight lumiereAmbiante = new AmbientLight(Color.rgb(180, 180, 180));
-            PointLight spot = new PointLight(Color.WHITE);
-            spot.setTranslateZ(-500);
-            spot.setTranslateY(-200);
-            monde3D.getChildren().addAll(lumiereAmbiante, spot);
+                {
+                    Group monde3D = new Group();
+                    AmbientLight lumiereAmbiante = new AmbientLight(Color.rgb(180, 180, 180));
+                    PointLight spot = new PointLight(Color.WHITE);
+                    spot.setTranslateZ(-500);
+                    spot.setTranslateY(-200);
+                    monde3D.getChildren().addAll(lumiereAmbiante, spot);
 
-            SubScene vue3D = new SubScene(monde3D, plt.grid.getWidth(), plt.grid.getHeight(), true, SceneAntialiasing.BALANCED);
-            vue3D.setFill(Color.TRANSPARENT);
+                    SubScene vue3D = new SubScene(monde3D, plt.grid.getWidth(), plt.grid.getHeight(), true, SceneAntialiasing.BALANCED);
+                    vue3D.setFill(Color.TRANSPARENT);
 
-            PerspectiveCamera camera = new PerspectiveCamera(true);
-            camera.setTranslateZ(-1400);
-            camera.setNearClip(0.1);
-            camera.setFarClip(3000.0);
-            vue3D.setCamera(camera);
+                    PerspectiveCamera camera = new PerspectiveCamera(true);
+                    camera.setTranslateZ(-1400);
+                    camera.setNearClip(0.1);
+                    camera.setFarClip(3000.0);
+                    vue3D.setCamera(camera);
 
-            Pane layerUI = new Pane();
-            layerUI.setPickOnBounds(false);
+                    Pane layerUI = new Pane();
+                    layerUI.setPickOnBounds(false);
 
-            gameWindow.getChildren().addAll(vue3D, layerUI);
-            fog.setVisible(true);
+                    gameWindow.getChildren().addAll(vue3D, layerUI);
+                    fog.setVisible(true);
 
-            int nombreDes = 8;
-            boolean[] relanceFaite = {false, false};
+                    int nombreDes = 8;
+                    boolean[] relanceFaite = {false, false};
 
-            List<List<Dice>> desParJoueur = new ArrayList<>();
-            desParJoueur.add(new ArrayList<>()); // J1 remote — pas utilisé pour le pool
-            desParJoueur.add(new ArrayList<>()); // J2 local
+                    List<List<Dice>> desParJoueur = new ArrayList<>();
+                    desParJoueur.add(new ArrayList<>()); // J1 remote — pas utilisé pour le pool
+                    desParJoueur.add(new ArrayList<>()); // J2 local
 
-            // ✅ JOUEUR 1 (REMOTE)
-            Timeline pollRemote = new Timeline();
-            pollRemote.getKeyFrames().add(
-                    new KeyFrame(Duration.millis(200), e -> {
-                        if (plt.listPlayers[0].over && !relanceFaite[0]) {
-                            relanceFaite[0] = true;
-                            pollRemote.stop(); // ✅ On l'arrête proprement ICI, car J1 a fini !
-                            verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
-                        }
-                    })
-            );
-            pollRemote.setCycleCount(Animation.INDEFINITE);
-            pollRemote.play();
+                    // ✅ JOUEUR 1 (REMOTE)
+                    Timeline pollRemote = new Timeline();
+                    pollRemote.getKeyFrames().add(
+                            new KeyFrame(Duration.millis(200), e -> {
+                                if (plt.listPlayers[0].over && !relanceFaite[0]) {
+                                    relanceFaite[0] = true;
+                                    pollRemote.stop(); // ✅ On l'arrête proprement ICI, car J1 a fini !
+                                    verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                                }
+                            })
+                    );
+                    pollRemote.setCycleCount(Animation.INDEFINITE);
+                    pollRemote.play();
 
-            // ✅ JOUEUR 2 (LOCAL) — UI complète, pIndex = 1
-            Player pLocal = plt.listPlayers[1];
-            final List<Dice> desDeceJoueur = desParJoueur.get(1);
-            List<Dice> desDuJoueur = new ArrayList<>();
-            boolean estJoueur1 = false; // J2 = bas de l'écran
+                    // ✅ JOUEUR 2 (LOCAL) — UI complète, pIndex = 1
+                    Player pLocal = plt.listPlayers[1];
+                    final List<Dice> desDeceJoueur = desParJoueur.get(1);
+                    List<Dice> desDuJoueur = new ArrayList<>();
+                    boolean estJoueur1 = false; // J2 = bas de l'écran
 
-            double w = plt.grid.getWidth();
-            double h = plt.grid.getHeight();
+                    double w = plt.grid.getWidth();
+                    double h = plt.grid.getHeight();
 
-            Button btnConfirmer = new Button("Garder ces dés");
-            btnConfirmer.setStyle("-fx-font-size: 20px; -fx-padding: 10 30; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-border-radius: 5;");
-            btnConfirmer.setOpacity(0);
-            btnConfirmer.setDisable(true);
-            btnConfirmer.setLayoutX(w / 2 - 100);
-            btnConfirmer.setLayoutY(h - 100);
-            layerUI.getChildren().add(btnConfirmer);
+                    Button btnConfirmer = new Button("Garder ces dés");
+                    btnConfirmer.setStyle("-fx-font-size: 20px; -fx-padding: 10 30; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-border-radius: 5;");
+                    btnConfirmer.setOpacity(0);
+                    btnConfirmer.setDisable(true);
+                    btnConfirmer.setLayoutX(w / 2 - 100);
+                    btnConfirmer.setLayoutY(h - 100);
+                    layerUI.getChildren().add(btnConfirmer);
 
-            int nbGarantis = pLocal.guaranteedDices.size();
-            int nbALancer = nombreDes - nbGarantis;
-            int[] desArrivés = {0};
+                    int nbGarantis = pLocal.guaranteedDices.size();
+                    int nbALancer = nombreDes - nbGarantis;
+                    int[] desArrivés = {0};
 
-            // Phase 1 : dés garantis
-            for (int i = 0; i < nbGarantis; i++) {
-                Dice de = new Dice(pLocal.guaranteedDices.get(i).getFace());
-                de.preparerVue3D(estJoueur1);
-                desDuJoueur.add(de);
-                desDeceJoueur.add(de);
-                monde3D.getChildren().add(de.getVue3D());
+                    // Phase 1 : dés garantis
+                    for (int i = 0; i < nbGarantis; i++) {
+                        Dice de = new Dice(pLocal.guaranteedDices.get(i).getFace());
+                        de.preparerVue3D(estJoueur1);
+                        desDuJoueur.add(de);
+                        desDeceJoueur.add(de);
+                        monde3D.getChildren().add(de.getVue3D());
 
-                int colonne = i % 4;
-                int ligne = i / 4;
-                double baseX = (colonne - 1.5) * 200;
-                double baseY = 80 + (ligne * 85);
-                de.getVue3D().setTranslateX(baseX);
-                de.getVue3D().setTranslateY(baseY);
-                de.setRotationToFace();
-                ((PhongMaterial) de.getVue3D().getMaterial()).setDiffuseColor(Color.CYAN);
-            }
-            pLocal.guaranteedDices.clear();
+                        int colonne = i % 4;
+                        int ligne = i / 4;
+                        double baseX = (colonne - 1.5) * 200;
+                        double baseY = 80 + (ligne * 85);
+                        de.getVue3D().setTranslateX(baseX);
+                        de.getVue3D().setTranslateY(baseY);
+                        de.setRotationToFace();
+                        ((PhongMaterial) de.getVue3D().getMaterial()).setDiffuseColor(Color.CYAN);
+                    }
+                    pLocal.guaranteedDices.clear();
 
-            // Phase 2 : dés aléatoires
-            for (int i = nbGarantis; i < nombreDes; i++) {
-                Dice de = new Dice(Dice.lancer());
-                de.preparerVue3D(estJoueur1);
-                desDuJoueur.add(de);
-                desDeceJoueur.add(de);
-                monde3D.getChildren().add(de.getVue3D());
+                    // Phase 2 : dés aléatoires
+                    for (int i = nbGarantis; i < nombreDes; i++) {
+                        Dice de = new Dice(Dice.lancer());
+                        de.preparerVue3D(estJoueur1);
+                        desDuJoueur.add(de);
+                        desDeceJoueur.add(de);
+                        monde3D.getChildren().add(de.getVue3D());
 
-                double startX = (w / 2) + 400 + (Math.random() - 0.5) * 150;
-                double startY = (h / 2) + 400 + (Math.random() - 0.5) * 150;
+                        double startX = (w / 2) + 400 + (Math.random() - 0.5) * 150;
+                        double startY = (h / 2) + 400 + (Math.random() - 0.5) * 150;
 
-                int colonne = i % 4;
-                int ligne = i / 4;
-                double baseX = (colonne - 1.5) * 200;
-                double baseY = 80 + (ligne * 85);
-                double targetX = baseX + (Math.random() - 0.5) * 60;
-                double targetY = baseY + (Math.random() - 0.5) * 60;
+                        int colonne = i % 4;
+                        int ligne = i / 4;
+                        double baseX = (colonne - 1.5) * 200;
+                        double baseY = 80 + (ligne * 85);
+                        double targetX = baseX + (Math.random() - 0.5) * 60;
+                        double targetY = baseY + (Math.random() - 0.5) * 60;
 
-                de.lancerDeAnimation(startX, startY, targetX, targetY, () -> {
-                    MeshView model = de.getVue3D();
-                    PhongMaterial materielDe = (PhongMaterial) model.getMaterial();
+                        de.lancerDeAnimation(startX, startY, targetX, targetY, () -> {
+                            MeshView model = de.getVue3D();
+                            PhongMaterial materielDe = (PhongMaterial) model.getMaterial();
 
-                    model.setOnMouseClicked(event -> {
-                        if (relanceFaite[1]) return;
-                        de.isClicked = !de.isClicked;
-                        if (de.isClicked) materielDe.setDiffuseColor(Color.rgb(200, 100, 100));
-                        else materielDe.setDiffuseColor(Color.WHITE);
-                    });
+                            model.setOnMouseClicked(event -> {
+                                if (relanceFaite[1]) return;
+                                de.isClicked = !de.isClicked;
+                                if (de.isClicked) materielDe.setDiffuseColor(Color.rgb(200, 100, 100));
+                                else materielDe.setDiffuseColor(Color.WHITE);
+                            });
 
-                    desArrivés[0]++;
-                    if (desArrivés[0] == nbALancer) {
+                            desArrivés[0]++;
+                            if (desArrivés[0] == nbALancer) {
+                                btnConfirmer.setOpacity(1);
+                                btnConfirmer.setDisable(false);
+                            }
+                        });
+                    }
+
+                    if (nbALancer == 0) {
                         btnConfirmer.setOpacity(1);
                         btnConfirmer.setDisable(false);
                     }
-                });
-            }
 
-            if (nbALancer == 0) {
-                btnConfirmer.setOpacity(1);
-                btnConfirmer.setDisable(false);
-            }
+                    // Validation J2
+                    btnConfirmer.setOnAction(ev -> {
+                        btnConfirmer.setDisable(true);
+                        btnConfirmer.setText("Prêt !");
 
-            // Validation J2
-            btnConfirmer.setOnAction(ev -> {
-                btnConfirmer.setDisable(true);
-                btnConfirmer.setText("Prêt !");
+                        int desARelancer = 0;
+                        for (Dice d : desDuJoueur) if (d.isClicked) desARelancer++;
 
-                int desARelancer = 0;
-                for (Dice d : desDuJoueur) if (d.isClicked) desARelancer++;
+                        if (desARelancer > 0) {
+                            final int totalRebonds = desARelancer;
+                            int[] rebondsFinis = {0};
 
-                if (desARelancer > 0) {
-                    final int totalRebonds = desARelancer;
-                    int[] rebondsFinis = {0};
-
-                    for (Dice d : desDuJoueur) {
-                        if (d.isClicked) {
-                            ((PhongMaterial) d.getVue3D().getMaterial()).setDiffuseColor(Color.WHITE);
-                            d.relancerDeAnimation(() -> {
-                                rebondsFinis[0]++;
-                                if (rebondsFinis[0] == totalRebonds) {
-                                    relanceFaite[1] = true;
-                                    // ❌ RETIRE pollRemote.stop(); ICI
-                                    verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                            for (Dice d : desDuJoueur) {
+                                if (d.isClicked) {
+                                    ((PhongMaterial) d.getVue3D().getMaterial()).setDiffuseColor(Color.WHITE);
+                                    d.relancerDeAnimation(() -> {
+                                        rebondsFinis[0]++;
+                                        if (rebondsFinis[0] == totalRebonds) {
+                                            relanceFaite[1] = true;
+                                            // ❌ RETIRE pollRemote.stop(); ICI
+                                            verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                                        }
+                                    });
+                                    d.isClicked = false;
+                                    PauseTransition pause = new PauseTransition(Duration.seconds(1));
+                                    pause.setOnFinished(event -> {
+                                        sendToNet("over");
+                                    });
+                                    pause.play();
                                 }
-                            });
-                            d.isClicked = false;
-                            PauseTransition pause = new PauseTransition(Duration.seconds(1));
-                            pause.setOnFinished(event -> {
-                                sendToNet("over");
-                            });
-                            pause.play();
+                            }
+                        } else {
+                            relanceFaite[1] = true;
+                            // ❌ RETIRE pollRemote.stop(); ICI
+                            verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
+                            sendToNet("over");
                         }
-                    }
-                } else {
-                    relanceFaite[1] = true;
-                    // ❌ RETIRE pollRemote.stop(); ICI
-                    verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, fog, fin);
-                    sendToNet("over");
+                    });
                 }
-            });
-        }
         );
 
         actions.jouerProchaineAction(() ->
-        {
-            // ✅ Reset de l'attribut over du joueur distant
-            plt.listPlayers[0].over = false;
+                {
+                    // ✅ Reset de l'attribut over du joueur distant
+                    plt.listPlayers[0].over = false;
 
-            PauseTransition pause = new PauseTransition();
-            pause.setDuration(Duration.seconds(Announcer.getAnnouncer(Announcer.ACTION_PHASE, this, null)));
-            pause.setOnFinished(ev -> {
-                ActionManager actionSupport = new ActionManager();
+                    PauseTransition pause = new PauseTransition();
+                    pause.setDuration(Duration.seconds(Announcer.getAnnouncer(Announcer.ACTION_PHASE, this, null)));
+                    pause.setOnFinished(ev -> {
+                        ActionManager actionSupport = new ActionManager();
 
-                for (Player p : plt.listPlayers) {
-                    final Player joueur = p;
-                    actionSupport.ajouterAction(fin -> {
-                        int[] duree = {0};
-                        SupportCard paimon = joueur.getSupportCard(4005);
-                        if (paimon != null) {
-                            paimon.nouveauTour(joueur, this, () -> {});
-                            plt.updatePool(joueur, this);
-                            plt.updateSupp(this, joueur);
-                            duree[0] += 500;
+                        for (Player p : plt.listPlayers) {
+                            for (SupportCard s : new ArrayList<>(p.getSup())) {
+                                final SupportCard card = s;
+                                final Player joueur = p;
+                                actionSupport.ajouterAction(fin -> card.onActionPhaseBegin(joueur, this, fin));
+                            }
                         }
-                        SupportCard liuSu = joueur.getSupportCard(4006);
-                        if (liuSu != null) {
-                            liuSu.nouveauTour(joueur, this, () -> {});
-                            plt.updatePool(joueur, this);
-                            plt.updateSupp(this, joueur);
-                            duree[0] += 500;
-                        }
-                        SupportCard liben = joueur.getSupportCard(4007);
-                        if (liben != null && liben.status >= 3) {
-                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
-                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
-                            plt.updatePool(joueur, this);
-                            joueur.removeSupportCard(liben);
-                            plt.updateSupp(this, joueur);
-                            joueur.piocherCard(2, this, () -> joueur.defausser(List.of(liben), this));
-                            duree[0] += 2000;
-                        }
-                        SupportCard timmie = joueur.getSupportCard(4008);
-                        if (timmie != null && timmie.status >= 3) {
-                            joueur.getPool().getPool().add(new Dice(Element.OMNI));
-                            plt.updatePool(joueur, this);
-                            joueur.removeSupportCard(timmie);
-                            plt.updateSupp(this, joueur);
-                            joueur.piocherCard(1, this, () -> joueur.defausser(List.of(timmie), this));
-                            duree[0] += 2000;
-                        }
-                        PauseTransition pauseSupport = new PauseTransition(Duration.millis(duree[0]));
-                        pauseSupport.setOnFinished(event -> fin.run());
-                        pauseSupport.play();
+                        actionSupport.jouerProchaineAction(() -> {
+                            if (nextPlayer == null) return;
+                            Announcer.getAnnouncer(Announcer.TURN, this, nextPlayer);
+                            gameState = 1;
+                            nextPlayer.playing = true;
+                            nextPlayer.skillState = 1;
+                            nextPlayer = null;
+                            plt.getPlayingPlayer().getFront().displaySkillCharac(plt.getPlayingPlayer(), this);
+                            plt.updateSablier(this);
+                            plt.updatePlat(this);
+                            plt.updateMain(this);
+                            if (finAction != null) finAction.run();
+                        });
                     });
+                    pause.play();
                 }
-
-                actionSupport.jouerProchaineAction(() -> {
-                    if (nextPlayer == null) return;
-                    Announcer.getAnnouncer(Announcer.TURN, this, nextPlayer);
-                    gameState = 1;
-                    nextPlayer.playing = true;
-                    nextPlayer.skillState = 1;
-                    nextPlayer = null;
-                    plt.updateSablier(this);
-                    plt.updatePlat(this);
-                    plt.updateMain(this);
-                    if (finAction != null) finAction.run();
-                });
-            });
-            pause.play();
-        }
         );
     }
 
@@ -1093,10 +1058,6 @@ public class JeuCoop extends Jeu {
             gameWindow.getChildren().remove(res);
             fog.setVisible(false);
 
-            if (p.getSupportCard(4003) != null) {
-                p.getSupportCard(4003).nouveauTour(p, this, ()->{});
-            }
-
             plt.updatePlat(this);
             plt.updateCharac(this, () -> {});
         });
@@ -1149,13 +1110,8 @@ public class JeuCoop extends Jeu {
         System.out.println("--- FIN DE MANCHE ---");
         if (testFin()) return;
 
-        // ✅ Liben — on stocke les dés restants avant de vider les pools
-        for (Player p : plt.listPlayers) {
-            SupportCard liben = p.getSupportCard(4007);
-            if (liben != null) {
-                liben.collecterDes(p);
-            }
-        }
+        for (Player p : plt.listPlayers) for (SupportCard s: p.getSup()) s.onStartEndPhase(p, this);
+
         p1.setPool(new DicePool(0).getPool());
         p2.setPool(new DicePool(0).getPool());
 

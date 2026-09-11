@@ -362,37 +362,6 @@ public class Player {
 
     public void effectuerSwitch(Jeu jeu, Character charac, Runnable resetMenu)
     {
-        // WORKOUT
-        if (this.getSupportCard(4001) != null) {
-            if (charac.getEffect(EffectType.WORKOUT) != null && charac.getEffect(EffectType.WORKOUT).status != 2)
-                charac.getEffect(EffectType.WORKOUT).setValue(charac.getEffect(EffectType.WORKOUT).getValue() + 2);
-            else charac.listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
-
-            switch (charac.getEffect(EffectType.WORKOUT).status){
-                case 0 -> {
-                    if (charac.getEffect(EffectType.WORKOUT).getValue() >= 3){
-                        charac. pv += 1;
-                        charac.getEffect(EffectType.WORKOUT).status = 1;
-                    }
-                }
-                case 1 -> {
-                    if (charac.getEffect(EffectType.WORKOUT).getValue() >= 5){
-                        charac.getEffect(EffectType.WORKOUT).status = 2;
-                        charac.getEffect(EffectType.WORKOUT).setValue(5);
-                    }
-                }
-            }
-        }
-
-        // Flower_Feather
-        if (this.getSupportCard(4002) != null && charac.getEffect(EffectType.Flower_Feather) != null) {
-            if (charac.getEffect(EffectType.Flower_Feather).getValue() == 1)
-                charac.listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() == EffectType.Flower_Feather);
-            else charac.getEffect(EffectType.Flower_Feather).setValue(charac.getEffect(EffectType.Flower_Feather).getValue() - 1);
-            this.getPool().getPool().add(new Dice(charac.element));
-            jeu.plt.updatePool(this, jeu);
-        }
-
         if (resetMenu != null) resetMenu.run();
 
         if (this.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
@@ -537,7 +506,6 @@ public class Player {
         // 3. Les Supports
         List<SupportCard> supportsCopie = new ArrayList<>(getSup());
         for (SupportCard supCard : supportsCopie) {
-            if (supCard.getId() == 4007) continue; // Liben géré séparément
             final SupportCard carte = supCard; // ✅ capture correcte
             manager.ajouterAction(fin -> {
                 carte.nouveauTour(this, jeu, fin); // ✅ appelle nouveauTour avec fin comme actionFin

@@ -43,7 +43,8 @@ public class SupportCard extends Card{
     }
 
     // Constructeur vide pour Jackson (JSON)
-    public SupportCard() throws Exception {
+    public SupportCard() throws Exception
+    {
         super();
         switch (super.getId()){
             case 4003 -> this.status = 4;
@@ -57,7 +58,8 @@ public class SupportCard extends Card{
     }
 
     // 1. Le constructeur de copie spécifique à Summons
-    public SupportCard(SupportCard s) {
+    public SupportCard(SupportCard s)
+    {
         super(s); // Appelle Card(Card c) pour copier l'ID, le nom et le coût
         // On copie ensuite les attributs propres à l'invocation
         this.status = s.status;
@@ -67,12 +69,14 @@ public class SupportCard extends Card{
 
     // 2. On écrase la méthode copier()
     @Override
-    public SupportCard copier() {
+    public SupportCard copier()
+    {
         // Renvoie un vrai objet Summons !
         return new SupportCard(this);
     }
 
-    public StackPane affichageCardZone(){
+    public StackPane affichageCardZone()
+    {
         String path = "/images/cards/cards/Support/" + this.getId() + "_Card.png";
         ImageView iv = new ImageView(ImageCache.getImage(path));
 
@@ -105,7 +109,8 @@ public class SupportCard extends Card{
         return affichageZone;
     }
 
-    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin){
+    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin)
+    {
         if (duration > 0){
             duration -= 1;
         }
@@ -189,7 +194,8 @@ public class SupportCard extends Card{
         }
     }
 
-    public void activation(Player p, Jeu jeu, Card card, Character c) {
+    public void activation(Player p, Jeu jeu, Card card, Character c)
+    {
         Runnable reset =  () -> {
             jeu.plt.updateSupp(jeu, p);
             jeu.plt.updateCharac(jeu, () -> {});
@@ -235,8 +241,25 @@ public class SupportCard extends Card{
         }
     }
 
-    public void onStartEndPhase(Player p)
+    // -------------------------------------------------------
+    //                        HOOKS
+    // -------------------------------------------------------
+
+    public void onStartEndPhase(Player p, Jeu jeu)
     {}
+
+    /**
+     * Appelé au début de la phase d'action (après rollPhase).
+     * Déclenche les effets de type "When Action Phase begins".
+     */
+    public void onActionPhaseBegin(Player p, Jeu jeu, Runnable actionFin) {
+        actionFin.run(); // Par défaut : rien à faire
+    }
+
+    /**
+     * Appelé quand le joueur défausse une carte depuis sa main (bouton poubelle).
+     */
+    public void onCardDiscarded(Player p, Jeu jeu) {}
 
     //*****************************
     //          Get/Set

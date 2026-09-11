@@ -162,14 +162,15 @@ public class Summons extends Card{
         }
     }
 
-    public void onStartEndPhase(Player p)
+    public void onStartEndPhase(Player p, Jeu jeu)
     {}
 
     //*****************************
     //          Get/Set
     //*****************************
 
-    public double[] getPos(){
+    public double[] getPos()
+    {
         Bounds positionGlobale = affichageZone.localToScene(affichageZone.getBoundsInLocal());
 
         double x = positionGlobale.getMinX();
@@ -183,7 +184,8 @@ public class Summons extends Card{
     }
 
     @JsonIgnore
-    public StackPane getDisplayDuration(){
+    public StackPane getDisplayDuration()
+    {
         List<Integer> shield = List.of(5003);
         ImageView iv;
         if (shield.contains(getId())) iv = new ImageView(ImageCache.getImage("/images/cards/cards/hud/shield.png"));
@@ -202,7 +204,8 @@ public class Summons extends Card{
     }
 
     @JsonIgnore
-    public StackPane getDisplayDamage(){
+    public StackPane getDisplayDamage()
+    {
         ImageView iv = element.getVisul();
         iv.setFitHeight(40);
         iv.setPreserveRatio(true);

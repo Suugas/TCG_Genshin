@@ -1,8 +1,6 @@
 package fr.cordonnier.tcg.models.cards.supports;
 
-import fr.cordonnier.tcg.models.Cost;
-import fr.cordonnier.tcg.models.Element;
-import fr.cordonnier.tcg.models.Player;
+import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.cards.TypeSupport;
@@ -16,50 +14,48 @@ import java.util.Random;
 public class _4003 extends SupportCard {
 
     public _4003() throws Exception {
-        super(
-                4003,
-                "Masters of the Night-Wind",
-                "This card begins with 4 Spiritspeaking.\nAfter you Select: Spiritspeaking -1.\nAt the start of the Action Phase: If Spiritspeaking is 0, this card is removed, and you can Select one of 3 random 2-cost Support Cards to be created.",
+        super(4003, "Masters of the Night-Wind",
+                "This card begins with 4 Spiritspeaking.\nAfter you Select: Spiritspeaking -1.\n" +
+                        "At the start of the Action Phase: If Spiritspeaking is 0, this card is removed, " +
+                        "and you can Select one of 3 random 2-cost Support Cards to be created.",
                 true,
                 List.of(new Cost(Element.MATCHING, 0)),
-                4,
-                -1,
-                TypeSupport.LOCATION
-        );
+                4, -1, TypeSupport.LOCATION);
     }
 
+    // ✅ FIN DE MANCHE — décrémente le compteur
     @Override
     public void nouveauTour(Player p, Jeu jeu, Runnable actionFin) {
-        if (duration > 0) {
-            duration -= 1;
-        }
-        if (status != 0) {
-            status--;
-        }
-        else {
+        if (status > 0) status--;
+        jeu.plt.updateSupp(jeu, p);
+        actionFin.run();
+    }
+
+    // ✅ DÉBUT DE PHASE D'ACTION — si status == 0, affiche le sélecteur
+    @Override
+    public void onActionPhaseBegin(Player p, Jeu jeu, Runnable actionFin) {
+        if (status == 0) {
             p.getSup().remove(this);
+            jeu.plt.updateSupp(jeu, p);
+
             List<Card> aPioche = new ArrayList<>();
-            List<Card> res = new ArrayList<>();
-            for (Card c : jeu.getApp().listCards[3]){
+            for (Card c : jeu.getApp().listCards[3]) {
                 if (Cost.calculerQte(c.getCost()) == 2) aPioche.add(c);
             }
-            for (int i=1; i<=3; i++) {
-                Random rand = new Random();
-                int random = (int)(rand.nextDouble()*aPioche.size());
-                res.add(aPioche.get(random));
+            List<Card> res = new ArrayList<>();
+            Random rand = new Random();
+            for (int i = 0; i < 3; i++) {
+                res.add(aPioche.get((int)(rand.nextDouble() * aPioche.size())));
             }
+            // ✅ Sélecteur non-bloquant — actionFin appelé immédiatement
             jeu.displayCardSelector(p, res, 1, "Choose a card");
         }
-        actionFin.run();
+        actionFin.run(); // ✅ toujours continuer la chaîne
     }
 
     @Override
     public void activation(Player p, Jeu jeu, Card card, Character c) {
-        Runnable reset = () -> {
-            jeu.plt.updateSupp(jeu, p);
-            jeu.plt.updateCharac(jeu, () -> {
-            });
-        };
         this.status = 4;
+        jeu.plt.updateSupp(jeu, p);
     }
 }

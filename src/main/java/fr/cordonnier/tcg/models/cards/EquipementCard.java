@@ -95,7 +95,7 @@ public class EquipementCard extends Card{
     public void activation(Player p, Jeu jeu, Card card, Character c)
     {}
 
-    public void onStartEndPhase(Player p)
+    public void onStartEndPhase(Player p, Jeu jeu)
     {}
 
     public TypeEquipement getType() {
