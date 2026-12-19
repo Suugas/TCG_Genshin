@@ -5,6 +5,7 @@ import fr.cordonnier.tcg.models.Element;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.character.CharacterList;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -26,19 +27,19 @@ public class Mona extends Character {
     }
 
     @Override
-    public void onSwitchOut(Player p, Runnable actionFin){
+    public void onSwitchOut(Player p, Jeu jeu, Runnable actionFin) {
         // ✅ Passif Mona — Illusory Torrent (Once per Round)
         if (!p.conditions.getOrDefault(Condition.MONA_PASSIVE_USED, false)) {
             p.conditions.put(Condition.LEAVE_IT_TO_ME, true);
             p.conditions.put(Condition.MONA_PASSIVE_USED, true);
         }
-        actionFin.run();
+        super.onSwitchOut(p, jeu, actionFin);
     }
 
     @Override
-    public void onEndRound(Player p, Runnable actionFin) {
+    public void onEndRound(Player p, Jeu jeu, Runnable actionFin) {
         // ✅ Reset du passif Illusory Torrent
         p.conditions.put(Condition.MONA_PASSIVE_USED, false);
-        super.onEndRound(p, actionFin);
+        super.onEndRound(p, jeu, actionFin);
     }
 }

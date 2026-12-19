@@ -34,7 +34,8 @@ public class Cost {
     }
 
     // Dans Cost.java
-    public static List<Cost> appliquerReduction(List<Cost> coutBase, List<CostReduction> reductions) {
+    public static List<Cost> appliquerReduction(List<Cost> coutBase, List<CostReduction> reductions)
+    {
         List<Cost> resultat = new ArrayList<>();
         for (Cost c : coutBase) resultat.add(new Cost(c));
 
@@ -84,7 +85,8 @@ public class Cost {
         this.reduit = reduit;
     }
 
-    public StackPane getCostDisplay(){
+    public StackPane getCostDisplay()
+    {
         ImageView iv = element.getVisualCost();
         if (element == Element.OMNI) iv.setFitWidth(36);
         else iv.setFitWidth(40);
@@ -99,7 +101,8 @@ public class Cost {
         return new StackPane(iv, c);
     }
 
-    public StackPane getCostDisplay(boolean reduit) {
+    public StackPane getCostDisplay(boolean reduit)
+    {
         ImageView iv = element.getVisualCost();
         if (element == Element.OMNI) iv.setFitWidth(36);
         else iv.setFitWidth(40);

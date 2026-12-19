@@ -2,11 +2,10 @@ package fr.cordonnier.tcg.loader;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-// 🌟 IMPORTS INDISPENSABLES POUR LE BOUCLIER JACKSON 🌟
+// 🌟 IMPORTS INDISPENSABLES POUR LE BOUCLIER JACKSON (utilisés pour les decks) 🌟
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -24,7 +23,8 @@ import fr.cordonnier.tcg.models.cards.Summons;
 
 public class LoadCard {
 
-    // --- 🌟 LA MÉTHODE MAGIQUE QUI CONFIGURE L'OUTIL POUR TOUTES LES CARTES 🌟 ---
+    // --- 🌟 LA MÉTHODE MAGIQUE QUI CONFIGURE L'OUTIL 🌟 ---
+    // Conservée uniquement pour le chargement des Decks (decks.json)
     private ObjectMapper createConfiguredMapper() {
         ObjectMapper mapper = new ObjectMapper();
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -36,78 +36,84 @@ public class LoadCard {
     }
 
     // ------------------- Equipement CARD -----------------------------
-    public List<EquipementCard> loadEquipement(String cheminFichier) {
-        ObjectMapper mapper = createConfiguredMapper(); // Utilisation de l'outil configuré !
-        InputStream is = getClass().getResourceAsStream(cheminFichier);
+    public List<EquipementCard> loadEquipement() {
+        List<EquipementCard> mesEquipements = new ArrayList<>();
+        int[] ids = {2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010};
 
-        if (is == null) {
-            System.err.println("ERREUR : Le fichier '" + cheminFichier + "' est introuvable.");
-            return new ArrayList<>();
+        for (int id : ids) {
+            try {
+                Card c = Card.getCard(id);
+                if (c instanceof EquipementCard) {
+                    mesEquipements.add((EquipementCard) c);
+                }
+            } catch (Exception e) {
+                System.err.println("⚠️ Impossible de charger l'équipement ID " + id + " : " + e.getMessage());
+            }
         }
-
-        try {
-            return mapper.readValue(is, new TypeReference<List<EquipementCard>>(){});
-        } catch (IOException e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return mesEquipements;
     }
 
     // ------------------- Event CARD -----------------------------
-    public List<EventCard> loadEvent(String cheminFichier) {
-        ObjectMapper mapper = createConfiguredMapper(); // Utilisation de l'outil configuré !
-        InputStream is = getClass().getResourceAsStream(cheminFichier);
+    public List<EventCard> loadEvent() {
+        List<EventCard> mesEvents = new ArrayList<>();
+        int[] ids = {
+                3000, 3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009,
+                3010, 3011, 3012, 3013, 3014, 3015, 3016, 3017, 3018, 3019,
+                3020, 3021, 3022, 3023, 3024, 3025, 3026, 3027, 3028, 3029,
+                3030, 3031, 3032, 3033, 3034
+        };
 
-        if (is == null) {
-            System.err.println("ERREUR : Le fichier '" + cheminFichier + "' est introuvable.");
-            return new ArrayList<>();
+        for (int id : ids) {
+            try {
+                Card c = Card.getCard(id);
+                if (c instanceof EventCard) {
+                    mesEvents.add((EventCard) c);
+                }
+            } catch (Exception e) {
+                System.err.println("⚠️ Impossible de charger l'événement ID " + id + " : " + e.getMessage());
+            }
         }
-
-        try {
-            return mapper.readValue(is, new TypeReference<List<EventCard>>(){});
-        } catch (IOException e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return mesEvents;
     }
 
     // ------------------- Support CARD -----------------------------
-    public List<SupportCard> loadSupport(String cheminFichier) {
-        ObjectMapper mapper = createConfiguredMapper(); // Utilisation de l'outil configuré !
-        InputStream is = getClass().getResourceAsStream(cheminFichier);
+    public List<SupportCard> loadSupport() {
+        List<SupportCard> mesSupports = new ArrayList<>();
+        int[] ids = {4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009, 4010};
 
-        if (is == null) {
-            System.err.println("ERREUR : Le fichier '" + cheminFichier + "' est introuvable.");
-            return new ArrayList<>();
+        for (int id : ids) {
+            try {
+                Card c = Card.getCard(id);
+                if (c instanceof SupportCard) {
+                    mesSupports.add((SupportCard) c);
+                }
+            } catch (Exception e) {
+                System.err.println("⚠️ Impossible de charger le soutien ID " + id + " : " + e.getMessage());
+            }
         }
-
-        try {
-            return mapper.readValue(is, new TypeReference<List<SupportCard>>(){});
-        } catch (IOException e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return mesSupports;
     }
 
     // ------------------- SUMMONS -----------------------------
-    public List<Summons> loadSummons(String cheminFichier) {
-        ObjectMapper mapper = createConfiguredMapper(); // Utilisation de l'outil configuré !
-        InputStream is = getClass().getResourceAsStream(cheminFichier);
+    public List<Summons> loadSummons() {
+        List<Summons> mesSummons = new ArrayList<>();
+        int[] ids = {5000, 5001, 5002, 5003, 5004};
 
-        if (is == null) {
-            System.err.println("ERREUR : Le fichier '" + cheminFichier + "' est introuvable.");
-            return new ArrayList<>();
+        for (int id : ids) {
+            try {
+                Card c = Card.getCard(id);
+                if (c instanceof Summons) {
+                    mesSummons.add((Summons) c);
+                }
+            } catch (Exception e) {
+                System.err.println("⚠️ Impossible de charger l'invocation ID " + id + " : " + e.getMessage());
+            }
         }
-
-        try {
-            return mapper.readValue(is, new TypeReference<List<Summons>>(){});
-        } catch (IOException e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return mesSummons;
     }
 
     // ------------------- DECKS -----------------------------
+    // Cette méthode reste inchangée et continue d'utiliser Jackson pour lire decks.json
     public List<Deck> loadDecks(List<Character> catalogueCarac, List<Card>[] catalogueCards) {
         ObjectMapper mapper = createConfiguredMapper(); // Utilisation de l'outil configuré !
         List<Deck> decksFinaux = new ArrayList<>();
@@ -146,11 +152,13 @@ public class LoadCard {
         return decksFinaux;
     }
 
+    @SuppressWarnings("unchecked")
     public List<Card>[] createCards() throws Exception {
-        List<EquipementCard> mesEquiments = loadEquipement("/cards/equipement.json");
-        List<EventCard> mesEvents = loadEvent("/cards/event.json");
-        List<Summons> mesSummons = loadSummons("/cards/summons.json");
-        List<SupportCard> mesSupports = loadSupport("/cards/support.json");
+        // Les paramètres de chemins ont été retirés car on utilise désormais les classes Java
+        List<EquipementCard> mesEquiments = loadEquipement();
+        List<EventCard> mesEvents = loadEvent();
+        List<Summons> mesSummons = loadSummons();
+        List<SupportCard> mesSupports = loadSupport();
 
         List<Card>[] res = (List<Card>[]) new List[4];
 
@@ -160,38 +168,5 @@ public class LoadCard {
         res[3] = (List<Card>)(List) mesSupports;
 
         return res;
-    }
-
-    public void affichageC(List<Card>[] tab){
-        for (int i = 0; i < tab.length; i++){
-            for (Card p : tab[i]) {
-                System.out.println(p);
-            }
-        }
-    }
-
-    public void affichageD(List<Deck> tab){
-        for (Deck x : tab){
-            System.out.println(x);
-        }
-    }
-
-    public static void main(String[] args) throws Exception {
-        LoadCard loader = new LoadCard();
-        LoadCharacter loaderCarac = new LoadCharacter();
-
-        List<Card>[] listeDeCarte = loader.createCards();
-        List<Character> catalogueCarac = loaderCarac.loadCharac();
-
-        List<Deck> listDeck = loader.loadDecks(catalogueCarac, listeDeCarte);
-
-        if (!listDeck.isEmpty()) {
-            Deck d = listDeck.get(0);
-            d.setName("test2");
-            d.saveDeck();
-        }
-
-        loader.affichageC(listeDeCarte);
-        loader.affichageD(listDeck);
     }
 }

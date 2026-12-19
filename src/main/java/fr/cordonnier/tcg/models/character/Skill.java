@@ -40,7 +40,8 @@ public class Skill {
         costs = new ArrayList<>();
     }
 
-    public Skill(String id, String name, String description, List<Cost> cost, DgtType dgtType, int dmg, int heal, boolean giveUltStack) {
+    public Skill(String id, String name, String description, List<Cost> cost, DgtType dgtType, int dmg, int heal, boolean giveUltStack)
+    {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -50,11 +51,13 @@ public class Skill {
         this.heal = heal;
     }
 
-    public static Skill copier(Skill skill) {
+    public static Skill copier(Skill skill)
+    {
         return new Skill(skill.getId(), skill.getName(), skill.getDescription(), skill.getCost(),  skill.dgtType, skill.dmg, skill.heal,  skill.giveUltStack);
     }
 
-    public VBox getDisplaySkill(Jeu jeu, Player p, Character charac){
+    public VBox getDisplaySkill(Jeu jeu, Player p, Character charac)
+    {
         // Affichage des costs
         HBox costDisplay = new HBox(1);
         List<Cost> coutEffectif = Cost.appliquerReduction(costs, p.getFront().costReductions);
@@ -124,7 +127,8 @@ public class Skill {
         return this.skillView;
     }
 
-    public Node getDisplayDescription(Character charac){
+    public Node getDisplayDescription(Character charac)
+    {
         // Cost
         HBox costDisplay = new HBox(1);
         for(Cost c: costs){
@@ -180,25 +184,19 @@ public class Skill {
         return description;
     }
 
-    public void lancerSkill(Character charac, Player p, Jeu jeu) {
+    public void lancerSkill(Character charac, Player p, Jeu jeu)
+    {
         if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send("skill." + getId());
         Character playingCharacter = p.getFront();
 
-        DgtType typeEffectif = this.dgtType;
+        // ✅ 1. Modification du type de dégâts (infusions)
+        DgtType typeEffectif = playingCharacter.modifyDgtType(this.dgtType, this.id, p, jeu);
 
-        int dmg = this.dmg + playingCharacter.calculDmgBuff(typeEffectif, p);
-
-        // Illusory Bubble — double les dégâts si skill
-        if (this.id.contains("skill")
-                && playingCharacter.getEffect(EffectType.Illusory_Bubble_Buff) != null) {
-            dmg *= 2;
-            playingCharacter.listEffect
-                    .removeIf(e -> e.getType() == EffectType.Illusory_Bubble_Buff);
-        }
+        // ✅ 2. Calcul des dégâts via les effets (additive + multiplicative)
+        int dmg = playingCharacter.applyDamageEffects(this.dmg, typeEffectif, this.id, p, jeu);
 
         charac.apply(typeEffectif);
-        if (giveUltStack)
-            playingCharacter.stackUlt++;
+        if (giveUltStack) playingCharacter.stackUlt++;
 
         jeu.skillSelected = null;
         jeu.plt.grid.applyCss();
@@ -207,17 +205,8 @@ public class Skill {
         final DgtType typeEffectifFinal = typeEffectif;
         this.animation(dmg, typeEffectifFinal, charac, p, jeu,
                 () -> {
-                    // Sacrificial Sword — 1 dé élémentaire après skill_1 (Once per Round)
-                    Effect sacrificial = playingCharacter.getEffect(EffectType.Sacrificial_Sword);
-                    if (this.id.equals("skill_1") && sacrificial != null && sacrificial.status == 0) {
-                        p.getPool().getPool().add(new Dice(playingCharacter.element));
-                        jeu.plt.updatePool(p, jeu);
-                        sacrificial.status = 1;
-                    }
-
                     // When the Crane Returned
-                    if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false)
-                            && id.contains("skill")) {
+                    if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false) && id.contains("skill")) {
                         p.conditions.put(Condition.CRANE_EFFECT, false);
                         Character next = p.getNextCharacter();
                         if (next != null) p.switchFront(next, jeu);
@@ -227,7 +216,8 @@ public class Skill {
         );
     }
 
-    public void animation(int dmg, DgtType typeEffectif, Character c, Player p, Jeu jeu, Runnable actionFin, Runnable apresAttaque) {
+    public void animation(int dmg, DgtType typeEffectif, Character c, Player p, Jeu jeu, Runnable actionFin, Runnable apresAttaque)
+    {
         Character playingCharacter = p.getFront();
         final double[] posEnd = c.getPos();
         double dX = posEnd[0] - playingCharacter.getPos()[0];
@@ -283,15 +273,16 @@ public class Skill {
             parallel3.play();
             jeu.particleSystem.eteincel(c.getPos()[0], c.getPos()[1], DgtType.getColor(typeEffectif), 100, 10, 5);
             c.pv -= c.calculDmgReceived(dmg, typeEffectif, p, jeu);
-            playingCharacter.declencherEffetsApresAction(p);
+            // ✅ Déclenche les hooks personnage + cartes après l'animation
+            playingCharacter.declencherEffetsApresAction(p, jeu, this.id);
 
             // ✅ subirAttaqueAnimation est le dernier à finir (225ms > parallel3 100ms)
             // Tout se passe dans son callback pour éviter les remplacements de nodes pendant l'animation
             c.subirAttaqueAnimation(jeu, () -> {
-                actionFin.run();                                                        // effets personnage (invocations, Ice Lotus, etc.)
+                actionFin.run();                                                      // effets personnage (invocations, Ice Lotus, etc.)
                 jeu.plt.updateCharacPlayer(jeu.plt.getOtherPlayer(p), jeu, () -> {}); // ✅ HP défenseur mis à jour après animation
                 jeu.plt.updateCharacPlayer(p, jeu, () -> {});                         // ✅ stackUlt attaquant mis à jour après animation
-                apresAttaque.run();                                                     // → finTour
+                apresAttaque.run();                                                   // → finTour
             });
         });
 

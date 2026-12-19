@@ -199,7 +199,7 @@ public class App extends Application{
         listDeck.setAlignment(Pos.CENTER);
         listDeck.setStyle(
                 "-fx-background-color: rgb(22, 31, 38.6);" +
-                "-fx-border-color: lightgray;" +
+                        "-fx-border-color: lightgray;" +
                         "-fx-border-width: 3px;" +
                         "-fx-border-radius: 5%;" +
                         "-fx-background-radius: 35.35;");

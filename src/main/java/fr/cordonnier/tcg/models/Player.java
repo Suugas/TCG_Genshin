@@ -75,10 +75,15 @@ public class Player {
     public void piocherCard(int x, Jeu jeu, Runnable finAction)
     {
         int cartesAPiocher = Math.min(x, pioche.size()); // Sécurité si le deck est presque vide
-        if (cartesAPiocher == 0) return;
+
+        if (cartesAPiocher == 0) {
+            // S'il n'y a plus de cartes, on prévient quand même le jeu qu'on a "fini" pour ne pas le figer
+            if (finAction != null) finAction.run();
+            return;
+        }
 
         Runnable actionApresPioche = ()->{
-            finAction.run();
+            if (finAction != null) finAction.run();
         };
 
         int[] nbCartesPioche = {0};
@@ -89,15 +94,13 @@ public class Player {
 
         for(int y = 0; y < cartesAPiocher; y++) {
 
-
             int i = (int) (Math.random() * pioche.size());
             Card c = pioche.get(i);
             pioche.remove(c);
             main.add(c);
 
-            if (this == jeu.p2) {
-                animePiocheCard(c, jeu, y, cartesAPiocher, validerNbCartesPioche);
-            }
+            // On a retiré le "if (this == jeu.p2)" qui bloquait le Joueur 1
+            animePiocheCard(c, jeu, y, cartesAPiocher, validerNbCartesPioche);
         }
     }
 
@@ -338,23 +341,19 @@ public class Player {
     public void switchFront(Character c, Jeu jeu)
     {
         Character ancienFront = getFront();
-        ActionManager action =  new ActionManager();
+        ActionManager action = new ActionManager();
 
         if (ancienFront != null) {
             action.ajouterAction(fin -> {
-                if (jeu.gameState != 0) ancienFront.onSwitchOut(this, fin);
+                if (jeu.gameState != 0) ancienFront.onSwitchOut(this, jeu, fin); // ✅ +jeu
                 else fin.run();
             });
-
-            action.ajouterAction(fin -> {
-                ancienFront.front = false;
-                fin.run();
-            });
+            action.ajouterAction(fin -> { ancienFront.front = false; fin.run(); });
         }
 
         action.ajouterAction(fin -> {
             c.front = true;
-            if (jeu.gameState != 0) c.onSwitchIn(this, fin);
+            if (jeu.gameState != 0) c.onSwitchIn(this, jeu, fin); // ✅ +jeu
             else fin.run();
         });
 
@@ -363,37 +362,6 @@ public class Player {
 
     public void effectuerSwitch(Jeu jeu, Character charac, Runnable resetMenu)
     {
-        // WORKOUT
-        if (this.getSupportCard(4001) != null) {
-            if (charac.getEffect(EffectType.WORKOUT) != null && charac.getEffect(EffectType.WORKOUT).status != 2)
-                charac.getEffect(EffectType.WORKOUT).setValue(charac.getEffect(EffectType.WORKOUT).getValue() + 2);
-            else charac.listEffect.add(new Effect(EffectType.WORKOUT, 2, -1, 0, EffectTag.BUFF));
-
-            switch (charac.getEffect(EffectType.WORKOUT).status){
-                case 0 -> {
-                    if (charac.getEffect(EffectType.WORKOUT).getValue() >= 3){
-                        charac. pv += 1;
-                        charac.getEffect(EffectType.WORKOUT).status = 1;
-                    }
-                }
-                case 1 -> {
-                    if (charac.getEffect(EffectType.WORKOUT).getValue() >= 5){
-                        charac.getEffect(EffectType.WORKOUT).status = 2;
-                        charac.getEffect(EffectType.WORKOUT).setValue(5);
-                    }
-                }
-            }
-        }
-
-        // Flower_Feather
-        if (this.getSupportCard(4002) != null && charac.getEffect(EffectType.Flower_Feather) != null) {
-            if (charac.getEffect(EffectType.Flower_Feather).getValue() == 1)
-                charac.listEffect.removeIf(effect -> effect.getValue() == 1 && effect.getType() == EffectType.Flower_Feather);
-            else charac.getEffect(EffectType.Flower_Feather).setValue(charac.getEffect(EffectType.Flower_Feather).getValue() - 1);
-            this.getPool().getPool().add(new Dice(charac.element));
-            jeu.plt.updatePool(this, jeu);
-        }
-
         if (resetMenu != null) resetMenu.run();
 
         if (this.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
@@ -460,17 +428,19 @@ public class Player {
         }
     }
 
-    public void finTour(Runnable onFin)
+    /**
+     * Appelé quand ce joueur déclare la fin de son tour (clic sur le sablier).
+     * Contient toute la logique qui était dans le setOnMouseClicked du sablier.
+     */
+    public void finTour(Jeu jeu, Runnable onFin)
     {
-        List<Character> persos = Arrays.stream(getCharac())
-                .filter(c -> c != null).toList();
+        List<Character> persos = Arrays.stream(getCharac()).filter(c -> c != null).toList();
         if (persos.isEmpty()) { onFin.run(); return; }
-
         int[] count = {0};
         for (Character c : persos) {
-            c.onEndTurn(this, () -> {
+            c.onEndTurn(this, jeu, () -> {
                 count[0]++;
-                if (count[0] == persos.size()) onFin.run(); // ✅ une seule fois
+                if (count[0] == persos.size()) onFin.run();
             });
         }
     }
@@ -536,7 +506,6 @@ public class Player {
         // 3. Les Supports
         List<SupportCard> supportsCopie = new ArrayList<>(getSup());
         for (SupportCard supCard : supportsCopie) {
-            if (supCard.getId() == 4007) continue; // Liben géré séparément
             final SupportCard carte = supCard; // ✅ capture correcte
             manager.ajouterAction(fin -> {
                 carte.nouveauTour(this, jeu, fin); // ✅ appelle nouveauTour avec fin comme actionFin
@@ -555,7 +524,7 @@ public class Player {
             List<Character> vivants = Arrays.stream(getCharac()).filter(c -> c != null).toList();
             if (vivants.isEmpty()) { fin.run(); return; }
             for (Character c : vivants) {
-                c.onEndRound(this, () -> {
+                c.onEndRound(this, jeu, () -> {
                     count[0]++;
                     if (count[0] == vivants.size()) fin.run();
                 });
@@ -568,7 +537,7 @@ public class Player {
             if (vivants.isEmpty()) { fin.run(); return; }
             int[] count = {0};
             for (Character c : vivants) {
-                c.onStartActionPhase(this, () -> {
+                c.onStartActionPhase(this, jeu, () -> {
                     count[0]++;
                     if (count[0] == vivants.size()) fin.run();
                 });
@@ -620,17 +589,17 @@ public class Player {
 
     public void hideSkills(Jeu jeu)
     {
-            if (skillState == 0) return;
-            else if (skillsBox != null) {
-                Timeline transition = new Timeline(new KeyFrame(Duration.millis(50),
-                        new KeyValue(skillsBox.opacityProperty(), 0.0),
-                        new KeyValue(skillsBox.translateXProperty(), 200)
-                ));
-                transition.setOnFinished(ev -> {
-                    getFront().disableDisplaySkillCharac(this, jeu);
-                });
-                transition.play();
-            }
+        if (skillState == 0) return;
+        else if (skillsBox != null) {
+            Timeline transition = new Timeline(new KeyFrame(Duration.millis(50),
+                    new KeyValue(skillsBox.opacityProperty(), 0.0),
+                    new KeyValue(skillsBox.translateXProperty(), 200)
+            ));
+            transition.setOnFinished(ev -> {
+                getFront().disableDisplaySkillCharac(this, jeu);
+            });
+            transition.play();
+        }
     }
 
     //----------------------------------------------
