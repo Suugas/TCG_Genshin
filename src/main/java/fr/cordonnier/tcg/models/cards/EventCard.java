@@ -38,7 +38,15 @@ public class EventCard extends Card{
     // 2. On écrase la méthode copier()
     @Override
     public EventCard copier() {
-        // Renvoie un vrai objet Summons !
+        // Les cartes Event n'ont pas d'état propre : on recrée la VRAIE classe de la carte
+        // (_3031, _3001, ...) pour conserver sa méthode activation().
+        // Sans ça, la copie était un EventCard générique dont l'effet était vide.
+        try {
+            Card carte = Card.getCard(getId());
+            if (carte instanceof EventCard event) return event;
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
         return new EventCard(this);
     }
 

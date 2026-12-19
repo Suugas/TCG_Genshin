@@ -227,6 +227,8 @@ public abstract class Plateau{
 
         // Ajout à l'écran
         StackPane pane = new StackPane(imgCard, glowing);
+        // Orientation de la carte selon le joueur qui la joue (retournée pour le joueur du haut en coop)
+        if (retournerCarteJouee(p)) pane.setRotate(180);
         jeu.gameWindow.getChildren().add(pane);
 
         int nbFrame = 4;
@@ -256,6 +258,15 @@ public abstract class Plateau{
             pause.play();
         });
         animation.play();
+    }
+
+    /**
+     * Indique si la grosse carte affichée au centre lors de son utilisation doit être
+     * retournée à 180° pour le joueur p. Par défaut non (mode local : carte à l'endroit).
+     */
+    protected boolean retournerCarteJouee(Player p)
+    {
+        return false;
     }
 
     // Carte 3000

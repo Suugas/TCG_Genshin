@@ -118,6 +118,13 @@ public class PlateauCoop extends Plateau{
     //                  UPDATE
     //---------------------------------------------
 
+    @Override
+    protected boolean retournerCarteJouee(Player p)
+    {
+        // En coop, le joueur 1 est en haut de l'écran : sa carte doit lui faire face
+        return isPlayer1(p);
+    }
+
     public void updateMain(Jeu jeu){
         viderCase(2, 0); // On vide la colonne 1 !
         viderCase(2, 3);
