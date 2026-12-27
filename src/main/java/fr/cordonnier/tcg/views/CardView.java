@@ -1,6 +1,13 @@
 package fr.cordonnier.tcg.views;
 
+import fr.cordonnier.tcg.controller.CardViewController;
+import fr.cordonnier.tcg.controller.TrashCardButtonController;
+import fr.cordonnier.tcg.controller.ValidCardButtonController;
+import fr.cordonnier.tcg.models.Cost;
+import fr.cordonnier.tcg.models.Element;
+import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.*;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.modelsBis.GameController;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
@@ -11,13 +18,19 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class CardView extends StackPane{
     private Card card;
     private GameController gc;
+    private Player player;
 
-    public CardView(GameController gc, Card card) {
+
+    public CardView(GameController gc, Card card, Player player) {
         this.gc = gc;
         this.card = card;
+        this.player = player;
 
 
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/" + this.getId() + "_Card.jpg"));
@@ -25,68 +38,63 @@ public class CardView extends StackPane{
         iv.setPreserveRatio(true);
         iv.setCursor(Cursor.HAND);
 
-        VBox costDisplay = getCostDisplay(getCost());
+        VBox costDisplay = new CostView(card);
 
-        // 3. LE CONTENEUR (Modifié pour coller à l'image)
-        StackPane cardLayout = new StackPane(iv, costDisplay);
+        this.getChildren().addAll(iv, costDisplay);
 
-        // On force le StackPane à ne pas être plus grand que l'ImageView
-        cardLayout.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        this.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
         StackPane.setAlignment(costDisplay, Pos.TOP_LEFT);
 
         // Décalage négatif pour l'effet "débordement" sur le coin
         StackPane.setMargin(costDisplay, new Insets(-5, 0, 0, -15));
 
-        cardLayout.setOnMouseClicked(event -> {
-            if (p.playing) {
-                // On vérifie si CETTE carte a déjà le menu d'ouvert
-                boolean aDejaLeMenu = cardLayout.getChildren().stream()
-                        .anyMatch(n -> "MENU_ACTION".equals(n.getId()));
+        this.setOnMouseClicked(new CardViewController(gc, this, player));
+    }
 
-                if (!aDejaLeMenu) {
+    public void afficherMenuActions(StackPane layout, Player p, Jeu jeu) {
+        ImageView btnValid = new ImageView(ImageCache.getImage("/images/valid.png"));
+        ImageView btnInfo = new ImageView(ImageCache.getImage("/images/info.png"));
+        ImageView btnDelete = new ImageView(ImageCache.getImage("/images/trash.png"));
 
-                    // 1. LE GRAND NETTOYAGE D'ABORD !
-                    // On efface tout ce qui traînait avant (y compris les anciens indicateurs)
-                    jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
+        btnValid.setFitWidth(35);
+        btnValid.setPreserveRatio(true);
+        btnValid.setCursor(Cursor.HAND);
 
-                    if (this instanceof Summons || this instanceof SupportCard) {
-                        jeu.plt.displayIndicSummSupp(p, jeu, this);
-                    }else if(this instanceof EquipementCard){
-                        jeu.plt.displayIndicEquipement(p, jeu, (EquipementCard)this);
-                    }else if(this instanceof EventCard){
-                        switch (id){
-                            case 3000 -> jeu.plt.displayIndic3000(p, jeu, (EventCard)this);
-                            case 3004 -> jeu.plt.displayIndicWoodenSword(p, jeu, (EventCard) this);
-                            case 3033 -> jeu.plt.displayIndicQuickKnit(p, jeu, (EventCard) this);
-                        }
-                    }
-                    // (Astuce : tu pourras rajouter "|| this instanceof SupportCard" plus tard si besoin)
+        btnInfo.setFitWidth(35);
+        btnInfo.setPreserveRatio(true);
+        btnInfo.setCursor(Cursor.HAND);
 
-                    // 3. On ferme les autres menus de la main
-                    for (Card c : p.getMain()) {
-                        if (c != this && c.affichageInGame != null) {
-                            c.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
-                        }
-                    }
+        btnDelete.setFitWidth(35);
+        btnDelete.setPreserveRatio(true);
+        btnDelete.setCursor(Cursor.HAND);
 
-                    // 4. METTRE À JOUR LE PLATEAU (APRÈS LE RESET !)
-                    jeu.plt.cardClicked = true;
-                    // plt.cardSelected = this; // Si tu as ajouté cet attribut dans PlateauLocal
+        VBox menu = new VBox(5, btnValid, btnInfo, btnDelete);
+        menu.setId("MENU_ACTION");
+        menu.setAlignment(Pos.CENTER);
+        menu.setStyle("-fx-background-color: rgba(0,0,0,0.5); -fx-background-radius: 5;");
 
-                    // 5. AFFICHER LE MENU SUR CETTE CARTE
-                    afficherMenuActions(cardLayout, p, jeu);
+        // 1. BOUTON VALIDE : Fait juste disparaître les boutons
+        btnValid.setOnMouseClicked(new ValidCardButtonController(player, card));
 
-                } else {
-                    // 6. FERMER LE MENU SI ON RECLIQUE DESSUS
-                    cardLayout.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
-                    jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
-                    jeu.plt.cardClicked = false;
-                    // plt.cardSelected = null;
-                }
-            }
-            if (jeu.gameState == 1) jeu.plt.updateDescription(getDescription(), p);
-        });        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
-        affichageInGame = cardLayout;
+        // 2. BOUTON INFO : En attente pour plus tard
+        btnInfo.setOnMouseClicked(e -> {
+            jeu.plt.cardClicked = false;
+            System.out.println("TODO : Afficher les détails de la carte " + card.getName());
+            // On peut fermer le menu après avoir cliqué, si tu le souhaites :
+            jeu.plt.removeIndicSummons();
+            jeu.plt.removeIndic3000(p);
+            layout.getChildren().remove(menu);
+            e.consume();
+        });
+
+        // 3. BOUTON DELETE : Jette la carte à la poubelle
+        btnDelete.setOnMouseClicked(new TrashCardButtonController(this, player, menu));
+
+        layout.getChildren().add(menu);
+    }
+
+    public Card getCard() {
+        return card;
     }
 }

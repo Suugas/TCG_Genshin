@@ -24,4 +24,8 @@ public class GameState {
     public void switchTo(ChooseCharacter c){
 
     }
+
+    public List<Player> getPlayers() {
+        return players;
+    }
 }

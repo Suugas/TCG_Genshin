@@ -303,28 +303,7 @@ public abstract class Card {
 
     public abstract void onStartEndPhase(Player p, Jeu jeu);
 
-    // Méthode utilitaire pour générer le style de tes boutons
-    private Label creerBoutonMenu(String texte, String couleurBordure) {
-        Label l = new Label(texte);
-        l.setCursor(Cursor.HAND);
-        l.setStyle(
-                "-fx-background-color: rgba(0, 0, 0, 0.8);" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-padding: 5 10 5 10;" +
-                        "-fx-border-color: " + couleurBordure + ";" +
-                        "-fx-border-width: 2px;" +
-                        "-fx-background-radius: 5;" +
-                        "-fx-border-radius: 5;"
-        );
-        return l;
-    }
-
     public abstract void activation(Player p, Jeu jeu, Card card, Character c);
-
-    public void updateElse(Player p, Jeu jeu){
-        for(Card c: p.getMain()) if (c != this) c.affichageInGame = c.affichageCardJeu(p, jeu);
-    }
 
     //----------------------------------------------
     //             GETTER / SETTER
@@ -455,7 +434,8 @@ public abstract class Card {
     }
 
     @JsonIgnore
-    public VBox getCostDisplay(List<Cost> costs){
+    public VBox getCostDisplay(List<Cost> costs)
+    {
         VBox res = new  VBox();
         for (Cost c : costs) {
             ImageView iv = c.getElement().getVisualCost();
@@ -475,7 +455,8 @@ public abstract class Card {
         return res;
     }
 
-    public Node getDescription() {
+    public Node getDescription()
+    {
         Text nom = new Text(name);
         nom.setWrappingWidth(210);
         nom.setStyle("-fx-fill: lightgray; " +
