@@ -1,0 +1,139 @@
+@startuml architecture_mvc
+title TCG - Architecture MVC cible
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package "controller" {
+  class Network {
+    + send(c : Command) : void
+    - handleMessage(message : String) : void
+  }
+}
+
+package "model" {
+  class GameModel {
+      - inbox : Deque<Command>
+      - busy : boolean
+      + submit(c : Command) : void
+      - next() : void
+    }
+  class GameEngine {
+    + isLegal(c : Command) : boolean
+    + execute(c : Command) : List<GameEvent>
+  }
+  class Resolver {
+    - steps : Deque<Consumer<List<GameEvent>>>
+    - waitingForChoice : boolean
+    + add(step) : void
+    + react(step) : void
+    + pause() : void
+    + resume() : void
+    + run() : List<GameEvent>
+  }
+  class GameState {
+    - round : int
+    + useSkill(c : UseSkill, events) : void
+    + switchTo(c : ChooseCharacter) : void
+  }
+  class Player {
+    - id : int
+    + getFront() : Character
+  }
+  class Character {
+    - pv : int
+    - stackUlt : int
+    + isAlive() : boolean
+  }
+  class Skill {
+    - id : String
+    - dmg : int
+  }
+  class Effect {
+    - duration : int
+  }
+  abstract class Card
+  class Summons
+  class SupportCard
+  class EventCard
+  class EquipementCard
+
+  interface Command <<sealed>>
+  record UseSkill  {
+    player : int
+    skillId : String
+  }
+  record ChooseCharacter  {
+    player : int
+    id : CharacterList
+  }
+
+  interface GameEvent <<sealed>>
+  record SkillUsed  {
+    player : int
+    skillId : String
+  }
+  record Damaged  {
+    target : CharacterList
+    amount : int
+    hpAfter : int
+  }
+  record ChoiceRequired  {
+    player : int
+  }
+}
+
+package "view" {
+  class GameView {
+    + play(e : GameEvent, done : Runnable) : void
+  }
+  class BoardView {
+    + animateAttack(e : SkillUsed, done : Runnable) : void
+    + animateDamage(e : Damaged, done : Runnable) : void
+    + showSelector(player : int) : void
+  }
+  class CharacterView
+  class CardView
+  class ActionManager {
+    - fileDAttente : Queue<Consumer<Runnable>>
+    + ajouterAction(action : Consumer<Runnable>) : void
+    + jouerProchaineAction(onAllFinished : Runnable) : void
+  }
+}
+
+' Contrôleur
+GameModel *-- "1" GameEngine
+GameModel *-- "1" ActionManager
+GameModel --> "1" GameView
+Network --> GameModel : submit()
+GameModel --> Network : envoie
+GameView --> GameModel : clics
+
+' Modèle
+GameEngine *-- "1" GameState
+GameEngine *-- "1" Resolver
+GameEngine ..> Command : reçoit
+Resolver ..> GameEvent : produit
+GameState *-- "2" Player
+Player *-- "3" Character
+Player o-- "*" Card
+Character *-- "*" Skill
+Character o-- "*" Effect
+
+Card <|-- Summons
+Card <|-- SupportCard
+Card <|-- EventCard
+Card <|-- EquipementCard
+
+Command <|.. UseSkill
+Command <|.. ChooseCharacter
+GameEvent <|.. SkillUsed
+GameEvent <|.. Damaged
+GameEvent <|.. ChoiceRequired
+
+' Vue
+GameView *-- BoardView
+BoardView *-- CharacterView
+BoardView *-- CardView
+GameView ..> GameEvent : anime
+@enduml

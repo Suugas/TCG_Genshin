@@ -1,10 +1,12 @@
 package fr.cordonnier.tcg.utils;
 
-import javafx.animation.PauseTransition;
-import javafx.util.Duration;
+import fr.cordonnier.tcg.modelsBis.game_events.ChoiceRequired;
+import fr.cordonnier.tcg.modelsBis.game_events.Damaged;
+import fr.cordonnier.tcg.modelsBis.game_events.GameEvent;
+import fr.cordonnier.tcg.modelsBis.game_events.SkillUsed;
+
 
 import java.util.LinkedList;
-import java.util.List;
 import java.util.Queue;
 import java.util.function.Consumer;
 
@@ -14,22 +16,6 @@ public class ActionManager {
     // 1. Pour une action avec délai (Animations, projectiles, pauses)
     public void ajouterAction(Consumer<Runnable> action) {
         fileDAttente.add(action);
-    }
-
-    // 2. Pour UNE action instantanée (Soin, gain de dé)
-    public void ajouterAction(Runnable actionInstantanee) {
-        fileDAttente.add(fin -> {
-            actionInstantanee.run();
-            fin.run();
-        });
-    }
-
-    // 🌟 3. LA NOUVELLE MÉTHODE : Pour une LISTE d'actions instantanées
-    public void ajouterAction(List<Runnable> actions) {
-        for (Runnable action : actions) {
-            // On réutilise la méthode #2 pour chaque action de la liste !
-            this.ajouterAction(action);
-        }
     }
 
     // 4. Le lanceur de la machine
@@ -43,5 +29,13 @@ public class ActionManager {
         action.accept(() -> {
             jouerProchaineAction(onAllFinished);
         });
+    }
+
+    private void play(GameEvent e, Runnable done) {
+        switch (e) {
+            case SkillUsed s      -> board.animateAttack(s, done);
+            case Damaged d        -> board.animateDamage(d, done);
+            case ChoiceRequired c -> { board.showSelector(c.player()); done.run(); }
+        }
     }
 }
