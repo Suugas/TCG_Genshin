@@ -106,7 +106,6 @@ public class ParticleSystem {
         }
 
         timeline.setOnFinished(actionEvent -> {
-            System.out.println("Déclanchement de l'animation");
         });
         timeline.play();
     }

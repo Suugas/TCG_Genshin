@@ -1,6 +1,6 @@
 package fr.cordonnier.tcg.modelsBis.commands;
 
-import fr.cordonnier.tcg.models.cards.Card;
+import fr.cordonnier.tcg.modelsBis.state.CardInfo;
 
-public record UseCard(int player, Card card) implements Command {
-}
+/** target : indice du personnage ou de l'invocation visés, -1 sinon. */
+public record UseCard(int player, CardInfo card, int target) implements Command {}

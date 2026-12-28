@@ -1,31 +1,43 @@
 package fr.cordonnier.tcg.modelsBis;
 
-import fr.cordonnier.tcg.models.Player;
-import fr.cordonnier.tcg.models.character.CharacterList;
-import fr.cordonnier.tcg.modelsBis.commands.ChooseCharacter;
-import fr.cordonnier.tcg.modelsBis.commands.UseSkill;
-import fr.cordonnier.tcg.modelsBis.game_events.GameEvent;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import java.util.*;
 
-import java.util.List;
-
+/** Toutes les données d'une partie. Le siège 0 est le joueur qui commence. */
 public class GameState {
-    private int round;
-    private final List<Player> players;
+    public enum Phase { MULLIGAN, SELECT, ROLL, ACTION, OVER }
 
-    public GameState(Player p1, Player p2) {
-        this.round = 1;
-        this.players = List.of(p1, p2);
+    private final PlayerState[] players;
+    public final Random random;
+    public Phase phase = Phase.MULLIGAN;
+    public int round = 1;
+    public int turn = 0;
+    public int nextStarter = -1;
+
+    public GameState(PlayerState p0, PlayerState p1, Random random) {
+        this.players = new PlayerState[]{p0, p1};
+        this.random = random;
     }
 
-    public void useSkill(UseSkill c, List<GameEvent> events){
+    public PlayerState player(int seat) { return players[seat]; }
+    public PlayerState opponent(PlayerState p) { return players[1 - p.seat]; }
+    public PlayerState localPlayer() { return players[0].local ? players[0] : players[1]; }
 
+    public void draw(PlayerState p, int n) {
+        for (int i = 0; i < n && p.handCount < PlayerState.MAX_HAND; i++) {
+            if (p.deckCount <= 0) return;
+            p.deckCount--;
+            if (p.local) p.hand.add(p.deck.remove(random.nextInt(p.deck.size())));
+            p.handCount++;
+        }
     }
 
-    public void switchTo(ChooseCharacter c){
+    public void createDie(PlayerState p, Element e) { if (p.local) p.dice.add(e); }
 
-    }
+    public Element randomFace() { return Element.values()[random.nextInt(Element.FACES)]; }
 
-    public List<Player> getPlayers() {
-        return players;
+    public void removeFromHand(PlayerState p, CardInfo card) {
+        if (p.local) p.hand.remove(card);
+        p.handCount--;
     }
 }

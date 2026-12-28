@@ -1,4 +1,4 @@
 package fr.cordonnier.tcg.modelsBis.game_events;
 
-public interface GameEvent {
-}
+/** Un fait déjà appliqué au modèle, que la vue doit montrer. */
+public sealed interface GameEvent permits SkillUsed, Damaged, ChoiceRequired, Announced, GameOver {}

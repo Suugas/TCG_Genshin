@@ -1,34 +1,15 @@
 package fr.cordonnier.tcg.views;
 
-import fr.cordonnier.tcg.models.Cost;
-import fr.cordonnier.tcg.models.cards.Card;
-import javafx.geometry.Pos;
+import fr.cordonnier.tcg.modelsBis.state.Cost;
 import javafx.scene.control.Label;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 
-public class CostView extends VBox {
-    private Card card;
-
-    public CostView(Card card) {
-        this.card = card;
-
-        for (Cost c : card.cost) {
-            ImageView iv = c.getElement().getVisualCost();
-            iv.setFitWidth(50);
-            iv.setPreserveRatio(true);
-            Label cLabel = new Label("" + c.getQte());
-            cLabel.setStyle("-fx-text-fill: white;" +
-                    "-fx-font-weight: bold;" +
-                    "-fx-font-size: 40px;" +
-                    "-fx-effect: dropshadow(three-pass-box, black, 1, 1.0, 0, 0);"
-            );
-            StackPane.setAlignment(cLabel, Pos.CENTER);
-            StackPane cost = new StackPane(iv, cLabel);
-            cost.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-            this.getChildren().add(cost);
-        }
+public class CostView extends StackPane {
+    public CostView(Cost cost, boolean reduced) {
+        String element = cost.element().name().toLowerCase();
+        Label qte = new Label(String.valueOf(cost.qte()));
+        qte.setStyle(Images.OUTLINED + "-fx-font-size: 16px;" + (reduced ? "-fx-text-fill: #00ff88;" : ""));
+        getChildren().addAll(Images.of("/images/costs/" + element + "_Cost_1.png", 30, element), qte);
+        setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
     }
 }
