@@ -1,11 +1,18 @@
 package fr.cordonnier.tcg.controller;
 
-import fr.cordonnier.tcg.modelsBis.commands.UseCard;
-import fr.cordonnier.tcg.modelsBis.state.CardInfo;
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+import fr.cordonnier.tcg.modelsBis.GameState;
+import fr.cordonnier.tcg.modelsBis.GameState.Phase;
+import fr.cordonnier.tcg.modelsBis.commands.*;
+import fr.cordonnier.tcg.modelsBis.game_events.*;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.views.*;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.scene.input.MouseEvent;
+import java.util.*;
 
-public class ValidCardButtonController implements EventHandler<ActionEvent> {
+public class ValidCardButtonController implements EventHandler<MouseEvent> {
     private final GameController game;
     private final CardInfo card;
 
@@ -15,20 +22,8 @@ public class ValidCardButtonController implements EventHandler<ActionEvent> {
     }
 
     @Override
-    public void handle(ActionEvent event) {
+    public void handle(MouseEvent event) {
         event.consume();
-        if (card.target == CardInfo.Target.NONE) {
-            play(game, card, -1);
-            return;
-        }
-        game.targeting = card;
-        game.refresh();
-    }
-
-    /** Vérifie, fait payer puis envoie la carte. */
-    static void play(GameController game, CardInfo card, int target) {
-        if (!game.engine.canPlay(game.me, card, target)) return;
-        game.pay(game.engine.cardCost(game.me, card), "Jouer " + card.title,
-                () -> game.submit(new UseCard(game.me.seat, card, target)));
+        if (card.target == CardInfo.Target.NONE) CardViewController.play(game, card, -1);
     }
 }

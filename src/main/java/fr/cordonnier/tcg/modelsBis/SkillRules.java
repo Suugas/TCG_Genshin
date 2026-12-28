@@ -30,7 +30,7 @@ final class SkillRules {
         if (type.element() != null) target.applied.add(type.element());
         if (skill.givesEnergy()) me.energy = Math.min(me.info.maxEnergy(), me.energy + 1);
 
-        events.add(new SkillUsed(p.seat, p.active, foe.seat, targetIndex, type));
+        events.add(new SkillUsed(p.seat, p.active, foe.seat, targetIndex, skill.id(), type));
         damage.hit(p, foe, targetIndex, dmg, type, events);
         special(p, foe, me, target, skill, events);
 

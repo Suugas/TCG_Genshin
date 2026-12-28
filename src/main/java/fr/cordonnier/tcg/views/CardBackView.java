@@ -1,10 +1,21 @@
 package fr.cordonnier.tcg.views;
 
-import javafx.scene.layout.StackPane;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.utils.ImageCache;
+import javafx.geometry.*;
+import javafx.scene.Cursor;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.text.Text;
+import java.util.List;
 
-public class CardBackView extends StackPane {
+public class CardBackView extends ImageView {
     public CardBackView(double width) {
-        getChildren().add(Images.of("/images/cards/verso_card.png", width, "?"));
-        setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
+        super(ImageCache.getImage("/images/cards/verso_card.png"));
+        setFitWidth(width);
+        setPreserveRatio(true);
+        setCursor(Cursor.HAND);
     }
 }

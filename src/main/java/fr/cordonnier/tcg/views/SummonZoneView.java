@@ -1,21 +1,27 @@
 package fr.cordonnier.tcg.views;
 
-import javafx.geometry.Pos;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.utils.ImageCache;
+import javafx.geometry.*;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
-import javafx.scene.layout.GridPane;
+import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.text.Text;
 import java.util.List;
 
-/** Emplacements 2 x 2. */
-public class SummonZoneView extends GridPane {
-    public SummonZoneView() {
-        setHgap(6);
-        setVgap(6);
+public class SummonZoneView extends FlowPane {
+    public SummonZoneView(List<SummonView> summons) {
+        super(10, 10);
+        setPrefWrapLength(200);
         setAlignment(Pos.CENTER);
-        setMinSize(170, 225);
-    }
-
-    public void update(List<? extends Node> slots) {
-        getChildren().clear();
-        for (int i = 0; i < slots.size(); i++) add(slots.get(i), i % 2, i / 2);
+        if (!summons.isEmpty()) {
+            getChildren().addAll(summons);
+            return;
+        }
+        PlaceholderView empty = new PlaceholderView();
+        empty.setPrefSize(150, 200);
+        getChildren().add(empty);
     }
 }

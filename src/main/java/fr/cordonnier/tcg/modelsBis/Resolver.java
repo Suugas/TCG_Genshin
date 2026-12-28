@@ -16,8 +16,7 @@ public class Resolver {
     public boolean isWaiting() { return waitingForChoice; }
     public void clear()  { steps.clear(); waitingForChoice = false; }
 
-    public List<GameEvent> run() {
-        List<GameEvent> events = new ArrayList<>();
+    public List<GameEvent> run(List<GameEvent> events) {
         while (!waitingForChoice && !steps.isEmpty()) steps.poll().accept(events);
         return events;
     }

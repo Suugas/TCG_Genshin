@@ -1,19 +1,24 @@
 package fr.cordonnier.tcg.views;
 
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.utils.ImageCache;
+import javafx.geometry.*;
+import javafx.scene.Cursor;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.text.Text;
+import java.util.List;
 
 public class EnergyView extends VBox {
-    public EnergyView() {
-        setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
-    }
-
-    public void update(int energy, int max) {
-        getChildren().clear();
-        for (int i = 0; i < max; i++) {
-            Label star = new Label(i < energy ? "★" : "☆");
-            star.setStyle(Images.OUTLINED + "-fx-font-size: 20px; -fx-text-fill: gold;");
-            getChildren().add(star);
+    public EnergyView(int energy, int max) {
+        for (int i = 1; i <= max; i++) {
+            StackPane stack = new StackPane(Images.height("/images/cards/characters/hud/Genius_Invokation_TCG_Energy_Cost.png", 25));
+            if (energy >= i) stack.getChildren().add(Images.height("/images/cards/characters/hud/Genius_Invokation_TCG_Star.png", 25));
+            getChildren().add(stack);
         }
+        setAlignment(Pos.TOP_LEFT);
+        setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
     }
 }

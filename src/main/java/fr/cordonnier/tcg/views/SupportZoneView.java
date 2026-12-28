@@ -1,21 +1,27 @@
 package fr.cordonnier.tcg.views;
 
-import javafx.geometry.Pos;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.utils.ImageCache;
+import javafx.geometry.*;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
-import javafx.scene.layout.GridPane;
+import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.text.Text;
 import java.util.List;
 
-/** Emplacements 2 x 2. */
-public class SupportZoneView extends GridPane {
-    public SupportZoneView() {
-        setHgap(6);
-        setVgap(6);
+public class SupportZoneView extends FlowPane {
+    public SupportZoneView(List<SupportView> supports) {
+        super(20, 20);
+        setPrefWrapLength(100);
         setAlignment(Pos.CENTER);
-        setMinSize(170, 225);
-    }
-
-    public void update(List<? extends Node> slots) {
-        getChildren().clear();
-        for (int i = 0; i < slots.size(); i++) add(slots.get(i), i % 2, i / 2);
+        if (!supports.isEmpty()) {
+            getChildren().addAll(supports);
+            return;
+        }
+        PlaceholderView empty = new PlaceholderView();
+        empty.setMaxSize(150, 150);
+        getChildren().add(empty);
     }
 }

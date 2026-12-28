@@ -1,71 +1,70 @@
 package fr.cordonnier.tcg.controller;
 
-import fr.cordonnier.tcg.modelsBis.commands.TrashCard;
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+import fr.cordonnier.tcg.modelsBis.GameState;
+import fr.cordonnier.tcg.modelsBis.GameState.Phase;
+import fr.cordonnier.tcg.modelsBis.commands.*;
+import fr.cordonnier.tcg.modelsBis.game_events.*;
 import fr.cordonnier.tcg.modelsBis.state.*;
 import fr.cordonnier.tcg.views.*;
-import javafx.scene.control.Button;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.scene.input.MouseEvent;
 import java.util.*;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.layout.StackPane;
+import java.util.function.Consumer;
 
-/** Sélection de dés pour payer un coût ou convertir un dé. */
+/** Volet de sélection des dés pour payer un coût. */
 public class DiceSelectionController {
     private final GameController game;
-    private final DiceSelectorView view;
     private final List<Cost> costs;
-    private final CardInfo trashed;
-    private final Runnable then;
+    private final Node description;
+    private final Consumer<List<Element>> then;
     private final Set<Integer> selected = new LinkedHashSet<>();
-    private Button confirm;
 
-    public DiceSelectionController(GameController game, List<Cost> costs, String title, Runnable then) {
-        this(game, costs, null, title, then);
-    }
-
-    public DiceSelectionController(GameController game, CardInfo trashed, String title) {
-        this(game, List.of(Cost.of(Element.UNALIGNED, 1)), trashed, title, null);
-    }
-
-    private DiceSelectionController(GameController game, List<Cost> costs, CardInfo trashed, String title, Runnable then) {
+    public DiceSelectionController(GameController game, List<Cost> costs, Node description, Consumer<List<Element>> then) {
         this.game = game;
         this.costs = costs;
-        this.trashed = trashed;
+        this.description = description;
         this.then = then;
-        this.view = new DiceSelectorView(title);
     }
 
     public void open() {
-        for (Cost c : costs) if (c.element() != Element.ENERGY) view.buttons.getChildren().add(new CostView(c, false));
+        game.board.reset();
+        game.view.hideBoard();
+        DiceSelectorView window = new DiceSelectorView(game.view.getHeight());
         for (int i = 0; i < game.me.dice.size(); i++) {
-            DiceView die = new DiceView(game.me.dice.get(i), 56);
+            DiceView die = new DiceView(game.me.dice.get(i));
             int index = i;
             die.setOnMouseClicked(e -> toggle(die, index));
-            view.items.getChildren().add(die);
+            window.dices.getChildren().add(die);
         }
-        confirm = view.addButton("Valider");
-        confirm.setDisable(true);
-        confirm.setOnAction(e -> confirm());
-        view.addButton("Annuler").setOnAction(e -> game.view.closeOverlay());
-        game.view.openOverlay(view);
+        window.close.setOnMouseClicked(e -> close());
+        window.valid.setOnAction(e -> confirm());
+        StackPane side = new StackPane(description);
+        StackPane.setAlignment(side, Pos.TOP_LEFT);
+        StackPane.setMargin(side, new Insets(0, 0, 0, javafx.stage.Screen.getPrimary().getBounds().getWidth() / 10));
+        side.setMaxSize(300, 600);
+        game.openOverlay(new StackPaneHolder(side, window));
     }
 
     private void toggle(DiceView die, int index) {
         if (!selected.remove(index) && selected.size() < Costs.diceCount(costs)) selected.add(index);
         die.select(selected.contains(index));
-        confirm.setDisable(!Costs.paysExactly(selection(), costs));
     }
 
-    private List<Element> selection() {
-        return selected.stream().map(game.me.dice::get).toList();
+    private void close() {
+        game.closeOverlay();
+        game.refresh();
     }
 
     private void confirm() {
-        game.view.closeOverlay();
-        List<Element> dice = selection();
-        if (trashed != null) {
-            game.engine.tune(game.me, dice.getFirst());
-            game.submit(new TrashCard(game.me.seat, trashed));
-        } else if (game.canAct()) {
-            game.engine.pay(game.me, dice);
-            then.run();
-        }
+        List<Element> dice = selected.stream().map(game.me.dice::get).toList();
+        if (!Costs.paysExactly(dice, costs)) return;
+        close();
+        then.accept(dice);
     }
 }

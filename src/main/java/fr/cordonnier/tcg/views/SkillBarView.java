@@ -1,12 +1,20 @@
 package fr.cordonnier.tcg.views;
 
-import javafx.geometry.Pos;
-import javafx.scene.layout.HBox;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.utils.ImageCache;
+import javafx.geometry.*;
+import javafx.scene.Cursor;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.text.Text;
+import java.util.List;
 
 public class SkillBarView extends HBox {
-    public SkillBarView() {
-        super(12);
-        setAlignment(Pos.CENTER);
-        setMinHeight(70);
+    public SkillBarView(List<SkillView> skills) {
+        super(5);
+        getChildren().addAll(skills);
+        setAlignment(Pos.BOTTOM_CENTER);
     }
 }

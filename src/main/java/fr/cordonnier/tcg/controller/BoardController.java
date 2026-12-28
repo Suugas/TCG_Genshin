@@ -1,95 +1,136 @@
 package fr.cordonnier.tcg.controller;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+import fr.cordonnier.tcg.modelsBis.GameState;
 import fr.cordonnier.tcg.modelsBis.GameState.Phase;
+import fr.cordonnier.tcg.modelsBis.commands.*;
+import fr.cordonnier.tcg.modelsBis.game_events.*;
 import fr.cordonnier.tcg.modelsBis.state.*;
 import fr.cordonnier.tcg.views.*;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.scene.input.MouseEvent;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
-/** Recopie le modèle dans les vues et branche les contrôleurs. */
+/** Recopie le modèle dans la grille et branche les contrôleurs. */
 class BoardController {
     private final GameController game;
+    private final Map<Integer, List<CharacterView>> characters = new HashMap<>();
+    private final Map<Integer, List<SummonView>> summons = new HashMap<>();
+    /** Halos et menus ouverts, à retirer au prochain clic. */
+    private final List<Runnable> cleanups = new ArrayList<>();
+    CardView openCard;
+    CharacterView openSwitch;
 
     BoardController(GameController game) {
         this.game = game;
-        for (int seat = 0; seat < 2; seat++) game.view.register(seat, createCharacters(seat));
-        game.view.endRound.setOnAction(e -> new EndRoundController(game).handle(e));
+        game.view.sandglass.setOnMouseClicked(new EndRoundController(game));
     }
 
-    private List<CharacterView> createCharacters(int seat) {
-        List<CharacterView> views = new ArrayList<>();
-        List<Fighter> fighters = game.engine.state().player(seat).fighters;
-        for (int i = 0; i < fighters.size(); i++) {
-            CharacterView v = new CharacterView(fighters.get(i).id(), fighters.get(i).info.name);
-            if (seat == game.me.seat) v.addEventHandler(MouseEvent.MOUSE_CLICKED, new CharacterViewController(game, v, i));
-            views.add(v);
-        }
-        return views;
+    private boolean isTop(PlayerState p) { return p != game.me; }
+
+    void reset() {
+        cleanups.forEach(Runnable::run);
+        cleanups.clear();
+        openCard = null;
+        openSwitch = null;
+        game.view.setCell(null, 1, 3);
     }
+
+    void addTemporary(javafx.scene.layout.Pane parent, javafx.scene.Node node) {
+        parent.getChildren().add(node);
+        cleanups.add(() -> parent.getChildren().remove(node));
+    }
+
+    void addIndicator(javafx.scene.layout.Region indicator, int col, int row) {
+        game.view.addToCell(indicator, col, row);
+        cleanups.add(() -> game.view.grid.getChildren().remove(indicator));
+    }
+
+    CharacterView character(int index) { return characters.get(game.me.seat).get(index); }
+    SummonView summon(int index) { return summons.get(game.me.seat).get(index); }
 
     void refresh() {
+        reset();
         for (int seat = 0; seat < 2; seat++) refresh(game.engine.state().player(seat));
         refreshSkills();
-        game.view.endRound.setDisable(!game.engine.isTurnOf(game.me));
-        game.view.description.setVisible(false);
+        refreshSandglass();
+        game.view.setCell(new DicePoolView(game.me.dice), 4, 1);
     }
 
     private void refresh(PlayerState p) {
-        PlayerView v = game.view.seat(p.seat);
-        boolean mine = p == game.me;
-        String turn = game.engine.isTurnOf(p) ? " ◀ à jouer" : p.endedRound ? " (a fini)" : "";
-        v.name.setText((mine ? "Vous" : "Adversaire") + turn);
-        v.pile.update(p.deckCount);
-        v.dice.update(p.dice);
+        boolean top = isTop(p);
+        int row = top ? 1 : 2;
+        Phase phase = game.engine.state().phase;
+        List<CharacterView> views = new ArrayList<>();
         for (int i = 0; i < p.fighters.size(); i++) {
-            CharacterView c = game.view.character(p.seat, i);
-            c.hideAction();
-            c.update(p.fighters.get(i));
-            c.setFront(i == p.active, mine ? -1 : 1);
-            c.highlight(mine && canTarget(i));
-        }
-        v.summons.update(summonViews(p));
-        v.supports.update(p.supports.stream().map(SupportView::new).toList());
-        if (mine) refreshHand(v);
-        else v.hand.getChildren().setAll(java.util.stream.IntStream.range(0, p.handCount)
-                .mapToObj(i -> new CardBackView(60)).toList());
-    }
-
-    private boolean canTarget(int index) {
-        return game.targeting != null && game.targeting.target == CardInfo.Target.CHARACTER
-                && game.engine.canPlay(game.me, game.targeting, index);
-    }
-
-    private List<SummonView> summonViews(PlayerState p) {
-        List<SummonView> views = new ArrayList<>();
-        for (int i = 0; i < p.summons.size(); i++) {
-            SummonView v = new SummonView(p.summons.get(i));
-            if (p == game.me) v.addEventHandler(MouseEvent.MOUSE_CLICKED, new SummonViewController(game, i));
+            Fighter f = p.fighters.get(i);
+            CharacterView v = new CharacterView(f);
+            if (i == p.active && f.isAlive()) v.setTranslateY(-30);
+            if (!top) v.setOnMouseClicked(new CharacterViewController(game, v, i));
+            if (!top && phase == Phase.SELECT && p.active < 0)
+                v.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
             views.add(v);
         }
-        return views;
-    }
+        CharacterZoneView zone = new CharacterZoneView(views);
+        zone.setOpacity(phase == Phase.MULLIGAN ? 0 : 1);
+        if (top) zone.setRotate(180);
+        game.view.setCell(zone, 2, row);
 
-    private void refreshHand(PlayerView v) {
-        v.hand.getChildren().clear();
-        for (CardInfo card : game.me.hand) {
-            var cost = game.me.front() == null ? card.cost : game.engine.cardCost(game.me, card);
-            CardView c = new CardView(card, 90, cost);
-            c.addEventHandler(MouseEvent.MOUSE_CLICKED, new CardViewController(game, c));
-            v.hand.getChildren().add(c);
+        List<SummonView> summonViews = p.summons.stream().map(SummonView::new).toList();
+        SummonZoneView summonZone = new SummonZoneView(summonViews);
+        SupportZoneView supportZone = new SupportZoneView(p.supports.stream().map(SupportView::new).toList());
+        if (top) {
+            summonZone.setRotate(180);
+            supportZone.setRotate(180);
         }
+        game.view.setCell(summonZone, 3, row);
+        game.view.setCell(supportZone, 1, row);
+        characters.put(p.seat, views);
+        summons.put(p.seat, summonViews);
+        game.view.register(p.seat, views, summonViews);
+        refreshHand(p);
     }
 
-    private void refreshSkills() {
-        game.view.skills.getChildren().clear();
+    private void refreshHand(PlayerState p) {
+        boolean hidden = game.engine.state().phase == Phase.MULLIGAN;
+        if (isTop(p)) {
+            OpponentHandView hand = new OpponentHandView(hidden ? 0 : p.handCount);
+            hand.setRotate(180);
+            game.view.setCell(hand, 2, 0);
+            return;
+        }
+        List<CardView> cards = new ArrayList<>();
+        for (CardInfo card : hidden ? List.<CardInfo>of() : p.hand) {
+            CardView v = new CardView(card, 133);
+            v.setOnMouseClicked(new CardViewController(game, v));
+            cards.add(v);
+        }
+        game.view.setCell(new HandView(cards, game.view.grid.getWidth(),
+                () -> game.view.clearCell(3, GameView.BOTTOM_HAND), this::refreshSkills), 2, GameView.BOTTOM_HAND);
+    }
+
+    void refreshSkills() {
+        game.view.clearCell(3, GameView.BOTTOM_HAND);
         Fighter front = game.me.front();
-        if (front == null || game.engine.state().phase != Phase.ACTION) return;
+        if (front == null || !game.engine.isTurnOf(game.me)) return;
+        List<SkillView> skills = new ArrayList<>();
         for (Skill s : front.info.skills) {
-            List<Cost> cost = game.engine.skillCost(game.me, s);
-            boolean enabled = game.engine.canUseSkill(game.me, s) && Costs.canPay(game.me.dice, cost);
-            SkillController controller = new SkillController(game, s);
-            game.view.skills.getChildren().add(new SkillView(s, cost, controller, enabled));
+            SkillView v = new SkillView(s, game.engine.skillCost(game.me, s));
+            v.setOnMouseClicked(new SkillController(game, s));
+            skills.add(v);
+        }
+        game.view.setCell(new SkillBarView(skills), 3, GameView.BOTTOM_HAND);
+    }
+
+    private void refreshSandglass() {
+        GameState state = game.engine.state();
+        SandglassView sandglass = game.view.sandglass;
+        if (state.phase == Phase.ACTION) {
+            Boolean endedTop = state.nextStarter < 0 ? null : state.nextStarter != game.me.seat;
+            sandglass.showTurn(state.turn != game.me.seat, endedTop);
+        } else {
+            sandglass.hideAll();
         }
     }
 }

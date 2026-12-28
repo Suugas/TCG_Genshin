@@ -93,6 +93,13 @@ public class GameEngine {
 
     // ---------------------------------------------------------------- dés (joueur local)
 
+    /** Nombre de dés garantis (placés en tête de la réserve). */
+    public int guaranteedDice(PlayerState p) {
+        long n = p.fighters.stream().filter(f -> f.artefact == CardInfo.BLIZZARD_STRAYER
+                || f.artefact == CardInfo.HEART_OF_DEPTH).count();
+        return (int) Math.min(DICE, 2 * n);
+    }
+
     public void rollDice(PlayerState p) {
         p.dice.clear();
         for (Fighter f : p.fighters) {
@@ -135,6 +142,8 @@ public class GameEngine {
 
     public List<GameEvent> execute(Command c) {
         PlayerState p = state.player(c.player());
+        List<GameEvent> events = new ArrayList<>();
+        state.sink = events::add; // pour les effets immédiats (changement, défausse)
         switch (c) {
             case Ready r -> ready(p);
             case ChooseCharacter ch -> choose(p, ch.newCharacter());
@@ -142,18 +151,18 @@ public class GameEngine {
                 Skill skill = p.front().info.skill(s.skillId());
                 consume(skill.cost(), p.front().reductions);
                 if (Costs.energy(skill.cost()) > 0) p.front().energy = 0;
-                resolver.add(events -> skills.perform(p, skill, events));
+                resolver.add(ev -> skills.perform(p, skill, ev));
                 resolver.add(this::checkDeaths);
-                resolver.add(events -> passTurn(p, events));
+                resolver.add(ev -> passTurn(p, ev));
             }
             case UseCard u -> {
                 consume(u.card().cost, p.front().reductions);
                 if (Costs.energy(u.card().cost) > 0) p.front().energy = 0;
                 state.removeFromHand(p, u.card());
-                resolver.add(events -> events.add(new Announced("Carte : " + u.card().title)));
-                resolver.add(events -> cards.play(p, u.card(), u.target(), events));
+                resolver.add(ev -> ev.add(new CardPlayed(p.seat, u.card())));
+                resolver.add(ev -> cards.play(p, u.card(), u.target(), ev));
                 resolver.add(this::checkDeaths);
-                if (u.card() == CardInfo.PROPHECY_OF_SUBMERSION) resolver.add(events -> passTurn(p, events));
+                if (u.card() == CardInfo.PROPHECY_OF_SUBMERSION) resolver.add(ev -> passTurn(p, ev));
             }
             case TrashCard t -> {
                 state.removeFromHand(p, t.card());
@@ -161,7 +170,10 @@ public class GameEngine {
             }
             case EndRound e -> endRound(p, e.leftover());
         }
-        return resolver.run();
+        state.sink = events::add;
+        resolver.run(events);
+        state.sink = null;
+        return events;
     }
 
     private void consume(List<Cost> base, List<CostReduction> reductions) {
@@ -177,7 +189,7 @@ public class GameEngine {
         if (state.phase == Phase.MULLIGAN) {
             resolver.add(events -> {
                 state.phase = Phase.SELECT;
-                events.add(new Announced("Choisissez votre personnage actif"));
+                events.add(new Announced(Announcement.SELECT_PHASE, -1, state.round));
             });
         } else {
             resolver.add(this::startActionPhase);
@@ -188,8 +200,10 @@ public class GameEngine {
         int index = p.fighters.indexOf(p.fighter(id));
         if (state.phase == Phase.SELECT) {
             p.active = index;
-            if (state.player(0).active >= 0 && state.player(1).active >= 0)
+            if (state.player(0).active >= 0 && state.player(1).active >= 0) {
+                resolver.add(ev -> ev.add(new Announced(Announcement.START_ROUND, -1, state.round)));
                 resolver.add(this::startRollPhase);
+            }
             return;
         }
         if (needsChoice(p)) {
@@ -228,7 +242,7 @@ public class GameEngine {
     private void passTurn(PlayerState p, List<GameEvent> events) {
         if (state.phase != Phase.ACTION) return;
         if (!state.opponent(p).endedRound) state.turn = 1 - p.seat;
-        events.add(new Announced(state.turn == state.localPlayer().seat ? "À vous de jouer" : "Tour adverse"));
+        events.add(new Announced(Announcement.TURN, state.turn, state.round));
     }
 
     private void checkDeaths(List<GameEvent> events) {
@@ -250,17 +264,17 @@ public class GameEngine {
         state.phase = Phase.ROLL;
         PlayerState me = state.localPlayer();
         rollDice(me);
-        events.add(new Announced("Manche " + state.round + " : lancer des dés"));
+        events.add(new Announced(Announcement.ROLL_PHASE, -1, state.round));
     }
 
     private void startActionPhase(List<GameEvent> events) {
         state.phase = Phase.ACTION;
         state.turn = Math.max(0, state.nextStarter);
         state.nextStarter = -1;
-        events.add(new Announced("Phase d'action"));
+        events.add(new Announced(Announcement.ACTION_PHASE, -1, state.round));
         supports.actionPhase(state.player(state.turn));
         supports.actionPhase(state.player(1 - state.turn));
-        events.add(new Announced(state.turn == state.localPlayer().seat ? "À vous de jouer" : "Tour adverse"));
+        events.add(new Announced(Announcement.TURN, state.turn, state.round));
     }
 
     private void endRound(PlayerState p, List<Element> leftover) {
@@ -269,13 +283,13 @@ public class GameEngine {
         p.dice.clear();
         if (state.nextStarter < 0) state.nextStarter = p.seat;
         PlayerState foe = state.opponent(p);
-        resolver.add(events -> events.add(new Announced("Fin de manche d'un joueur")));
+        resolver.add(ev -> ev.add(new Announced(Announcement.ENDING_ROUND, p.seat, state.round)));
         if (!foe.endedRound) {
             resolver.add(events -> passTurn(p, events));
             return;
         }
         // Phase de fin : même ordre sur les deux machines (le premier à avoir fini d'abord).
-        resolver.add(events -> events.add(new Announced("Phase de fin")));
+        resolver.add(ev -> ev.add(new Announced(Announcement.END_PHASE, -1, state.round)));
         for (int seat : new int[]{state.nextStarter, 1 - state.nextStarter}) endPhaseSteps(state.player(seat));
         resolver.add(this::newRound);
     }
@@ -306,6 +320,7 @@ public class GameEngine {
         } else {
             s.usages--;
         }
+        events.add(new SummonActed(p.seat, p.summons.indexOf(s), s.info, foe.active));
         damage.hit(p, foe, foe.active, s.info.dmg, s.info.type, events);
         if (s.info == SummonInfo.SACRED_PEARL) skills.pierce(p, foe, target, 1, events);
     }
@@ -326,6 +341,7 @@ public class GameEngine {
             state.draw(p, 2);
         }
         state.round++;
+        events.add(new Announced(Announcement.START_ROUND, -1, state.round));
         startRollPhase(events);
     }
 }

@@ -1,16 +1,18 @@
 package fr.cordonnier.tcg.controller;
 
-import fr.cordonnier.tcg.modelsBis.state.Costs;
-import fr.cordonnier.tcg.views.CardView;
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+import fr.cordonnier.tcg.modelsBis.GameState;
+import fr.cordonnier.tcg.modelsBis.GameState.Phase;
+import fr.cordonnier.tcg.modelsBis.commands.*;
+import fr.cordonnier.tcg.modelsBis.game_events.*;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.views.*;
+import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
-import javafx.scene.Node;
-import javafx.scene.control.Button;
-import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
+import java.util.*;
 
-/** Clic sur une carte de la main : description et menu d'actions. */
+/** Clic sur une carte de la main : halos sur les cibles, menu et description. */
 public class CardViewController implements EventHandler<MouseEvent> {
     private final GameController game;
     private final CardView card;
@@ -22,30 +24,58 @@ public class CardViewController implements EventHandler<MouseEvent> {
 
     @Override
     public void handle(MouseEvent event) {
-        boolean open = !card.hasMenu();
-        game.view.mine.hand.getChildren().forEach(n -> ((CardView) n).hideMenu());
-        game.view.description.setVisible(false);
+        boolean open = game.board.openCard != card;
+        game.board.reset();
         if (!open) return;
-        game.view.description.show(card.getCard());
+        CardInfo info = card.getCard();
+        if (game.engine.state().phase == Phase.ACTION) game.view.setCell(new DescriptionView(info), 1, GameView.BOTTOM_HAND);
         if (!game.canAct() || !game.engine.isTurnOf(game.me)) return;
-        Button valid = button("/images/valid.png", "Jouer");
-        valid.setOnAction(new ValidCardButtonController(game, card.getCard()));
-        valid.setDisable(!Costs.canPay(game.me.dice, game.engine.cardCost(game.me, card.getCard())));
-        Button trash = button("/images/trash.png", "Échanger contre un dé");
-        trash.setOnAction(new TrashCardButtonController(game, card.getCard()));
-        trash.setDisable(game.me.dice.isEmpty());
-        card.showMenu(valid, trash);
+        game.board.openCard = card;
+        showTargets(info);
+        showMenu(info);
     }
 
-    private static Button button(String path, String text) {
-        Button b = new Button();
-        var stream = CardViewController.class.getResourceAsStream(path);
-        if (stream == null) b.setText(text);
-        else {
-            ImageView icon = new ImageView(new Image(stream, 26, 26, true, true));
-            b.setGraphic((Node) icon);
+    private void showTargets(CardInfo info) {
+        if (info.kind == CardInfo.Kind.SUPPORT) {
+            IndicatorView halo = new IndicatorView();
+            halo.setOnMouseClicked(e -> play(game, info, -1));
+            game.board.addIndicator(halo, 1, 2);
+        } else if (info.target == CardInfo.Target.CHARACTER) {
+            for (int i = 0; i < game.me.fighters.size(); i++)
+                if (game.engine.canPlay(game.me, info, i)) halo(game.board.character(i), info, i);
+        } else if (info.target == CardInfo.Target.SUMMON) {
+            for (int i = 0; i < game.me.summons.size(); i++) halo(game.board.summon(i), info, i);
         }
-        b.setTooltip(new Tooltip(text));
-        return b;
+    }
+
+    private void halo(javafx.scene.layout.StackPane target, CardInfo info, int index) {
+        IndicatorView halo = new IndicatorView();
+        halo.setMaxSize(target.getWidth(), target.getHeight());
+        halo.setOnMouseClicked(new TargetController(game, info, index));
+        game.board.addTemporary(target, halo);
+    }
+
+    private void showMenu(CardInfo info) {
+        ActionMenuView menu = new ActionMenuView();
+        menu.valid.setOnMouseClicked(new ValidCardButtonController(game, info));
+        menu.info.setOnMouseClicked(new InfoCardButtonController(game, card, menu));
+        menu.delete.setOnMouseClicked(new TrashCardButtonController(game, info));
+        game.board.addTemporary(card, menu);
+    }
+
+    /** Vérifie, fait payer puis envoie la carte. */
+    static void play(GameController game, CardInfo card, int target) {
+        if (!game.canAct() || !game.engine.canPlay(game.me, card, target)) return;
+        List<Cost> cost = game.engine.cardCost(game.me, card);
+        if (!Costs.canPay(game.me.dice, cost)) return;
+        UseCard command = new UseCard(game.me.seat, card, target);
+        game.board.reset();
+        if (Costs.diceCount(cost) == 0) game.submit(command);
+        else new DiceSelectionController(game, cost, new DescriptionView(card), dice -> pay(game, dice, command)).open();
+    }
+
+    private static void pay(GameController game, List<Element> dice, Command command) {
+        game.engine.pay(game.me, dice);
+        game.submit(command);
     }
 }

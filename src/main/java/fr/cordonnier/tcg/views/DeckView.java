@@ -1,19 +1,28 @@
 package fr.cordonnier.tcg.views;
 
-import javafx.geometry.Pos;
-import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.utils.ImageCache;
+import javafx.geometry.*;
+import javafx.scene.Cursor;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.text.Text;
+import java.util.*;
 
-/** Contenu d'un deck : personnages puis cartes. */
-public class DeckView extends VBox {
-    public final HBox characters = new HBox(20);
-    public final FlowPane cards = new FlowPane(8, 8);
-
-    public DeckView() {
-        super(20);
-        characters.setAlignment(Pos.CENTER);
-        cards.setAlignment(Pos.CENTER);
-        getChildren().addAll(characters, cards);
+/** Les trois personnages d'un deck, en éventail. */
+public class DeckView extends StackPane {
+    public DeckView(List<CharacterList> characters) {
+        setAlignment(Pos.CENTER);
+        double[] rotations = {-15, 0, 15}, offsets = {-60, 0, 60};
+        for (int i = 0; i < characters.size() && i < 3; i++) {
+            ImageView card = CharacterView.portrait(characters.get(i), 100);
+            card.setRotate(rotations[i]);
+            card.setTranslateX(offsets[i]);
+            if (i != 1) card.setTranslateY(10);
+            getChildren().add(card);
+        }
     }
 }

@@ -58,7 +58,7 @@ final class DamageRules {
             overload = electroPyro && index == defender.active;
             dmg += react(attacker, defender, target, events);
         }
-        lose(defender, index, dmg, events);
+        lose(defender, index, dmg, type, events);
         if (overload && target.isAlive()) defender.active = defender.nextAlive();
     }
 
@@ -86,11 +86,11 @@ final class DamageRules {
         return dmg;
     }
 
-    private void lose(PlayerState p, int index, int dmg, List<GameEvent> events) {
+    private void lose(PlayerState p, int index, int dmg, DgtType type, List<GameEvent> events) {
         Fighter f = p.fighters.get(index);
         if (!f.isAlive() || dmg <= 0) return;
         f.pv = Math.max(0, f.pv - dmg);
-        events.add(new Damaged(p.seat, index, dmg, f.pv));
+        events.add(new Damaged(p.seat, index, dmg, f.pv, type));
         if (!f.isAlive()) {
             f.effects.clear();
             f.applied.clear();
@@ -100,7 +100,7 @@ final class DamageRules {
 
     private void splash(PlayerState defender, Fighter except, int dmg, List<GameEvent> events) {
         for (int i = 0; i < defender.fighters.size(); i++)
-            if (defender.fighters.get(i) != except) lose(defender, i, dmg, events);
+            if (defender.fighters.get(i) != except) lose(defender, i, dmg, DgtType.PIERCING, events);
     }
 
     private static boolean consume(Fighter f, Element a, Element b) {

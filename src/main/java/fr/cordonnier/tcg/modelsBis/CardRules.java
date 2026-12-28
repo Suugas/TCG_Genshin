@@ -1,5 +1,6 @@
 package fr.cordonnier.tcg.modelsBis;
 
+import fr.cordonnier.tcg.modelsBis.game_events.CardsReturned;
 import fr.cordonnier.tcg.modelsBis.game_events.GameEvent;
 import fr.cordonnier.tcg.modelsBis.state.*;
 import java.util.*;
@@ -106,6 +107,7 @@ final class CardRules {
                 .sorted(Comparator.comparingInt(c -> Costs.diceCount(c.cost))).limit(2).toList();
         cheapest.forEach(c -> state.removeFromHand(p, c));
         p.deck.addAll(cheapest);
+        state.emit(new CardsReturned(p.seat, cheapest));
         p.deckCount += cheapest.size();
         state.draw(p, cheapest.size());
     }
