@@ -1,38 +1,26 @@
 package fr.cordonnier.tcg.views;
 
-import fr.cordonnier.tcg.modelsBis.state.*;
-import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.geometry.*;
-import javafx.scene.Cursor;
-import javafx.scene.Node;
-import javafx.scene.control.*;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
-import javafx.scene.text.Text;
+import fr.cordonnier.tcg.models.DicePool;
+import fr.cordonnier.tcg.models.Cost;
+import fr.cordonnier.tcg.models.Dice;
+import fr.cordonnier.tcg.models.Player;
 import java.util.List;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.FlowPane;
+import fr.cordonnier.tcg.utils.*;
 
-/** Volet de droite pour payer avec ses dés. */
-public class DiceSelectorView extends StackPane {
-    public final FlowPane dices = new FlowPane();
-    public final Label close = new Label(">");
-    public final Button valid = new Button("Valider ma sélection");
+public class DiceSelectorView extends FlowPane {
+    public DiceSelectorView(DicePool dicePool, Player p, double largeur, List<Cost> costs) {
 
-    public DiceSelectorView(double height) {
-        double width = 216;
-        dices.setMaxWidth(width / 1.5);
-        dices.setAlignment(Pos.CENTER);
-        close.setStyle("-fx-background-color: yellow; -fx-border-color: black; -fx-font-size: 15px");
-        close.setCursor(Cursor.HAND);
-        setAlignment(close, Pos.CENTER_LEFT);
-        setAlignment(valid, Pos.BOTTOM_CENTER);
-        Region back = new Region();
-        back.setMaxSize(width, Double.MAX_VALUE);
-        back.setPrefSize(width, Double.MAX_VALUE);
-        back.setStyle("-fx-background-color: rgba(200, 140, 86, 0.75);");
-        getChildren().addAll(back, dices, close, valid);
-        setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
-        setMaxWidth(width);
-        StackPane.setMargin(this, new Insets(height / 5, 0, height / 5, 0));
-        StackPane.setAlignment(this, Pos.CENTER_RIGHT);
+        FlowPane res = this;
+        res.setMaxWidth(largeur/1.5);
+        for (Dice d: dicePool.getPool()){
+            if (d.getFace() == null) continue; // dés pas encore lancés
+            ImageView dice = d.affichageCost();
+            dice.setFitWidth(63.16);
+            dice.setPreserveRatio(true);
+            dice.setOnMouseClicked(new fr.cordonnier.tcg.controller.DiceSelectorViewMouseClickedController(costs, d, dice, p));
+            res.getChildren().add(dice);
+        }
     }
 }

@@ -1,37 +1,55 @@
 package fr.cordonnier.tcg.controller;
 
-import fr.cordonnier.tcg.modelsBis.GameEngine;
-import fr.cordonnier.tcg.modelsBis.GameState;
-import fr.cordonnier.tcg.modelsBis.GameState.Phase;
-import fr.cordonnier.tcg.modelsBis.commands.*;
-import fr.cordonnier.tcg.modelsBis.game_events.*;
-import fr.cordonnier.tcg.modelsBis.state.*;
-import fr.cordonnier.tcg.views.*;
-import javafx.event.ActionEvent;
+import fr.cordonnier.tcg.models.GameEvent;
+import fr.cordonnier.tcg.models.Cost;
+import fr.cordonnier.tcg.models.Element;
+import fr.cordonnier.tcg.models.Player;
+import fr.cordonnier.tcg.models.cards.Card;
+import fr.cordonnier.tcg.models.cards.SupportCard;
+import fr.cordonnier.tcg.models.jeu.Jeu;
+import java.util.ArrayList;
+import java.util.List;
 import javafx.event.EventHandler;
 import javafx.scene.input.MouseEvent;
-import java.util.*;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import fr.cordonnier.tcg.utils.*;
+import fr.cordonnier.tcg.views.*;
 
-public class TrashCardButtonController implements EventHandler<MouseEvent> {
-    private final GameController game;
-    private final CardInfo card;
+public class TrashCardButtonController implements EventHandler<javafx.scene.input.MouseEvent> {
+    private final javafx.scene.layout.StackPane layout;
+    private final javafx.scene.layout.VBox menu;
+    private final fr.cordonnier.tcg.models.jeu.Jeu jeu;
+    private final fr.cordonnier.tcg.models.Player p;
+    private final fr.cordonnier.tcg.models.cards.Card card;
 
-    public TrashCardButtonController(GameController game, CardInfo card) {
-        this.game = game;
+    public TrashCardButtonController(javafx.scene.layout.StackPane layout, javafx.scene.layout.VBox menu, fr.cordonnier.tcg.models.jeu.Jeu jeu, fr.cordonnier.tcg.models.Player p, fr.cordonnier.tcg.models.cards.Card card) {
+        this.layout = layout;
+        this.menu = menu;
+        this.jeu = jeu;
+        this.p = p;
         this.card = card;
     }
 
     @Override
-    public void handle(MouseEvent event) {
-        event.consume();
-        game.board.reset();
-        if (game.me.dice.isEmpty()) return;
-        List<Cost> one = List.of(Cost.of(Element.UNALIGNED, 1));
-        new DiceSelectionController(game, one, new DescriptionView(card), this::tune).open();
-    }
+    public void handle(javafx.scene.input.MouseEvent e) {
+            // On ferme le petit menu d'abord
+            layout.getChildren().remove(menu);
+            jeu.plt.removeIndicSummons();
+            jeu.plt.removeIndic3000(p);
+            jeu.plt.cardClicked = false;
 
-    private void tune(List<Element> dice) {
-        game.engine.tune(game.me, dice.getFirst());
-        game.submit(new TrashCard(game.me.seat, card));
+            // On vérifie s'il a ASSEZ de dés au total avant même d'ouvrir la fenêtre
+            jeu.displayDiceSelector(p, List.of(new Cost(Element.UNALIGNED, 1)), false, () -> {
+                // Ce code ne s'exécutera QUE quand le joueur cliquera sur "Valider" !
+                System.out.println("Carte mise à la poubelle : " + card.getName());
+
+                for (SupportCard s : new ArrayList<>(p.getSup())) s.onEvent(new GameEvent.CardDiscarded(p, jeu));
+
+                p.getMain().remove(card);
+                jeu.plt.updateMain(jeu);
+                p.selectedDices.clear();
+            }, new CardDescriptionView(card));
+            e.consume();
     }
 }

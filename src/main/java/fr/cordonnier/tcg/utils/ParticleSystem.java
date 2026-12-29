@@ -105,8 +105,7 @@ public class ParticleSystem {
             timeline.getKeyFrames().add(x);
         }
 
-        timeline.setOnFinished(actionEvent -> {
-        });
+        timeline.setOnFinished(new fr.cordonnier.tcg.controller.ParticleSystemFinishedController());
         timeline.play();
     }
 

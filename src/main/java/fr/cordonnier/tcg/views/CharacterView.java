@@ -1,65 +1,77 @@
 package fr.cordonnier.tcg.views;
 
-import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.modelsBis.commands.*;
+
+import fr.cordonnier.tcg.models.Player;
+import fr.cordonnier.tcg.models.character.Character;
+import fr.cordonnier.tcg.models.effect.EffectType;
+import fr.cordonnier.tcg.models.jeu.Jeu;
+import fr.cordonnier.tcg.models.jeu.JeuLocal;
 import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.geometry.*;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.Node;
-import javafx.scene.control.*;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
-import javafx.scene.text.Text;
-import java.util.List;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import fr.cordonnier.tcg.utils.*;
 
-/** Personnage sur le plateau (ou petite carte dans les menus). */
 public class CharacterView extends StackPane {
-    private HealthView health;
+    public CharacterView(Character c, Player p, Jeu jeu, Runnable actionSuivante) {
 
-    /** Carte simple de 100 px, utilisée dans les menus et pour un personnage K.O. */
-    public static ImageView portrait(CharacterList id, double width) {
-        ImageView iv = Images.width("/images/cards/characters/" + id.name().toLowerCase() + "_character_card.png", width);
-        iv.setCursor(Cursor.HAND);
-        return iv;
-    }
-
-    public CharacterView(Fighter f) {
-        setCursor(Cursor.HAND);
-        if (!f.isAlive()) {
-            getChildren().add(portrait(f.id(), 100));
+        if (c.pv <= 0){
+            getChildren().add(new CharacterPortraitView(c));
             return;
         }
-        ImageView iv = Images.width("/images/cards/characters/" + f.id().name().toLowerCase() + "_character_card.png", 133);
-        health = new HealthView();
-        health.update(f.pv);
-        VBox badge = new VBox(3, health, new EquipmentView(f.weapon, "Weapon"),
-                new EquipmentView(f.artefact, "Artifact"), new EquipmentView(f.talent, "Talent"));
-        badge.setAlignment(Pos.TOP_LEFT);
-        badge.setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
-        EnergyView energy = new EnergyView(f.energy, f.info.maxEnergy());
-        setAlignment(energy, Pos.TOP_RIGHT);
-        setMargin(energy, new Insets(15, -26, 0, 0));
-        HBox elements = new HBox(3);
-        for (Element e : f.applied) elements.getChildren().add(new ElementView(e));
-        elements.setAlignment(Pos.TOP_CENTER);
-        setAlignment(elements, Pos.TOP_CENTER);
-        setMargin(elements, new Insets(-35, 0, 0, 0));
-        FlowPane effects = new FlowPane(2, 2);
-        effects.setPrefWrapLength(50);
-        effects.setAlignment(Pos.BOTTOM_LEFT);
-        setMargin(effects, new Insets(0, 0, -25, 0));
-        for (Effect e : f.effects) effects.getChildren().add(new EffectView(e));
-        getChildren().addAll(iv, badge, energy, elements, effects);
-        if (f.effect(EffectType.FROZEN) != null) {
-            VBox frost = new VBox();
-            frost.setStyle("-fx-background-color: rgba(226,252,251,0.5); -fx-border-radius: 5%;");
-            getChildren().add(frost);
-        }
-        setAlignment(badge, Pos.TOP_LEFT);
-        setMargin(badge, new Insets(-10, 0, 0, -20));
-        setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
-    }
+        String path = "/images/cards/characters/" + c.id.toString() + "_character_card.png";
 
-    public void updateHealth(int pv) {
-        if (health != null) health.update(pv);
+        // 1. L'image de fond
+        Image img = ImageCache.getImage(path);
+        ImageView iv = new ImageView(img);
+        iv.setFitWidth(133);
+        iv.setPreserveRatio(true);
+
+        // Les badges de pv et d'indications de stuff
+        VBox hpBox = new CharacterBadgesView(c);
+
+        // Les stack d'Ult
+        VBox stackUlt = new UltStackView(c);
+        StackPane.setAlignment(stackUlt, Pos.TOP_RIGHT);
+        StackPane.setMargin(stackUlt, new Insets(15, -26, 0, 0));
+
+        StackPane cardLayout = this;
+
+        // On force le StackPane à ne pas être plus grand que l'ImageView
+        cardLayout.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+
+        // On définit les ELEMENTS appliqué
+        HBox hBEleAppl = new AppliedElementsView(c);
+        hBEleAppl.setAlignment(Pos.TOP_CENTER);
+        StackPane.setAlignment(hBEleAppl, Pos.TOP_CENTER);
+        StackPane.setMargin(hBEleAppl, new Insets(-35, 0, 0, 0));
+
+        cardLayout.getChildren().addAll(iv, hpBox, stackUlt, hBEleAppl, new EffectListView(c));
+
+        // On définit l'effet FROZEN
+        if (c.isEffectApplied(EffectType.FROZEN)){
+            VBox fr = new VBox();
+            fr.setAlignment(Pos.CENTER);
+            fr.setStyle("-fx-background-color: rgba(226,252,251,0.5); -fx-border-radius: 5%;");
+            cardLayout.getChildren().add(fr);
+        }
+
+        // Alignement des PV
+        StackPane.setAlignment(hpBox, Pos.TOP_LEFT);
+        StackPane.setMargin(hpBox, new Insets(-10, 0, 0, -20));
+
+        // --- RENDRE LA CARTE CLIQUABLE ---
+        cardLayout.setOnMouseClicked(new fr.cordonnier.tcg.controller.CharacterViewMouseClickedController(jeu, p, c, actionSuivante, cardLayout));
+
+        cardLayout.setCursor(Cursor.HAND);
+        if (p.getFront() == null && jeu.plt != null && (!jeu.plt.isPlayer1(p) || jeu instanceof JeuLocal)) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
+        c.affichageInGame = this;
     }
 }

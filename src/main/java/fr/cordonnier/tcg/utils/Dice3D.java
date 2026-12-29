@@ -133,16 +133,7 @@ public class Dice3D {
 
         double finalCibleX = cibleX;
         double finalCibleY = cibleY;
-        lancer.setOnFinished(e -> {
-            System.out.println("Le dé a atterri sur la face : " + faceGagnante);
-            // Ici tu pourras déclencher la suite de ta "Roll Phase" (ajouter le dé à la réserve, etc.)
-
-            // Optionnel : on remet les angles à leur valeur de base sans les "tours" superflus
-            // pour ne pas avoir des nombres infinis si on relance le dé plus tard
-            rx.setAngle(finalCibleX % 360);
-            ry.setAngle(finalCibleY % 360);
-            rz.setAngle(cibleZ % 360);
-        });
+        lancer.setOnFinished(new fr.cordonnier.tcg.controller.Dice3DFinishedController(faceGagnante, rx, finalCibleX, ry, finalCibleY, rz, cibleZ));
 
         lancer.play();
     }

@@ -1,3 +1,4 @@
 package fr.cordonnier.tcg.modelsBis.commands;
 
-public record UseSkill(int player, String skillId) implements Command {}
+public record UseSkill(String skillId) implements Command {
+}

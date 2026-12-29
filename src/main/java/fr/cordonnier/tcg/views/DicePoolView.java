@@ -1,19 +1,15 @@
 package fr.cordonnier.tcg.views;
 
-import fr.cordonnier.tcg.modelsBis.state.*;
-import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.geometry.*;
-import javafx.scene.Cursor;
-import javafx.scene.Node;
-import javafx.scene.control.*;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
-import javafx.scene.text.Text;
-import java.util.List;
+import fr.cordonnier.tcg.models.DicePool;
+import fr.cordonnier.tcg.models.Dice;
+import javafx.geometry.Pos;
+import javafx.scene.layout.VBox;
+import fr.cordonnier.tcg.utils.*;
 
 public class DicePoolView extends VBox {
-    public DicePoolView(List<Element> pool) {
-        for (Element e : pool) getChildren().add(CostView.icon(e));
+    public DicePoolView(DicePool dicePool) {
+        super(0);
+        for (Dice d : dicePool.getPool()) getChildren().add(d.affichageCost());
         setAlignment(Pos.TOP_CENTER);
     }
 }

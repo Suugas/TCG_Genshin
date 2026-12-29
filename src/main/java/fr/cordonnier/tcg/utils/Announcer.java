@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.utils;
 
+import fr.cordonnier.tcg.models.jeu.Jeu;
+import fr.cordonnier.tcg.models.Player;
 import javafx.animation.*;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -22,8 +24,7 @@ public enum Announcer {
         END_PHASE,
         CHOOSING_CHARAC_IF_DEAD;
 
-    /** top : le joueur annoncé est en haut du plateau ; null si l'annonce est générale. */
-    public static int getAnnouncer(Announcer announcer, StackPane gameWindow, int nbRound, Boolean top) {
+    public static int getAnnouncer(Announcer announcer, Jeu jeu, Player player) {
         switch (announcer) {
             case START_ROUND -> {
                     // On DEFINIT
@@ -36,7 +37,7 @@ public enum Announcer {
                                     "-fx-text-fill: white;" +
                                     "-fx-border-width: 0 0 2px 0;" +
                                     "-fx-border-color: rgba(255, 200, 122.4, 1);");
-                    Label sousTitre = new Label("Round " + nbRound);
+                    Label sousTitre = new Label("Round " + jeu.nbRound);
                     sousTitre.setStyle(
                             "-fx-font-size: 30px;" +
                                     "-fx-text-fill: rgba(255, 200, 122.4);" +
@@ -53,9 +54,10 @@ public enum Announcer {
                     StackPane root = new StackPane(fond, txt);
                     root.setId("Announcer");
                     root.setOpacity(0);
-                    //if (top != null && top) root.setRotate(180);
+                    //if (player != null) if (jeu.plt.isPlayer1(player)) root.setRotate(180);
+                    System.out.println(player);
                     root.setViewOrder(-10);
-                    gameWindow.getChildren().add(root);
+                    jeu.gameWindow.getChildren().add(root);
 
                     // ANIMATION
                     Timeline animation = new Timeline();
@@ -73,9 +75,7 @@ public enum Announcer {
                         });
                         animation.getKeyFrames().add(frame);
                     }
-                    animation.setOnFinished(e -> {
-                        gameWindow.getChildren().remove(root);
-                    });
+                    animation.setOnFinished(new fr.cordonnier.tcg.controller.AnnouncerFinishedController(jeu, root));
                     animation.play();
                 }
             case ENDING_ROUND -> {
@@ -111,9 +111,9 @@ public enum Announcer {
                     icon.setTranslateY(0);
                     icon.setOpacity(0);
 
-                    if (top != null && top) root.setRotate(180);
+                    if (player != null) if (jeu.plt.isPlayer1(player)) root.setRotate(180);
                     root.setViewOrder(-10);
-                    gameWindow.getChildren().add(root);
+                    jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
 
@@ -168,7 +168,7 @@ public enum Announcer {
                     );
 
                     // Nettoyage de la fenêtre à la fin
-                    sequence.setOnFinished(e -> gameWindow.getChildren().remove(root));
+                    sequence.setOnFinished(e -> jeu.gameWindow.getChildren().remove(root));
 
                     sequence.play(); // Moteur... Action ! 🎬
                 }
@@ -211,7 +211,7 @@ public enum Announcer {
                     titre.setOpacity(0);       // Le texte est invisible
 
                     root.setViewOrder(-10);
-                    gameWindow.getChildren().add(root);
+                    jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
 
@@ -254,7 +254,7 @@ public enum Announcer {
                     );
 
                     // Nettoyage de la fenêtre à la fin
-                    sequence.setOnFinished(e -> gameWindow.getChildren().remove(root));
+                    sequence.setOnFinished(e -> jeu.gameWindow.getChildren().remove(root));
 
                     sequence.play(); // Moteur... Action ! 🎬
                 }
@@ -297,7 +297,7 @@ public enum Announcer {
                     titre.setOpacity(0);       // Le texte est invisible
 
                     root.setViewOrder(-10);
-                    gameWindow.getChildren().add(root);
+                    jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
 
@@ -340,7 +340,7 @@ public enum Announcer {
                     );
 
                     // Nettoyage de la fenêtre à la fin
-                    sequence.setOnFinished(e -> gameWindow.getChildren().remove(root));
+                    sequence.setOnFinished(e -> jeu.gameWindow.getChildren().remove(root));
 
                     sequence.play(); // Moteur... Action ! 🎬
                 }
@@ -383,7 +383,7 @@ public enum Announcer {
                     titre.setOpacity(0);       // Le texte est invisible
 
                     root.setViewOrder(-10);
-                    gameWindow.getChildren().add(root);
+                    jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
 
@@ -426,7 +426,7 @@ public enum Announcer {
                     );
 
                     // Nettoyage de la fenêtre à la fin
-                    sequence.setOnFinished(e -> gameWindow.getChildren().remove(root));
+                    sequence.setOnFinished(e -> jeu.gameWindow.getChildren().remove(root));
 
                     sequence.play(); // Moteur... Action ! 🎬
                 }
@@ -465,9 +465,9 @@ public enum Announcer {
                     icon.setTranslateY(0);
                     icon.setOpacity(0);
 
-                    if (top != null && top) root.setRotate(180);
+                    if (player != null) if (jeu.plt.isPlayer1(player)) root.setRotate(180);
                     root.setViewOrder(-10);
-                    gameWindow.getChildren().add(root);
+                    jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
 
@@ -522,7 +522,7 @@ public enum Announcer {
                     );
 
                     // Nettoyage de la fenêtre à la fin
-                    sequence.setOnFinished(e -> gameWindow.getChildren().remove(root));
+                    sequence.setOnFinished(e -> jeu.gameWindow.getChildren().remove(root));
 
                     sequence.play(); // Moteur... Action ! 🎬
                 }
@@ -565,7 +565,7 @@ public enum Announcer {
                     titre.setOpacity(0);       // Le texte est invisible
 
                     root.setViewOrder(-10);
-                    gameWindow.getChildren().add(root);
+                    jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
 
@@ -608,7 +608,7 @@ public enum Announcer {
                     );
 
                     // Nettoyage de la fenêtre à la fin
-                    sequence.setOnFinished(e -> gameWindow.getChildren().remove(root));
+                    sequence.setOnFinished(e -> jeu.gameWindow.getChildren().remove(root));
 
                     sequence.play(); // Moteur... Action ! 🎬
                 }
@@ -651,7 +651,7 @@ public enum Announcer {
                     titre.setOpacity(0);       // Le texte est invisible
 
                     root.setViewOrder(-10);
-                    gameWindow.getChildren().add(root);
+                    jeu.gameWindow.getChildren().add(root);
 
                     // --- 2. CHORÉGRAPHIE DES ANIMATIONS ---
 
@@ -694,7 +694,7 @@ public enum Announcer {
                     );
 
                     // Nettoyage de la fenêtre à la fin
-                    sequence.setOnFinished(e -> gameWindow.getChildren().remove(root));
+                    sequence.setOnFinished(e -> jeu.gameWindow.getChildren().remove(root));
 
                     sequence.play(); // Moteur... Action ! 🎬
                 }

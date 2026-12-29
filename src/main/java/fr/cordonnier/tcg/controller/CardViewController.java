@@ -1,81 +1,79 @@
 package fr.cordonnier.tcg.controller;
 
-import fr.cordonnier.tcg.modelsBis.GameEngine;
-import fr.cordonnier.tcg.modelsBis.GameState;
-import fr.cordonnier.tcg.modelsBis.GameState.Phase;
-import fr.cordonnier.tcg.modelsBis.commands.*;
-import fr.cordonnier.tcg.modelsBis.game_events.*;
-import fr.cordonnier.tcg.modelsBis.state.*;
-import fr.cordonnier.tcg.views.*;
-import javafx.event.ActionEvent;
+import fr.cordonnier.tcg.models.Player;
+import fr.cordonnier.tcg.models.cards.Card;
+import fr.cordonnier.tcg.models.cards.EquipementCard;
+import fr.cordonnier.tcg.models.cards.EventCard;
+import fr.cordonnier.tcg.models.cards.Summons;
+import fr.cordonnier.tcg.models.cards.SupportCard;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 import javafx.event.EventHandler;
 import javafx.scene.input.MouseEvent;
-import java.util.*;
+import javafx.scene.layout.StackPane;
+import fr.cordonnier.tcg.utils.*;
+import fr.cordonnier.tcg.views.*;
 
-/** Clic sur une carte de la main : halos sur les cibles, menu et description. */
-public class CardViewController implements EventHandler<MouseEvent> {
-    private final GameController game;
-    private final CardView card;
+public class CardViewController implements EventHandler<javafx.scene.input.MouseEvent> {
+    private final fr.cordonnier.tcg.models.Player p;
+    private final javafx.scene.layout.StackPane cardLayout;
+    private final fr.cordonnier.tcg.models.jeu.Jeu jeu;
+    private final fr.cordonnier.tcg.models.cards.Card card;
 
-    public CardViewController(GameController game, CardView card) {
-        this.game = game;
+    public CardViewController(fr.cordonnier.tcg.models.Player p, javafx.scene.layout.StackPane cardLayout, fr.cordonnier.tcg.models.jeu.Jeu jeu, fr.cordonnier.tcg.models.cards.Card card) {
+        this.p = p;
+        this.cardLayout = cardLayout;
+        this.jeu = jeu;
         this.card = card;
     }
 
     @Override
-    public void handle(MouseEvent event) {
-        boolean open = game.board.openCard != card;
-        game.board.reset();
-        if (!open) return;
-        CardInfo info = card.getCard();
-        if (game.engine.state().phase == Phase.ACTION) game.view.setCell(new DescriptionView(info), 1, GameView.BOTTOM_HAND);
-        if (!game.canAct() || !game.engine.isTurnOf(game.me)) return;
-        game.board.openCard = card;
-        showTargets(info);
-        showMenu(info);
-    }
+    public void handle(javafx.scene.input.MouseEvent event) {
+            if (p.playing) {
+                // On vérifie si CETTE carte a déjà le menu d'ouvert
+                boolean aDejaLeMenu = cardLayout.getChildren().stream()
+                        .anyMatch(n -> "MENU_ACTION".equals(n.getId()));
 
-    private void showTargets(CardInfo info) {
-        if (info.kind == CardInfo.Kind.SUPPORT) {
-            IndicatorView halo = new IndicatorView();
-            halo.setOnMouseClicked(e -> play(game, info, -1));
-            game.board.addIndicator(halo, 1, 2);
-        } else if (info.target == CardInfo.Target.CHARACTER) {
-            for (int i = 0; i < game.me.fighters.size(); i++)
-                if (game.engine.canPlay(game.me, info, i)) halo(game.board.character(i), info, i);
-        } else if (info.target == CardInfo.Target.SUMMON) {
-            for (int i = 0; i < game.me.summons.size(); i++) halo(game.board.summon(i), info, i);
-        }
-    }
+                if (!aDejaLeMenu) {
 
-    private void halo(javafx.scene.layout.StackPane target, CardInfo info, int index) {
-        IndicatorView halo = new IndicatorView();
-        halo.setMaxSize(target.getWidth(), target.getHeight());
-        halo.setOnMouseClicked(new TargetController(game, info, index));
-        game.board.addTemporary(target, halo);
-    }
+                    // 1. LE GRAND NETTOYAGE D'ABORD !
+                    // On efface tout ce qui traînait avant (y compris les anciens indicateurs)
+                    jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
 
-    private void showMenu(CardInfo info) {
-        ActionMenuView menu = new ActionMenuView();
-        menu.valid.setOnMouseClicked(new ValidCardButtonController(game, info));
-        menu.info.setOnMouseClicked(new InfoCardButtonController(game, card, menu));
-        menu.delete.setOnMouseClicked(new TrashCardButtonController(game, info));
-        game.board.addTemporary(card, menu);
-    }
+                    if (card instanceof Summons || card instanceof SupportCard) {
+                        jeu.plt.displayIndicSummSupp(p, jeu, card);
+                    }else if(card instanceof EquipementCard){
+                        jeu.plt.displayIndicEquipement(p, jeu, (EquipementCard)card);
+                    }else if(card instanceof EventCard){
+                        switch (card.getId()){
+                            case 3000 -> jeu.plt.displayIndic3000(p, jeu, (EventCard)card);
+                            case 3004 -> jeu.plt.displayIndicWoodenSword(p, jeu, (EventCard) card);
+                            case 3033 -> jeu.plt.displayIndicQuickKnit(p, jeu, (EventCard) card);
+                        }
+                    }
+                    // (Astuce : tu pourras rajouter "|| card instanceof SupportCard" plus tard si besoin)
 
-    /** Vérifie, fait payer puis envoie la carte. */
-    static void play(GameController game, CardInfo card, int target) {
-        if (!game.canAct() || !game.engine.canPlay(game.me, card, target)) return;
-        List<Cost> cost = game.engine.cardCost(game.me, card);
-        if (!Costs.canPay(game.me.dice, cost)) return;
-        UseCard command = new UseCard(game.me.seat, card, target);
-        game.board.reset();
-        if (Costs.diceCount(cost) == 0) game.submit(command);
-        else new DiceSelectionController(game, cost, new DescriptionView(card), dice -> pay(game, dice, command)).open();
-    }
+                    // 3. On ferme les autres menus de la main
+                    for (Card c : p.getMain()) {
+                        if (c != card && c.affichageInGame != null) {
+                            c.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
+                        }
+                    }
 
-    private static void pay(GameController game, List<Element> dice, Command command) {
-        game.engine.pay(game.me, dice);
-        game.submit(command);
+                    // 4. METTRE À JOUR LE PLATEAU (APRÈS LE RESET !)
+                    jeu.plt.cardClicked = true;
+                    // plt.cardSelected = this; // Si tu as ajouté cet attribut dans PlateauLocal
+
+                    // 5. AFFICHER LE MENU SUR CETTE CARTE
+                    cardLayout.getChildren().add(new CardActionMenuView(cardLayout, card, p, jeu));
+
+                } else {
+                    // 6. FERMER LE MENU SI ON RECLIQUE DESSUS
+                    cardLayout.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
+                    jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
+                    jeu.plt.cardClicked = false;
+                    // plt.cardSelected = null;
+                }
+            }
+            if (jeu.gameState == 1) jeu.plt.updateDescription(new CardDescriptionView(card), p);
     }
 }

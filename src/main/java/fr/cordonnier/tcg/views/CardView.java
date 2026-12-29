@@ -1,30 +1,41 @@
 package fr.cordonnier.tcg.views;
 
-import fr.cordonnier.tcg.modelsBis.state.*;
+import fr.cordonnier.tcg.models.Player;
+import fr.cordonnier.tcg.models.cards.Card;
+import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.geometry.*;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.Node;
-import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
-import javafx.scene.text.Text;
-import java.util.List;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import fr.cordonnier.tcg.utils.*;
 
-/** Carte avec ses coûts : 133 px en main, 120 px dans les menus. */
 public class CardView extends StackPane {
-    private final CardInfo card;
+    public CardView(Card card, Player p, Jeu jeu) {
 
-    public CardView(CardInfo card, double width) {
-        this.card = card;
-        ImageView iv = Images.width("/images/cards/cards/" + card.id + "_Card.jpg", width);
+        ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/" + card.getId() + "_Card.jpg"));
+        iv.setFitWidth(133);
+        iv.setPreserveRatio(true);
         iv.setCursor(Cursor.HAND);
-        CostListView costs = new CostListView(card.cost);
-        setAlignment(costs, Pos.TOP_LEFT);
-        setMargin(costs, new Insets(-5, 0, 0, -15));
-        getChildren().addAll(iv, costs);
-        setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
-    }
 
-    public CardInfo getCard() { return card; }
+        VBox costDisplay = new CostView(card.getCost());
+
+        // 3. LE CONTENEUR (Modifié pour coller à l'image)
+        StackPane cardLayout = this;
+        getChildren().addAll(iv, costDisplay);
+
+        // On force le StackPane à ne pas être plus grand que l'ImageView
+        cardLayout.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+
+        StackPane.setAlignment(costDisplay, Pos.TOP_LEFT);
+
+        // Décalage négatif pour l'effet "débordement" sur le coin
+        StackPane.setMargin(costDisplay, new Insets(-5, 0, 0, -15));
+
+        cardLayout.setOnMouseClicked(new fr.cordonnier.tcg.controller.CardViewController(p, cardLayout, jeu, card));        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
+        card.affichageInGame = this;
+    }
 }

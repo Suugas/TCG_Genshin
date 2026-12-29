@@ -1,5 +1,6 @@
 package fr.cordonnier.tcg.modelsBis.commands;
 
-import fr.cordonnier.tcg.modelsBis.state.CharacterList;
+import fr.cordonnier.tcg.models.character.CharacterList;
 
-public record ChooseCharacter(int player, CharacterList newCharacter) implements Command {}
+public record ChooseCharacter(CharacterList character) implements Command {
+}

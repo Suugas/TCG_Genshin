@@ -1,0 +1,969 @@
+@startuml tcg_detaille
+title TCG - attributs, possessions, héritages, implémentations et ajout de cartes
+set separator none
+left to right direction
+skinparam packageStyle folder
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 100
+hide methods
+package "tcg" {
+  class App {
+  }
+  class MainLauncher {
+  }
+}
+package "tcg.controller" {
+  class AppController {
+    ~stage : Stage
+    ~decks : DeckRepository
+  }
+  class BoardController {
+    -game : GameController
+    -characters : Map<Integer, List<CharacterView>>
+    -summons : Map<Integer, List<SummonView>>
+    -cleanups : List<Runnable>
+    ~openCard : CardView
+    ~openSwitch : CharacterView
+  }
+  class CardChoiceController {
+    -game : GameController
+    -offer : List<CardInfo>
+    -chosen : CardInfo
+  }
+  class CardViewController {
+    -game : GameController
+    -card : CardView
+  }
+  class CharacterViewController {
+    -game : GameController
+    -view : CharacterView
+    -index : int
+  }
+  class ConnectionController {
+    -app : AppController
+    -selection : DeckSelectionView
+    -waiting : WaitingView
+    -network : NetworkClient
+    -game : GameController
+    -deck : DeckData
+    -pseudo : String
+    -seat : int
+  }
+  class DeckEditorController {
+    -app : AppController
+    -view : DeckEditorView
+  }
+  class Delay {
+  }
+  class DiceSelectionController {
+    -game : GameController
+    -costs : List<Cost>
+    -description : Node
+    -then : Consumer<List<Element>>
+    -selected : Set<Integer>
+  }
+  class EndRoundController {
+    -game : GameController
+  }
+  class GameController {
+    ~engine : GameEngine
+    ~view : GameView
+    ~me : PlayerState
+    ~quit : Runnable
+    ~board : BoardController
+    -network : Consumer<String>
+    -inbox : List<Command>
+    -animations : ActionManager
+    -busy : boolean
+    -started : boolean
+    -overlayKey : String
+    -overlay : javafx.scene.Node
+  }
+  class InfoCardButtonController {
+    -game : GameController
+    -card : CardView
+    -menu : ActionMenuView
+  }
+  class RollController {
+    -game : GameController
+    -view : DiceRollView
+    -dice : List<Die3DView>
+    -selected : Set<Integer>
+    -confirmed : boolean
+    -arrived : int
+  }
+  class SkillController {
+    -game : GameController
+    -skill : Skill
+  }
+  class StackPaneHolder {
+  }
+  class StartingHandController {
+    -game : GameController
+    -view : StartingHandView
+    -discarded : Set<CardView>
+  }
+  class SwitchController {
+    -game : GameController
+    -command : ChooseCharacter
+  }
+  class TargetController {
+    -game : GameController
+    -card : CardInfo
+    -target : int
+  }
+  class TrashCardButtonController {
+    -game : GameController
+    -card : CardInfo
+  }
+  class ValidCardButtonController {
+    -game : GameController
+    -card : CardInfo
+  }
+}
+package "tcg.modelsBis" {
+  class CardRules {
+    -state : GameState
+    -skills : SkillRules
+  }
+  class DamageRules {
+    -state : GameState
+  }
+  class GameEngine {
+    {static} -DICE : int
+    -state : GameState
+    -resolver : Resolver
+    -supports : SupportRules
+    -damage : DamageRules
+    -skills : SkillRules
+    -cards : CardRules
+  }
+  class GameState {
+    -players : PlayerState[]
+    +random : Random
+    +phase : Phase
+    +round : int
+    +turn : int
+    +nextStarter : int
+    ~sink : Consumer<GameEvent>
+  }
+  enum "GameState.Phase" {
+    MULLIGAN
+    SELECT
+    ROLL
+    ACTION
+    OVER
+  }
+  class Resolver {
+    -steps : Deque<Consumer<List<GameEvent>>>
+    -waitingForChoice : boolean
+  }
+  class SkillRules {
+    -state : GameState
+    -damage : DamageRules
+    -supports : SupportRules
+  }
+  class SupportRules {
+    -state : GameState
+    ~cardChoices : Deque<List<CardInfo>>
+  }
+}
+package "tcg.modelsBis.commands" {
+  class ChooseCharacter <<record>> {
+    -player : int
+    -newCharacter : CharacterList
+  }
+  interface Command {
+  }
+  class EndRound <<record>> {
+    -player : int
+    -leftover : List<Element>
+  }
+  class Ready <<record>> {
+    -player : int
+  }
+  class TrashCard <<record>> {
+    -player : int
+    -card : CardInfo
+  }
+  class UseCard <<record>> {
+    -player : int
+    -card : CardInfo
+    -target : int
+  }
+  class UseSkill <<record>> {
+    -player : int
+    -skillId : String
+  }
+}
+package "tcg.modelsBis.game_events" {
+  class Announced <<record>> {
+    -kind : Announcement
+    -player : int
+    -round : int
+  }
+  enum Announcement {
+    SELECT_PHASE
+    START_ROUND
+    ROLL_PHASE
+    ACTION_PHASE
+    TURN
+    ENDING_ROUND
+    END_PHASE
+  }
+  class CardPlayed <<record>> {
+    -player : int
+    -card : CardInfo
+  }
+  class CardsDrawn <<record>> {
+    -player : int
+    -cards : List<CardInfo>
+    -count : int
+  }
+  class CardsReturned <<record>> {
+    -player : int
+    -cards : List<CardInfo>
+  }
+  class ChoiceRequired <<record>> {
+    -player : int
+  }
+  class Damaged <<record>> {
+    -player : int
+    -fighter : int
+    -amount : int
+    -hpAfter : int
+    -type : DgtType
+  }
+  interface GameEvent {
+  }
+  class GameOver <<record>> {
+    -winner : int
+  }
+  class SkillUsed <<record>> {
+    -player : int
+    -attacker : int
+    -targetPlayer : int
+    -target : int
+    -skillId : String
+    -type : DgtType
+  }
+  class SummonActed <<record>> {
+    -player : int
+    -index : int
+    -summon : SummonInfo
+    -target : int
+  }
+}
+package "tcg.modelsBis.state" {
+  enum CardInfo {
+    WINE_STAINED_TRICORNE
+    BROKEN_RIMES_ECHO
+    BLIZZARD_STRAYER
+    HEART_OF_DEPTH
+    PROPHECY_OF_SUBMERSION
+    KANTEN_SENMYOU
+    SACRIFICIAL_SWORD
+    BLESSING_FROM_M
+    MORNING_MIST
+    CALLED_IN_FOR_CLEANUP
+    SPECIAL_SNACKS
+    WOODEN_TOY_SWORD
+    CRANE_RETURNED
+    LEAVE_IT_TO_ME
+    STRATEGIZE
+    BEST_TRAVEL_COMPANION
+    QUICK_KNIT
+    WOVEN_ICE
+    COLLECTIVE_OF_PLENTY
+    FLOWER_FEATHER_CLAN
+    NIGHT_WIND_MASTERS
+    PEOPLE_OF_THE_SPRINGS
+    PAIMON
+    LIU_SU
+    LIBEN
+    TIMMIE
+    LIYUE_HARBOR
+    DAWN_WINERY
+    --
+    +id : int
+    +kind : Kind
+    +target : Target
+    +title : String
+    +description : String
+    +cost : List<Cost>
+  }
+  enum "CardInfo.Kind" {
+    ARTEFACT
+    WEAPON
+    TALENT
+    EVENT
+    SUPPORT
+  }
+  enum "CardInfo.Target" {
+    NONE
+    CHARACTER
+    SUMMON
+  }
+  class CharacterInfo {
+    +id : CharacterList
+    +name : String
+    +pvMax : int
+    +element : Element
+    +weapon : String
+    +skills : List<Skill>
+  }
+  enum CharacterList {
+    EXEMPLE
+    DILUC
+    XINGQIU
+    BENNETT
+    KAEYA
+    CYNO
+    ALHAITHAM
+    NOELLE
+    SUCROSE
+    KAMISATO_AYAKA
+    MONA
+    GANYU
+  }
+  class Cost <<record>> {
+    -element : Element
+    -qte : int
+  }
+  class CostReduction {
+    +element : Element
+    +perRound : int
+    +usesLeft : int
+  }
+  class Costs {
+  }
+  enum DgtType {
+    PYRO
+    HYDRO
+    CRYO
+    ELECTRO
+    GEO
+    ANEMO
+    DENDRO
+    PHYSICAL
+    PIERCING
+  }
+  class Effect {
+    +type : EffectType
+    +value : int
+    +status : int
+  }
+  enum EffectType {
+    SHIELD_Crystallize
+    FROZEN
+    DENDRO_CORE_BUFF
+    Catalyzing_Field_Buff
+    WORKOUT
+    Flower_Feather
+    Called_In_For_Cleanup
+    Kamisato_Art_Senho
+    Illusory_Bubble_Buff
+    Sacrificial_Sword
+    Ice_Lotus
+  }
+  enum Element {
+    PYRO
+    HYDRO
+    ANEMO
+    ELECTRO
+    DENDRO
+    CRYO
+    GEO
+    OMNI
+    UNALIGNED
+    MATCHING
+    ENERGY
+    --
+    {static} +FACES : int
+  }
+  class Fighter {
+    +info : CharacterInfo
+    +pv : int
+    +energy : int
+    +applied : Set<Element>
+    +effects : List<Effect>
+    +reductions : List<CostReduction>
+    +weapon : CardInfo
+    +artefact : CardInfo
+    +talent : CardInfo
+  }
+  class PlayerState {
+    {static} +MAX_HAND : int
+    {static} +MAX_ZONE : int
+    +seat : int
+    +local : boolean
+    +fighters : List<Fighter>
+    +active : int
+    +hand : List<CardInfo>
+    +deck : List<CardInfo>
+    +handCount : int
+    +deckCount : int
+    +dice : List<Element>
+    +summons : List<Summon>
+    +supports : List<Support>
+    +switchReductions : List<CostReduction>
+    +craneReady : boolean
+    +leaveItToMe : boolean
+    +monaPassiveUsed : boolean
+    +endedRound : boolean
+    +ready : boolean
+  }
+  class Skill <<record>> {
+    -id : String
+    -name : String
+    -description : String
+    -cost : List<Cost>
+    -type : DgtType
+    -dmg : int
+    -givesEnergy : boolean
+  }
+  class Summon {
+    +info : SummonInfo
+    +usages : int
+  }
+  enum SummonInfo {
+    DENDRO_CORE
+    BURNING_FLAME
+    FROSTFLAKE
+    REFLECTION
+    SACRED_PEARL
+    --
+    +id : int
+    +title : String
+    +usages : int
+    +dmg : int
+    +type : DgtType
+  }
+  class Support {
+    +card : CardInfo
+    +counter : int
+    +collected : Set<Element>
+  }
+}
+package "tcg.net" {
+  class NetworkClient {
+    {static} -SERVER_IP : String
+    {static} -SERVER_PORT : int
+    -listener : Listener
+    -socket : Socket
+    -out : PrintWriter
+  }
+  interface "NetworkClient.Listener"
+  class Protocol {
+  }
+}
+package "tcg.persistence" {
+  class DeckData {
+    {static} +CHARACTERS : int
+    {static} +CARDS : int
+    +id : int
+    +name : String
+    +characterIds : List<CharacterList>
+    +cardIds : List<Integer>
+  }
+  class DeckRepository {
+    -file : File
+    -mapper : ObjectMapper
+    -decks : List<DeckData>
+  }
+}
+package "tcg.utils" {
+  class ActionManager {
+    -fileDAttente : Queue<Consumer<Runnable>>
+  }
+  enum Announcer {
+    START_ROUND
+    ENDING_ROUND
+    SELECT_PHASE
+    ROLL_PHASE
+    ACTION_PHASE
+    TURN
+    END_PHASE
+    CHOOSING_CHARAC_IF_DEAD
+  }
+  class Dice3D {
+  }
+  class ImageCache {
+    {static} -cache : Map<String, Image>
+  }
+  class ParticleSystem {
+    -particules : List<Particule>
+    -canvas : Canvas
+    -gc : GraphicsContext
+  }
+  class Particule {
+    +x : double
+    +y : double
+    +vx : double
+    +vy : double
+    +life : double
+    +decay : double
+    +color : Color
+    +size : double
+  }
+  class SpriteAnimation {
+    -imageView : ImageView
+    -count : int
+    -columns : int
+    -offsetX : int
+    -offsetY : int
+    -width : int
+    -height : int
+    -lastIndex : int
+  }
+}
+package "tcg.views" {
+  class ActionMenuView {
+    +valid : ImageView
+    +info : ImageView
+    +delete : ImageView
+  }
+  class CardAnimations {
+  }
+  class CardBackView {
+  }
+  class CardSelectorView {
+    +cards : HBox
+    +valid : Button
+    +description : CardTextView
+  }
+  class CardTextView {
+    -title : Text
+    -text : Text
+  }
+  class CardView {
+    -card : CardInfo
+  }
+  class CatalogueView {
+    +items : FlowPane
+    +back : Button
+  }
+  class CharacterAnimations {
+  }
+  class CharacterTileView {
+  }
+  class CharacterView {
+    -health : HealthView
+  }
+  class CharacterZoneView {
+  }
+  class CoinView {
+  }
+  class CostListView {
+  }
+  class CostView {
+  }
+  class CounterView {
+  }
+  class DamageColors {
+  }
+  class DamageView {
+    -icon : ImageView
+    -damage : Label
+  }
+  class DeckEditorView {
+    +back : Button
+    +deckList : VBox
+    +deckName : Label
+    +characters : HBox
+    +cards : VBox
+  }
+  class DeckPickerView {
+    +catalogue : FlowPane
+  }
+  class DeckPileView {
+  }
+  class DeckSelectionView {
+    +back : Button
+    +choose : Button
+    +play : Button
+    +mode : Button
+    -selected : VBox
+  }
+  class DeckView {
+  }
+  class DescriptionView {
+  }
+  class DetailsView {
+    +change : Button
+  }
+  class DicePoolView {
+  }
+  class DiceRollView {
+    +world : Group
+    +confirm : Button
+  }
+  class DiceSelectorView {
+    +dices : FlowPane
+    +close : Label
+    +valid : Button
+  }
+  class DiceView {
+  }
+  class Die3DView {
+    -mesh : MeshView
+    -rx : Rotate
+    -ry : Rotate
+    -face : Element
+  }
+  class EffectView {
+  }
+  class ElementView {
+  }
+  class EnergyView {
+  }
+  class EquipmentView {
+  }
+  class GameView {
+    {static} +BOTTOM_HAND : int
+    +grid : GridPane
+    +fog : Region
+    +effects : Pane
+    +sandglass : SandglassView
+    -particleLayer : Pane
+    -particles : ParticleSystem
+    -topPile : DeckPileView
+    -bottomPile : DeckPileView
+    -characters : Map<Integer, List<CharacterView>>
+    -summons : Map<Integer, List<SummonView>>
+    -screen : Rectangle2D
+    -localSeat : int
+  }
+  class HandView {
+    -entering : Timeline
+    -exiting : Timeline
+  }
+  class HealthView {
+    -value : Label
+  }
+  class Images {
+    {static} ~PANEL : String
+  }
+  class IndicatorView {
+  }
+  class MainMenuView {
+    +play : Button
+    +customise : Button
+    +collection : Button
+    -col1 : ColumnConstraints
+    -col2 : ColumnConstraints
+    -row0 : RowConstraints
+    -row1 : RowConstraints
+  }
+  class OpponentHandView {
+  }
+  class PlaceholderView {
+  }
+  class PlayedCardView {
+    -glow : ImageView
+  }
+  class RoomView {
+    +pseudo : TextField
+    +room : TextField
+    +error : Label
+    +valid : Button
+  }
+  class SandglassView {
+    -outOfAction : ImageView
+    -arrow : ImageView
+    -bottomEnded : ImageView
+    -topEnded : ImageView
+  }
+  class SkillBarView {
+  }
+  class SkillDescriptionView {
+  }
+  class SkillView {
+  }
+  class StartingHandView {
+    +cardLayer : Pane
+    +cards : HBox
+    +description : CardTextView
+    +title : Label
+    +valid : Button
+    +ui : VBox
+  }
+  class SummonView {
+  }
+  class SummonZoneView {
+  }
+  class SupportView {
+  }
+  class SupportZoneView {
+  }
+  class SwitchMenuView {
+    +reload : ImageView
+  }
+  class ThumbnailView {
+  }
+  class WaitingView {
+    -text : Label
+  }
+}
+package "javafx.animation" <<externe>> #EEEEEE {
+  class Transition
+}
+package "javafx.application" <<externe>> #EEEEEE {
+  class Application
+}
+package "javafx.event" <<externe>> #EEEEEE {
+  class EventHandler
+}
+package "javafx.scene" <<externe>> #EEEEEE {
+  class Group
+}
+package "javafx.scene.control" <<externe>> #EEEEEE {
+  class ScrollPane
+}
+package "javafx.scene.image" <<externe>> #EEEEEE {
+  class ImageView
+}
+package "javafx.scene.layout" <<externe>> #EEEEEE {
+  class FlowPane
+  class GridPane
+  class HBox
+  class Region
+  class StackPane
+  class VBox
+}
+' --- héritages et implémentations
+Application <|-- App
+EventHandler <|.. CardViewController
+EventHandler <|.. CharacterViewController
+"NetworkClient.Listener" <|.. ConnectionController
+EventHandler <|.. EndRoundController
+EventHandler <|.. InfoCardButtonController
+EventHandler <|.. SkillController
+StackPane <|-- StackPaneHolder
+EventHandler <|.. SwitchController
+EventHandler <|.. TargetController
+EventHandler <|.. TrashCardButtonController
+EventHandler <|.. ValidCardButtonController
+Command <|.. ChooseCharacter
+Command <|.. EndRound
+Command <|.. Ready
+Command <|.. TrashCard
+Command <|.. UseCard
+Command <|.. UseSkill
+GameEvent <|.. Announced
+GameEvent <|.. CardPlayed
+GameEvent <|.. CardsDrawn
+GameEvent <|.. CardsReturned
+GameEvent <|.. ChoiceRequired
+GameEvent <|.. Damaged
+GameEvent <|.. GameOver
+GameEvent <|.. SkillUsed
+GameEvent <|.. SummonActed
+Transition <|-- SpriteAnimation
+VBox <|-- ActionMenuView
+ImageView <|-- CardBackView
+StackPane <|-- CardSelectorView
+VBox <|-- CardTextView
+StackPane <|-- CardView
+StackPane <|-- CatalogueView
+VBox <|-- CharacterTileView
+StackPane <|-- CharacterView
+HBox <|-- CharacterZoneView
+ImageView <|-- CoinView
+VBox <|-- CostListView
+StackPane <|-- CostView
+StackPane <|-- CounterView
+StackPane <|-- DamageView
+GridPane <|-- DeckEditorView
+ScrollPane <|-- DeckPickerView
+ImageView <|-- DeckPileView
+VBox <|-- DeckSelectionView
+StackPane <|-- DeckView
+StackPane <|-- DescriptionView
+VBox <|-- DetailsView
+VBox <|-- DicePoolView
+StackPane <|-- DiceRollView
+StackPane <|-- DiceSelectorView
+StackPane <|-- DiceView
+Group <|-- Die3DView
+StackPane <|-- EffectView
+ImageView <|-- ElementView
+VBox <|-- EnergyView
+StackPane <|-- EquipmentView
+StackPane <|-- GameView
+HBox <|-- HandView
+StackPane <|-- HealthView
+Region <|-- IndicatorView
+GridPane <|-- MainMenuView
+HBox <|-- OpponentHandView
+Region <|-- PlaceholderView
+StackPane <|-- PlayedCardView
+VBox <|-- RoomView
+StackPane <|-- SandglassView
+HBox <|-- SkillBarView
+VBox <|-- SkillDescriptionView
+VBox <|-- SkillView
+StackPane <|-- StartingHandView
+StackPane <|-- SummonView
+FlowPane <|-- SummonZoneView
+StackPane <|-- SupportView
+FlowPane <|-- SupportZoneView
+VBox <|-- SwitchMenuView
+ImageView <|-- ThumbnailView
+StackPane <|-- WaitingView
+GameState +-- "GameState.Phase"
+CardInfo +-- "CardInfo.Kind"
+CardInfo +-- "CardInfo.Target"
+NetworkClient +-- "NetworkClient.Listener"
+' --- possessions (losange plein : créé par le propriétaire ; vide : reçu)
+AppController *-- "1" DeckRepository : decks
+BoardController o-- "1" GameController : game
+BoardController *-- "*" CharacterView : characters, openSwitch
+BoardController o-- "*" SummonView : summons
+BoardController o-- "1" CardView : openCard
+CardChoiceController o-- "1" GameController : game
+CardChoiceController o-- "*" CardInfo : offer, chosen
+CardViewController o-- "1" GameController : game
+CardViewController o-- "1" CardView : card
+CharacterViewController o-- "1" GameController : game
+CharacterViewController o-- "1" CharacterView : view
+ConnectionController o-- "1" AppController : app
+ConnectionController *-- "1" DeckSelectionView : selection
+ConnectionController *-- "1" WaitingView : waiting
+ConnectionController *-- "1" NetworkClient : network
+ConnectionController *-- "1" GameController : game
+ConnectionController o-- "1" DeckData : deck
+DeckEditorController o-- "1" AppController : app
+DeckEditorController *-- "1" DeckEditorView : view
+DiceSelectionController o-- "1" GameController : game
+DiceSelectionController o-- "*" Cost : costs
+DiceSelectionController o-- "*" Element : then
+EndRoundController o-- "1" GameController : game
+GameController o-- "1" GameEngine : engine
+GameController o-- "1" GameView : view
+GameController o-- "1" PlayerState : me
+GameController *-- "1" BoardController : board
+GameController o-- "*" Command : inbox
+GameController *-- "1" ActionManager : animations
+InfoCardButtonController o-- "1" GameController : game
+InfoCardButtonController o-- "1" CardView : card
+InfoCardButtonController o-- "1" ActionMenuView : menu
+RollController o-- "1" GameController : game
+RollController *-- "1" DiceRollView : view
+RollController *-- "*" Die3DView : dice
+SkillController o-- "1" GameController : game
+SkillController o-- "1" Skill : skill
+StartingHandController o-- "1" GameController : game
+StartingHandController *-- "1" StartingHandView : view
+StartingHandController *-- "*" CardView : discarded
+SwitchController o-- "1" GameController : game
+SwitchController o-- "1" ChooseCharacter : command
+TargetController o-- "1" GameController : game
+TargetController o-- "1" CardInfo : card
+TrashCardButtonController o-- "1" GameController : game
+TrashCardButtonController o-- "1" CardInfo : card
+ValidCardButtonController o-- "1" GameController : game
+ValidCardButtonController o-- "1" CardInfo : card
+CardRules o-- "1" GameState : state
+CardRules o-- "1" SkillRules : skills
+DamageRules o-- "1" GameState : state
+GameEngine o-- "1" GameState : state
+GameEngine *-- "1" Resolver : resolver
+GameEngine *-- "1" SupportRules : supports
+GameEngine *-- "1" DamageRules : damage
+GameEngine *-- "1" SkillRules : skills
+GameEngine *-- "1" CardRules : cards
+GameState *-- "*" PlayerState : players
+GameState o-- "1" "GameState.Phase" : phase
+GameState o-- "1" GameEvent : sink
+Resolver o-- "*" GameEvent : steps
+SkillRules o-- "1" GameState : state
+SkillRules o-- "1" DamageRules : damage
+SkillRules o-- "1" SupportRules : supports
+SupportRules o-- "1" GameState : state
+SupportRules o-- "*" CardInfo : cardChoices
+ChooseCharacter o-- "1" CharacterList : newCharacter
+EndRound o-- "*" Element : leftover
+TrashCard o-- "1" CardInfo : card
+UseCard o-- "1" CardInfo : card
+Announced o-- "1" Announcement : kind
+CardPlayed o-- "1" CardInfo : card
+CardsDrawn o-- "*" CardInfo : cards
+CardsReturned o-- "*" CardInfo : cards
+Damaged o-- "1" DgtType : type
+SkillUsed o-- "1" DgtType : type
+SummonActed o-- "1" SummonInfo : summon
+CardInfo o-- "1" "CardInfo.Kind" : kind
+CardInfo o-- "1" "CardInfo.Target" : target
+CardInfo o-- "*" Cost : cost
+CharacterInfo o-- "1" CharacterList : id
+CharacterInfo o-- "1" Element : element
+CharacterInfo *-- "*" Skill : skills
+Cost o-- "1" Element : element
+CostReduction o-- "1" Element : element
+Effect o-- "1" EffectType : type
+Fighter o-- "1" CharacterInfo : info
+Fighter o-- "*" Element : applied
+Fighter *-- "*" Effect : effects
+Fighter *-- "*" CostReduction : reductions
+Fighter o-- "1" CardInfo : weapon, artefact, talent
+PlayerState *-- "*" Fighter : fighters
+PlayerState o-- "*" CardInfo : hand, deck
+PlayerState o-- "*" Element : dice
+PlayerState *-- "*" Summon : summons
+PlayerState *-- "*" Support : supports
+PlayerState *-- "*" CostReduction : switchReductions
+Skill o-- "*" Cost : cost
+Skill o-- "1" DgtType : type
+Summon o-- "1" SummonInfo : info
+SummonInfo o-- "1" DgtType : type
+Support o-- "1" CardInfo : card
+Support o-- "*" Element : collected
+NetworkClient o-- "1" "NetworkClient.Listener" : listener
+DeckData o-- "*" CharacterList : characterIds
+DeckRepository *-- "*" DeckData : decks
+ParticleSystem *-- "*" Particule : particules
+CardSelectorView *-- "1" CardTextView : description
+CardView o-- "1" CardInfo : card
+CharacterView *-- "1" HealthView : health
+Die3DView o-- "1" Element : face
+GameView *-- "1" SandglassView : sandglass
+GameView *-- "1" ParticleSystem : particles
+GameView *-- "1" DeckPileView : topPile, bottomPile
+GameView o-- "*" CharacterView : characters
+GameView o-- "*" SummonView : summons
+StartingHandView *-- "1" CardTextView : description
+' --- utilisations liées à l'ajout d'une carte (en orange)
+CardRules .[#D2691E].> CardInfo : <color:#D2691E>validTarget, play, equip, event</color>
+CardRules .[#D2691E].> "CardInfo.Kind" : <color:#D2691E>type de carte</color>
+CardRules .[#D2691E].> "CardInfo.Target" : <color:#D2691E>cibles permises</color>
+CardRules .[#D2691E].> Effect : <color:#D2691E>effets posés</color>
+CardRules .[#D2691E].> EffectType
+CardRules .[#D2691E].> CostReduction : <color:#D2691E>équipements</color>
+CardRules .[#D2691E].> Support : <color:#D2691E>pose un soutien</color>
+SupportRules .[#D2691E].> CardInfo : <color:#D2691E>réactions des soutiens</color>
+Support .[#D2691E].> CardInfo : <color:#D2691E>compteur initial</color>
+DamageRules .[#D2691E].> CardInfo : <color:#D2691E>effets sur les dégâts</color>
+DamageRules .[#D2691E].> EffectType : <color:#D2691E>outgoing, shields</color>
+GameEngine .[#D2691E].> CardInfo : <color:#D2691E>coût, dés, fin de tour</color>
+Protocol .[#D2691E].> CardInfo : <color:#D2691E>byId</color>
+ConnectionController .[#D2691E].> CardInfo : <color:#D2691E>byId (deck)</color>
+DeckEditorController .[#D2691E].> CardInfo : <color:#D2691E>catalogue, restrictions</color>
+DeckRepository .[#D2691E].> CardInfo : <color:#D2691E>ids du deck de départ</color>
+CardViewController .[#D2691E].> "CardInfo.Kind" : <color:#D2691E>halos</color>
+CardViewController .[#D2691E].> "CardInfo.Target" : <color:#D2691E>halos</color>
+CardView .[#D2691E].> CardInfo : <color:#D2691E>image (id), coût</color>
+SupportView .[#D2691E].> CardInfo : <color:#D2691E>image, compteur</color>
+note as AjoutCarte #FFF3E0
+  **Ajouter une carte**
+  1. CardInfo : une ligne (id, type, cible, texte, coût)
+  2. Images nommées d'après l'id
+  3. Effet :
+     - évènement : CardRules.event
+     - équipement : CardRules.equip et validTarget
+     - soutien : Support (compteur) et SupportRules
+     - nouvel effet : EffectType, DamageRules, EffectView
+end note
+AjoutCarte .. CardInfo
+@enduml
