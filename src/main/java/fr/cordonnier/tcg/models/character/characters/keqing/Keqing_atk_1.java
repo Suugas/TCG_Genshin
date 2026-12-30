@@ -13,7 +13,7 @@ public class Keqing_atk_1 extends Skill {
                 "Keqing_atk_1",
                 "Yunlai Swordsmanship",
                 "Deals 2 Physical DMG.",
-                List.of(new Cost(Element.CRYO, 1),
+                List.of(new Cost(Element.ELECTRO, 1),
                         new Cost(Element.UNALIGNED, 2)
                 ),
                 DgtType.PHYSICAL,

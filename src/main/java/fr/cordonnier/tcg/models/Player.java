@@ -1,5 +1,9 @@
 package fr.cordonnier.tcg.models;
 
+import fr.cordonnier.tcg.models.effect.Infusion;
+
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import java.util.*;
 
 import fr.cordonnier.tcg.models.cards.*;
@@ -8,8 +12,6 @@ import fr.cordonnier.tcg.models.character.CharacterList;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
-import fr.cordonnier.tcg.models.plateau.Plateau;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.ImageCache;
@@ -71,12 +73,12 @@ public class Player {
         pool.lancerDices();
     }
 
-    public void piocherCard(int x, Jeu jeu, Runnable finAction)
+    public void piocherCard(int x, GameEngine engine, Runnable finAction)
     {
         int cartesAPiocher = Math.min(x, pioche.size()); // Sécurité si le deck est presque vide
 
         if (cartesAPiocher == 0) {
-            // S'il n'y a plus de cartes, on prévient quand même le jeu qu'on a "fini" pour ne pas le figer
+            // S'il n'y a plus de cartes, on prévient quand même le engine qu'on a "fini" pour ne pas le figer
             if (finAction != null) finAction.run();
             return;
         }
@@ -98,24 +100,24 @@ public class Player {
             pioche.remove(c);
             main.add(c);
 
-            // On a retiré le "if (this == jeu.p2)" qui bloquait le Joueur 1
-            animePiocheCard(c, jeu, y, cartesAPiocher, validerNbCartesPioche);
+            // On a retiré le "if (this == engine.p2)" qui bloquait le Joueur 1
+            animePiocheCard(c, engine, y, cartesAPiocher, validerNbCartesPioche);
         }
     }
 
-    public void animePiocheCard(Card c, Jeu jeu, int index, int cartesAPiocher, Runnable finAction)
+    public void animePiocheCard(Card c, GameEngine engine, int index, int cartesAPiocher, Runnable finAction)
     {
         // 1. Position de la pioche (Départ)
         Node piocheVisuelle = null;
-        String idRecherche = (this == jeu.plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
-        for (Node n : jeu.plt.grid.getChildren()) {
+        String idRecherche = (this == engine.board().listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
+        for (Node n : engine.board().grid.getChildren()) {
             if (idRecherche.equals(n.getId())) {
                 piocheVisuelle = n;
                 break;
             }
         }
         if (piocheVisuelle == null) return;
-        double[] posStart = jeu.plt.getPos(piocheVisuelle);
+        double[] posStart = engine.board().getPos(piocheVisuelle);
 
         // 2. Création de la fausse carte (Dos visible)
         ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/verso_card.png"));
@@ -125,12 +127,12 @@ public class Player {
         fausseCarte.setLayoutX(posStart[0] - 50);
         fausseCarte.setLayoutY(posStart[1] - 70);
 
-        jeu.plt.grid.getChildren().add(fausseCarte);
+        engine.board().grid.getChildren().add(fausseCarte);
         fausseCarte.setViewOrder(-10.0); // Toujours au-dessus
 
         // 3. Calculs des trajectoires
-        double screenWidth = jeu.plt.grid.getWidth();
-        double screenHeight = jeu.plt.grid.getHeight();
+        double screenWidth = engine.board().grid.getWidth();
+        double screenHeight = engine.board().grid.getHeight();
 
         // --- Le Centre du Joueur ---
         double spacing = 150; // Espace entre les cartes
@@ -139,11 +141,11 @@ public class Player {
 
         // 🌟 NOUVEAU CALCUL DU CENTRE Y 🌟
         // Joueur 1 = 25% de l'écran (haut) / Joueur 2 = 75% de l'écran (bas)
-        double targetCenterY = (this == jeu.plt.listPlayers[0]) ? screenHeight * 0.5 - 180 : screenHeight * 0.5 + 180;
+        double targetCenterY = (this == engine.board().listPlayers[0]) ? screenHeight * 0.5 - 180 : screenHeight * 0.5 + 180;
 
         // --- La Main (Arrivée) ---
         double endX = screenWidth / 2;
-        double endY = (this == jeu.plt.listPlayers[0]) ? 100 : screenHeight - 100;
+        double endY = (this == engine.board().listPlayers[0]) ? 100 : screenHeight - 100;
 
         // 4. LES ANIMATIONS
         PauseTransition delay = new PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
@@ -154,7 +156,7 @@ public class Player {
 
         ScaleTransition flipOut = new ScaleTransition(Duration.millis(150), fausseCarte);
         flipOut.setToX(0);
-        flipOut.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinishedController(fausseCarte, c, jeu, this));
+        flipOut.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinishedController(fausseCarte, c, engine, this));
 
         ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fausseCarte);
         flipIn.setToX(1);
@@ -169,38 +171,38 @@ public class Player {
                 delay, vol1, flipOut, flipIn, pauseLecture, vol2
         );
 
-        sequence.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinished2Controller(jeu, fausseCarte, index, cartesAPiocher, finAction, this));
+        sequence.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinished2Controller(engine, fausseCarte, index, cartesAPiocher, finAction, this));
 
         sequence.play();
     }
 
-    public void defausser(List<Card> cards, Jeu jeu)
+    public void defausser(List<Card> cards, GameEngine engine)
     {
         for(int i = 0; i < cards.size(); i++){
             Card c = cards.get(i);
             if (main.contains(c)) main.remove(c);
             pioche.add(c); // On la remet sous le deck
 
-            animeDefausseCard(c, jeu, i, cards.size());
+            animeDefausseCard(c, engine, i, cards.size());
         }
         // On met à jour la main IMMÉDIATEMENT pour que les cartes disparaissent de l'UI
         // pendant que leurs "fantômes" s'envolent vers le deck
-        jeu.plt.updateMainP(jeu, this);
+        engine.board().updateMainP(engine, this);
     }
 
-    public void animeDefausseCard(Card c, Jeu jeu, int index, int total)
+    public void animeDefausseCard(Card c, GameEngine engine, int index, int total)
     {
         // 1. Position de la pioche (Arrivée)
         Node piocheVisuelle = null;
-        String idRecherche = (this == jeu.plt.listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
-        for (Node n : jeu.plt.grid.getChildren()) {
+        String idRecherche = (this == engine.board().listPlayers[0]) ? "PIOCHE_J1" : "PIOCHE_J2";
+        for (Node n : engine.board().grid.getChildren()) {
             if (idRecherche.equals(n.getId())) {
                 piocheVisuelle = n;
                 break;
             }
         }
         if (piocheVisuelle == null) return;
-        double[] posDeck = jeu.plt.getPos(piocheVisuelle);
+        double[] posDeck = engine.board().getPos(piocheVisuelle);
 
         // 2. Création de la fausse carte
         ImageView fausseCarte = new ImageView(ImageCache.getImage("/images/cards/cards/" + c.getId() + "_Card.jpg"));
@@ -209,18 +211,18 @@ public class Player {
         fausseCarte.setManaged(false);
 
         // On retourne la carte visuellement dès le début si c'est le J1
-        if (this == jeu.plt.listPlayers[0]) fausseCarte.setRotate(180);
+        if (this == engine.board().listPlayers[0]) fausseCarte.setRotate(180);
 
         // Position de départ (Centre approximatif de la main)
-        double screenWidth = jeu.plt.grid.getWidth();
-        double screenHeight = jeu.plt.grid.getHeight();
+        double screenWidth = engine.board().grid.getWidth();
+        double screenHeight = engine.board().grid.getHeight();
         double startX = screenWidth / 2;
-        double startY = (this == jeu.plt.listPlayers[0]) ? 100 : screenHeight - 100;
+        double startY = (this == engine.board().listPlayers[0]) ? 100 : screenHeight - 100;
 
         fausseCarte.setLayoutX(startX - 50);
         fausseCarte.setLayoutY(startY - 70);
 
-        jeu.plt.grid.getChildren().add(fausseCarte);
+        engine.board().grid.getChildren().add(fausseCarte);
         fausseCarte.setViewOrder(-10.0);
 
         // 3. Calculs des trajectoires
@@ -229,87 +231,90 @@ public class Player {
         double targetCenterX = centerOffsetX + (index * spacing);
 
         // 🌟 NOUVEAU CALCUL DU CENTRE Y 🌟
-        double targetCenterY = (this == jeu.plt.listPlayers[0]) ? screenHeight * 0.25 : screenHeight * 0.75;
+        double targetCenterY = (this == engine.board().listPlayers[0]) ? screenHeight * 0.25 : screenHeight * 0.75;
 
         // 4. LES ANIMATIONS
-        javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
+        PauseTransition delay = new PauseTransition(Duration.millis(index * 100)); // INTERVALE entre les pioches
 
         TranslateTransition vol1 = new TranslateTransition(Duration.millis(250), fausseCarte);
         vol1.setToX(targetCenterX - startX);
         vol1.setToY(targetCenterY - startY);
 
-        javafx.animation.PauseTransition pauseLecture = new javafx.animation.PauseTransition(Duration.millis(400));
+        PauseTransition pauseLecture = new PauseTransition(Duration.millis(400));
 
-        javafx.animation.ScaleTransition flipOut = new javafx.animation.ScaleTransition(Duration.millis(150), fausseCarte);
+        ScaleTransition flipOut = new ScaleTransition(Duration.millis(150), fausseCarte);
         flipOut.setToX(0);
         flipOut.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinished3Controller(fausseCarte));
-        javafx.animation.ScaleTransition flipIn = new javafx.animation.ScaleTransition(Duration.millis(150), fausseCarte);
+        ScaleTransition flipIn = new ScaleTransition(Duration.millis(150), fausseCarte);
         flipIn.setToX(1);
 
         TranslateTransition vol2 = new TranslateTransition(Duration.millis(300), fausseCarte);
         vol2.setToX(posDeck[0] - startX);
         vol2.setToY(posDeck[1] - startY);
 
-        javafx.animation.SequentialTransition sequence = new javafx.animation.SequentialTransition(
+        SequentialTransition sequence = new SequentialTransition(
                 delay, vol1, pauseLecture, flipOut, flipIn, vol2
         );
 
-        sequence.setOnFinished(e -> jeu.plt.grid.getChildren().remove(fausseCarte));
+        sequence.setOnFinished(e -> engine.board().grid.getChildren().remove(fausseCarte));
         sequence.play();
     }
 
-    public void useCard(Card c, Jeu jeu, Character charac)
+    public void useCard(Card c, GameEngine engine, Character charac)
     {
         // SUMMONS
         if(c instanceof Summons){
-            useSummons((Summons)c, jeu);
+            useSummons((Summons)c, engine);
         }
         // SUPPORT
         else if (c instanceof SupportCard){
-            useSupportCard((SupportCard)c, jeu);
+            useSupportCard((SupportCard)c, engine);
         }
         // ÉQUIPEMENT
         else if (c instanceof EquipementCard){
             EquipementCard equipementCard = (EquipementCard)c;
             switch (equipementCard.getType()) {
                 case ARTEFACT -> {
-                    charac.arte = (EquipementCard) c;
-                    c.onPlay(this, jeu, null, charac);
+                    if (equipementCard.seFixe()) charac.arte = equipementCard;
+                    c.onPlay(this, engine, null, charac);
                 }
                 case WEAPON -> {
-                    charac.weapon = (EquipementCard) c;
-                    c.onPlay(this, jeu, null, charac);
+                    if (equipementCard.seFixe()) charac.weapon = equipementCard;
+                    c.onPlay(this, engine, null, charac);
                 }
                 case TALENT -> {
-                    charac.talent = (EquipementCard) c;
-                    c.onPlay(this, jeu, null, charac);
+                    if (equipementCard.seFixe()) charac.talent = equipementCard;
+                    c.onPlay(this, engine, null, charac);
                 }
             }
-            main.remove(c);
-            jeu.plt.updateSumm(jeu, this);
+            // Chez l'adversaire la carte reçue est une copie : on retire alors celle de même identifiant.
+            if (!main.remove(c)) {
+                main.stream().filter(x -> x.getId() == c.getId()).findFirst().ifPresent(main::remove);
+            }
+            engine.board().updateSumm(engine, this);
         }
         // EVENT
         else if (c instanceof EventCard){
             main.remove(c);
         }
-        jeu.plt.updateMain(jeu);
+        engine.board().updateMain(engine);
     }
 
-    public void useSummons(Summons c, Jeu jeu)
+    public void useSummons(Summons c, GameEngine engine)
     {
         this.sum.add(c);
         main.remove(c);
-        jeu.plt.updateSumm(jeu, this);
+        engine.board().updateSumm(engine, this);
     }
 
-    public void useSupportCard(SupportCard c, Jeu jeu)
+    public void useSupportCard(SupportCard c, GameEngine engine)
     {
         this.sup.add(c);
         main.remove(c);
-        jeu.plt.updateSupp(jeu, this);
+        engine.board().updateSupp(engine, this);
     }
 
-    public void switchNextCarac(Jeu jeu)
+    public void switchNextCarac(GameEngine engine)
     {
         int id = 0;
         for (Character c: getCharac()){
@@ -320,18 +325,18 @@ public class Player {
         }
         id++;
         if (id > 2) id = 0;
-        switchFront(getCharac()[id], jeu);
+        switchFront(getCharac()[id], engine);
         System.out.println("Le perso " + getCharac()[id] + " est désormais en front");
     }
 
-    public void switchFront(Character c, Jeu jeu)
+    public void switchFront(Character c, GameEngine engine)
     {
         Character ancienFront = getFront();
         ActionManager action = new ActionManager();
 
         if (ancienFront != null) {
             action.ajouterAction(fin -> {
-                if (jeu.gameState != 0) ancienFront.onEvent(new GameEvent.SwitchOut(ancienFront, this, jeu, fin)); // ✅ +jeu
+                if (engine.gameState != 0) ancienFront.onEvent(new GameEvent.SwitchOut(ancienFront, this, engine, fin)); // ✅ +engine
                 else fin.run();
             });
             action.ajouterAction(fin -> { ancienFront.front = false; fin.run(); });
@@ -339,21 +344,21 @@ public class Player {
 
         action.ajouterAction(fin -> {
             c.front = true;
-            if (jeu.gameState != 0) c.onEvent(new GameEvent.SwitchIn(c, this, jeu, fin)); // ✅ +jeu
+            if (engine.gameState != 0) c.onEvent(new GameEvent.SwitchIn(c, this, engine, fin)); // ✅ +engine
             else fin.run();
         });
 
-        action.jouerProchaineAction(() -> jeu.plt.updateCharac(jeu, () -> {}));
+        action.jouerProchaineAction(() -> engine.board().updateCharac(engine, () -> {}));
     }
 
-    public void effectuerSwitch(Jeu jeu, Character charac, Runnable resetMenu)
+    public void effectuerSwitch(GameEngine engine, Character charac, Runnable resetMenu)
     {
         if (resetMenu != null) resetMenu.run();
 
         if (this.conditions.getOrDefault(Condition.LEAVE_IT_TO_ME, false)) {
             this.conditions.put(Condition.LEAVE_IT_TO_ME, false);
-        } else if (jeu.gameState == 1){
-            jeu.plt.finTour(jeu);
+        } else if (engine.gameState == 1){
+            engine.endTurn();
         }
     }
 
@@ -361,77 +366,26 @@ public class Player {
      * Appelé quand ce joueur déclare la fin de son tour (clic sur le sablier).
      * Contient toute la logique qui était dans le setOnMouseClicked du sablier.
      */
-    public void endRound(Jeu jeu, Plateau plt)
-    {
-        if (jeu.gameState != 1 || jeu.entre2Tour) return;
-        jeu.entre2Tour = true;
 
-        plt.resetActionVariables(jeu, this);
-        plt.resetPlayer(jeu);
-
-        ActionManager manager = new ActionManager();
-
-        if (plt.isPlayer1(this)) {
-            // --- C'est le joueur 1 qui passe ---
-            manager.ajouterAction(fin -> {
-                PauseTransition pause = new PauseTransition(
-                        Duration.seconds(Announcer.getAnnouncer(Announcer.ENDING_ROUND, jeu, this))
-                );
-                pause.setOnFinished(e -> fin.run());
-                pause.play();
-            });
-            manager.jouerProchaineAction(() -> {
-                plt.sablier.getChildren().stream()
-                        .filter(n -> "action".equals(n.getId()))
-                        .findFirst()
-                        .ifPresent(fleche -> ((ImageView) fleche).setRotate(180));
-                plt.finTour(jeu);
-                if (jeu.nextPlayer == null) {
-                    jeu.nextPlayer = plt.listPlayers[0];
-                } else {
-                    jeu.gameState = 2;
-                    jeu.lancerPhaseFin();
-                }
-            });
-        } else {
-            // --- C'est le joueur 2 qui passe ---
-            manager.ajouterAction(fin -> {
-                PauseTransition pause = new PauseTransition(
-                        Duration.seconds(Announcer.getAnnouncer(Announcer.ENDING_ROUND, jeu, this))
-                );
-                pause.setOnFinished(e -> fin.run());
-                pause.play();
-            });
-            manager.jouerProchaineAction(() -> {
-                plt.finTour(jeu);
-                if (jeu.nextPlayer == null) {
-                    jeu.nextPlayer = plt.listPlayers[1];
-                } else {
-                    jeu.gameState = 2;
-                    jeu.lancerPhaseFin();
-                }
-            });
-        }
-    }
 
     /**
      * Appelé quand ce joueur déclare la fin de son tour (clic sur le sablier).
      * Contient toute la logique qui était dans le setOnMouseClicked du sablier.
      */
-    public void finTour(Jeu jeu, Runnable onFin)
+    public void finTour(GameEngine engine, Runnable onFin)
     {
         List<Character> persos = Arrays.stream(getCharac()).filter(c -> c != null).toList();
         if (persos.isEmpty()) { onFin.run(); return; }
         int[] count = {0};
         for (Character c : persos) {
-            c.onEvent(new GameEvent.EndTurn(this, jeu, () -> {
+            c.onEvent(new GameEvent.EndTurn(this, engine, () -> {
                 count[0]++;
                 if (count[0] == persos.size()) onFin.run();
             }));
         }
     }
 
-    public void finManche(Jeu jeu, Runnable onFinished)
+    public void finManche(GameEngine engine, Runnable onFinished)
     {
         ActionManager manager = new ActionManager();
 
@@ -445,7 +399,7 @@ public class Player {
                         manager.ajouterAction(fin -> {
                             if (e.getType() != EffectType.FROZEN) {
                                 e.triggerEffect(); // Applique les dégâts
-                                jeu.plt.updateCharac(jeu, () -> {
+                                engine.board().updateCharac(engine, () -> {
                                 }); // Met à jour les PV à l'écran
 
                                 // On fait une pause de 500ms pour laisser le joueur voir les dégâts !
@@ -461,7 +415,9 @@ public class Player {
                 }
                 // Nettoyer les effets expirés en silence
                 manager.ajouterAction(fin -> {
-                    c.listEffect.removeIf(effect -> effect.getDuration() == 0);
+                    // Les infusions durent un nombre de manches.
+                c.listEffect.stream().filter(e -> e instanceof Infusion).forEach(Effect::triggerEffect);
+                c.listEffect.removeIf(effect -> effect.getDuration() == 0);
                     fin.run();
                 });
             }
@@ -472,11 +428,11 @@ public class Player {
         List<Summons> summonsCopie = new ArrayList<>(getSum());
         for (Summons s : summonsCopie) {
             manager.ajouterAction(fin -> {
-                s.onPlay(this, jeu, null, null); // Lance le missile ou l'explosion
+                s.onPlay(this, engine, null, null); // Lance le missile ou l'explosion
 
                 // On simule le temps de vol du missile (ex: 800ms) avant de passer à l'invocation suivante
-                javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(1500));
-                pause.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinished4Controller(jeu, fin, this));
+                PauseTransition pause = new PauseTransition(Duration.millis(1500));
+                pause.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinished4Controller(engine, fin, this));
                 pause.play();
             });
         }
@@ -484,7 +440,7 @@ public class Player {
         // On supprime les invocations dont la durée est à 0 et on met à jour le visuel
         manager.ajouterAction(fin -> {
             this.sum.removeIf(c -> c instanceof Summons && ((Summons)c).getDuration() == 0);
-            jeu.plt.updateSumm(jeu, this);
+            engine.board().updateSumm(engine, this);
             fin.run();
         });
 
@@ -493,13 +449,13 @@ public class Player {
         for (SupportCard supCard : supportsCopie) {
             final SupportCard carte = supCard; // ✅ capture correcte
             manager.ajouterAction(fin -> {
-                carte.nouveauTour(this, jeu, fin); // ✅ appelle nouveauTour avec fin comme actionFin
+                carte.nouveauTour(this, engine, fin); // ✅ appelle nouveauTour avec fin comme actionFin
             });
         }
 
         manager.ajouterAction(fin -> {
             this.sup.removeIf(c -> c instanceof SupportCard && ((SupportCard)c).getDuration() == 0);
-            jeu.plt.updateSupp(jeu, this);
+            engine.board().updateSupp(engine, this);
             fin.run();
         });
 
@@ -509,7 +465,7 @@ public class Player {
             List<Character> vivants = Arrays.stream(getCharac()).filter(c -> c != null).toList();
             if (vivants.isEmpty()) { fin.run(); return; }
             for (Character c : vivants) {
-                c.onEvent(new GameEvent.EndRound(this, jeu, () -> {
+                c.onEvent(new GameEvent.EndRound(this, engine, () -> {
                     count[0]++;
                     if (count[0] == vivants.size()) fin.run();
                 }));
@@ -522,7 +478,7 @@ public class Player {
             if (vivants.isEmpty()) { fin.run(); return; }
             int[] count = {0};
             for (Character c : vivants) {
-                c.onEvent(new GameEvent.ActionPhaseStart(this, jeu, () -> {
+                c.onEvent(new GameEvent.ActionPhaseStart(this, engine, () -> {
                     count[0]++;
                     if (count[0] == vivants.size()) fin.run();
                 }));
@@ -539,7 +495,7 @@ public class Player {
         manager.jouerProchaineAction(() -> {
             // Quand la file est totalement vide, on met à jour le personnage actif et on rend la main
             if (getFront() != null) {
-                getFront().displaySkillCharac(this, jeu);
+                getFront().displaySkillCharac(this, engine);
             }
             if (onFinished != null) onFinished.run();
         });
@@ -565,14 +521,14 @@ public class Player {
     /**
      * Méthode pour convertir un dé en dé voulu
      */
-    public void convertirDiceVoulu(List<Dice> dices, Jeu jeu)
+    public void convertirDiceVoulu(List<Dice> dices, GameEngine engine)
     {
         for (Dice d: dices){
             d.changerFace(getFront().element);
         }
     }
 
-    public void hideSkills(Jeu jeu)
+    public void hideSkills(GameEngine engine)
     {
         if (skillState == 0) return;
         else if (skillsBox != null) {
@@ -580,7 +536,7 @@ public class Player {
                     new KeyValue(skillsBox.opacityProperty(), 0.0),
                     new KeyValue(skillsBox.translateXProperty(), 200)
             ));
-            transition.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinished5Controller(jeu, this));
+            transition.setOnFinished(new fr.cordonnier.tcg.controller.PlayerFinished5Controller(engine, this));
             transition.play();
         }
     }

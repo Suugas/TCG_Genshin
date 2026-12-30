@@ -1,5 +1,8 @@
 package fr.cordonnier.tcg.models.character;
 
+import fr.cordonnier.tcg.models.character.characters.keqing.Keqing;
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.effect.effects.Catalyzing_Field_Buff;
 
 import fr.cordonnier.tcg.models.effect.effects.Shield_Crystallize;
@@ -23,9 +26,6 @@ import fr.cordonnier.tcg.models.character.characters.mona.Mona;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
-import fr.cordonnier.tcg.models.jeu.JeuLocal;
-import fr.cordonnier.tcg.models.plateau.PlateauCoop;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.Announcer;
 import fr.cordonnier.tcg.utils.ImageCache;
@@ -92,44 +92,44 @@ public abstract class Character {
 
 
 
-    public void displaySkillCharac(Player p, Jeu jeu)
+    public void displaySkillCharac(Player p, GameEngine engine)
     {
-        if (p == jeu.plt.listPlayers[0]) jeu.plt.viderCase(3, 0);
-        else jeu.plt.viderCase(3, 3);
+        if (p == engine.board().listPlayers[0]) engine.board().viderCase(3, 0);
+        else engine.board().viderCase(3, 3);
 
-        if (p.getFront() == null || jeu.gameState != 1) return;
+        if (p.getFront() == null || engine.gameState != 1) return;
 
         switch (p.skillState){
             case 0 -> {
             }
             case 1 -> {
                 HBox skillsBox = new HBox(5);
-                if (!(jeu.plt instanceof PlateauCoop && jeu.plt.isPlayer1(p))) {
+                if (!(engine.board() instanceof CoopBoardView && engine.board().isPlayer1(p))) {
                     // Assemblage et affichage
-                    for (Skill s : skills) skillsBox.getChildren().add(new SkillView(s, jeu, p));
+                    for (Skill s : skills) skillsBox.getChildren().add(new SkillView(s, engine, p));
                 }
                 skillsBox.setAlignment(Pos.BOTTOM_CENTER);
                 skillsBox.setId("skills_" + p.getName());
 
                 if (p.skillsBox != null) {
-                    jeu.plt.grid.getChildren().remove(p.skillsBox);
+                    engine.board().grid.getChildren().remove(p.skillsBox);
                 }
-                if (p == jeu.plt.listPlayers[0]) {
-                    jeu.plt.viderCase(3, 0);
+                if (p == engine.board().listPlayers[0]) {
+                    engine.board().viderCase(3, 0);
                     skillsBox.setRotate(180);
-                    jeu.plt.grid.add(skillsBox, 3, 0);
+                    engine.board().grid.add(skillsBox, 3, 0);
                 } else {
-                    jeu.plt.viderCase(3, 3);
-                    jeu.plt.grid.add(skillsBox, 3, 3);
+                    engine.board().viderCase(3, 3);
+                    engine.board().grid.add(skillsBox, 3, 3);
                 }
                 p.skillsBox = skillsBox;
             }
         }
     }
 
-    public void disableDisplaySkillCharac(Player p, Jeu jeu){
-        if(p == jeu.plt.listPlayers[0]) jeu.plt.viderCase(3, 0);
-        else jeu.plt.viderCase(3, 3);
+    public void disableDisplaySkillCharac(Player p, GameEngine engine){
+        if(p == engine.board().listPlayers[0]) engine.board().viderCase(3, 0);
+        else engine.board().viderCase(3, 3);
     }
 
     public void applyEffect(Effect e){
@@ -145,73 +145,73 @@ public abstract class Character {
 
 
     // ------------------------------------------------------------
-    //   HOOKS — signatures mises à jour avec Jeu + appels effets
+    //   HOOKS — signatures mises à jour avec GameEngine + appels effets
     // ------------------------------------------------------------
 
     /** Point d'entrée des passifs : redéfinir onEvent, ou l'une des méthodes ci-dessous. */
     public void onEvent(GameEvent event) {
         switch (event) {
-            case GameEvent.SwitchIn e -> onSwitchIn(e.player(), e.jeu(), e.done());
-            case GameEvent.SwitchOut e -> onSwitchOut(e.player(), e.jeu(), e.done());
-            case GameEvent.Attack e -> onAtk(e.skillId(), e.player(), e.jeu(), e.done());
-            case GameEvent.ElementalSkill e -> onSkill(e.skillId(), e.player(), e.jeu(), e.done());
-            case GameEvent.Ultimate e -> onUlt(e.skillId(), e.player(), e.jeu(), e.done());
-            case GameEvent.EndTurn e -> onEndTurn(e.player(), e.jeu(), e.done());
-            case GameEvent.EndRound e -> onEndRound(e.player(), e.jeu(), e.done());
-            case GameEvent.ActionPhaseStart e -> onStartActionPhase(e.player(), e.jeu(), e.done());
+            case GameEvent.SwitchIn e -> onSwitchIn(e.player(), e.engine(), e.done());
+            case GameEvent.SwitchOut e -> onSwitchOut(e.player(), e.engine(), e.done());
+            case GameEvent.Attack e -> onAtk(e.skillId(), e.player(), e.engine(), e.done());
+            case GameEvent.ElementalSkill e -> onSkill(e.skillId(), e.player(), e.engine(), e.done());
+            case GameEvent.Ultimate e -> onUlt(e.skillId(), e.player(), e.engine(), e.done());
+            case GameEvent.EndTurn e -> onEndTurn(e.player(), e.engine(), e.done());
+            case GameEvent.EndRound e -> onEndRound(e.player(), e.engine(), e.done());
+            case GameEvent.ActionPhaseStart e -> onStartActionPhase(e.player(), e.engine(), e.done());
             default -> {}
         }
     }
 
-    public void onSwitchIn(Player p, Jeu jeu, Runnable actionFin) {
+    public void onSwitchIn(Player p, GameEngine engine, Runnable actionFin) {
         // ✅ Notifie les cartes de soutien
         for (SupportCard card : new ArrayList<>(p.getSup()))
-            card.onEvent(new GameEvent.SwitchIn(this, p, jeu, () -> {}));
+            card.onEvent(new GameEvent.SwitchIn(this, p, engine, () -> {}));
         actionFin.run();
     }
 
-    public void onSwitchOut(Player p, Jeu jeu, Runnable actionFin) {
+    public void onSwitchOut(Player p, GameEngine engine, Runnable actionFin) {
         for (SupportCard card : new ArrayList<>(p.getSup()))
-            card.onEvent(new GameEvent.SwitchOut(this, p, jeu, () -> {}));
+            card.onEvent(new GameEvent.SwitchOut(this, p, engine, () -> {}));
         actionFin.run();
     }
 
-    public void onAtk(String skillId, Player p, Jeu jeu, Runnable actionFin) {
+    public void onAtk(String skillId, Player p, GameEngine engine, Runnable actionFin) {
         // ✅ Déclenche les effets du personnage
-        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, jeu, this);
+        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
         // ✅ Notifie les cartes de soutien
-        for (SupportCard card : new ArrayList<>(p.getSup())) card.onEvent(new GameEvent.SkillUsed(skillId, this, p, jeu));
+        for (SupportCard card : new ArrayList<>(p.getSup())) card.onEvent(new GameEvent.SkillUsed(skillId, this, p, engine));
         actionFin.run();
     }
 
-    public void onSkill(String skillId, Player p, Jeu jeu, Runnable actionFin) {
-        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, jeu, this);
+    public void onSkill(String skillId, Player p, GameEngine engine, Runnable actionFin) {
+        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
-        for (SupportCard card : new ArrayList<>(p.getSup())) card.onEvent(new GameEvent.SkillUsed(skillId, this, p, jeu));
+        for (SupportCard card : new ArrayList<>(p.getSup())) card.onEvent(new GameEvent.SkillUsed(skillId, this, p, engine));
         actionFin.run();
     }
 
-    public void onUlt(String skillId, Player p, Jeu jeu, Runnable actionFin) {
-        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, jeu, this);
+    public void onUlt(String skillId, Player p, GameEngine engine, Runnable actionFin) {
+        for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
-        for (SupportCard card : new ArrayList<>(p.getSup())) card.onEvent(new GameEvent.SkillUsed(skillId, this, p, jeu));
+        for (SupportCard card : new ArrayList<>(p.getSup())) card.onEvent(new GameEvent.SkillUsed(skillId, this, p, engine));
         actionFin.run();
     }
 
-    public void onEndTurn(Player p, Jeu jeu, Runnable actionFin) {
-        for (Effect e : new ArrayList<>(listEffect)) e.onEndTurn(p, jeu, this);
-        listEffect.removeIf(Effect::isConsumed);
-        actionFin.run();
-    }
-
-    public void onEndRound(Player p, Jeu jeu, Runnable actionFin) {
-        for (Effect e : new ArrayList<>(listEffect)) e.onEndRound(p, jeu, this);
+    public void onEndTurn(Player p, GameEngine engine, Runnable actionFin) {
+        for (Effect e : new ArrayList<>(listEffect)) e.onEndTurn(p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
         actionFin.run();
     }
 
-    public void onStartActionPhase(Player p, Jeu jeu, Runnable actionFin) {
+    public void onEndRound(Player p, GameEngine engine, Runnable actionFin) {
+        for (Effect e : new ArrayList<>(listEffect)) e.onEndRound(p, engine, this);
+        listEffect.removeIf(Effect::isConsumed);
+        actionFin.run();
+    }
+
+    public void onStartActionPhase(Player p, GameEngine engine, Runnable actionFin) {
         for (CostReduction cr : costReductions) cr.nouveauRound();
         if (arte != null && arte.getId() == 2006) {
             p.guaranteedDices.add(new Dice(Element.CRYO));
@@ -228,9 +228,9 @@ public abstract class Character {
     //                  Reaction
     //----------------------------------------------
 
-    public int calculerReaction(Player attaquant, Jeu jeu)
+    public int calculerReaction(Player attaquant, GameEngine engine)
     {
-        Player defenseur = jeu.plt.getOtherPlayer(attaquant);
+        Player defenseur = engine.board().getOtherPlayer(attaquant);
 
         // ✅ Bonus Prophecy of Submersion — +2 aux réactions Hydro si Mona active avec artefact
         boolean prophecyActif = attaquant.getFront() != null
@@ -256,7 +256,7 @@ public abstract class Character {
         if (elementApplied.contains(Element.PYRO) && elementApplied.contains(Element.ELECTRO)) {
             elementApplied.remove(Element.ELECTRO);
             elementApplied.remove(Element.PYRO);
-            if (this == defenseur.getFront()) defenseur.switchNextCarac(jeu);
+            if (this == defenseur.getFront()) defenseur.switchNextCarac(engine);
             return 2;
         }
         // SuperConduct
@@ -324,7 +324,7 @@ public abstract class Character {
         // Burning
         if (elementApplied.contains(Element.PYRO) && elementApplied.contains(Element.DENDRO)) {
             if (attaquant.getSum().size() < 4)
-                attaquant.useCard(new Summons(jeu.getApp().getCardByID(5001), 1, 1, DgtType.PYRO), jeu, null);
+                attaquant.useCard(new Summons(engine.getCardById(5001), 1, 1, DgtType.PYRO), engine, null);
             elementApplied.remove(Element.PYRO);
             elementApplied.remove(Element.DENDRO);
             return 1;
@@ -337,7 +337,7 @@ public abstract class Character {
                         c.listEffect.add(new Dendro_core_buff().configure(2, 1, EffectTag.BUFF));
                 }
                 if (attaquant.getSum().size() < 4)
-                    attaquant.useCard(new Summons(jeu.getApp().getCardByID(5000), 1, 2, DgtType.DENDRO), jeu, null);
+                    attaquant.useCard(new Summons(engine.getCardById(5000), 1, 2, DgtType.DENDRO), engine, null);
             }
             elementApplied.remove(Element.HYDRO);
             elementApplied.remove(Element.DENDRO);
@@ -366,11 +366,11 @@ public abstract class Character {
     }
 
     /** Applique tous les effets actifs sur les dégâts infligés. */
-    public int applyDamageEffects(int baseDmg, DgtType dgtType, String skillId, Player p, Jeu jeu)
+    public int applyDamageEffects(int baseDmg, DgtType dgtType, String skillId, Player p, GameEngine engine)
     {
         int dmg = baseDmg;
         for (Effect e : new ArrayList<>(listEffect)) {
-            dmg = e.onDamageDealt(dmg, dgtType, skillId, p, jeu, this);
+            dmg = e.onDamageDealt(dmg, dgtType, skillId, p, engine, this);
         }
         listEffect.removeIf(Effect::isConsumed);
         return dmg;
@@ -392,10 +392,10 @@ public abstract class Character {
     }
 
     /** Modifie le type de dégâts via les effets (infusions). */
-    public DgtType modifyDgtType(DgtType base, String skillId, Player p, Jeu jeu) {
+    public DgtType modifyDgtType(DgtType base, String skillId, Player p, GameEngine engine) {
         DgtType result = base;
         for (Effect e : listEffect) {
-            result = e.onModifyDgtType(result, skillId, p, jeu, this);
+            result = e.onModifyDgtType(result, skillId, p, engine, this);
         }
         return result;
     }
@@ -410,27 +410,27 @@ public abstract class Character {
         return applyDamageEffects(0, dgtType, "", p, null);
     }
 
-    public int calculDmgReceived(int dmg, DgtType type, Player p, Jeu jeu)
+    public int calculDmgReceived(int dmg, DgtType type, Player p, GameEngine engine)
     {
         int res = dmg;
-        animationDgt(dmg, type, p, jeu);
+        animationDgt(dmg, type, p, engine);
         if (type == DgtType.PIERCING) return dmg;
 
         // ✅ Délégué aux effets (Shield, Ice Lotus, Frozen, etc.)
         for (Effect e : new ArrayList<>(listEffect)) {
-            res = e.onDamageReceived(res, type, p, jeu, this);
+            res = e.onDamageReceived(res, type, p, engine, this);
         }
         listEffect.removeIf(Effect::isConsumed);
 
         // Reflection de Mona (reste ici — liée à l'invocation, pas un effet sur ce personnage)
-        for (Player pl : jeu.plt.listPlayers) {
+        for (Player pl : engine.board().listPlayers) {
             for (Character c : pl.getCharac()) {
                 if (c == this) {
-                    for (fr.cordonnier.tcg.models.cards.Summons s : pl.getSum()) {
+                    for (Summons s : pl.getSum()) {
                         if (s.getId() == 5003 && res > 0) {
                             res = Math.max(0, res - 1);
                             s.setDuration(0);
-                            jeu.plt.updateSumm(jeu, pl);
+                            engine.board().updateSumm(engine, pl);
                         }
                     }
                     break;
@@ -438,7 +438,7 @@ public abstract class Character {
             }
         }
 
-        res += calculerReaction(p, jeu);
+        res += calculerReaction(p, engine);
         return res;
     }
 
@@ -446,60 +446,9 @@ public abstract class Character {
     //                  ANIMATION
     //----------------------------------------------
 
-    public void subirAttaqueAnimation(Jeu jeu, Runnable actionDeFin)
-    {
-        if (this.affichageInGame != null) {
 
-            final double distanceRecul = 40;
-            final double elevationMax = 1.2;
 
-            // 🌟 CRÉATION DE LA TIMELINE (La ligne du temps de l'animation)
-            Timeline hitAnimation = new Timeline(
-
-                    // 🎬 IMAGE CLÉ 1 (T = 0 ms) : Départ normal
-                    new KeyFrame(Duration.ZERO,
-                            new KeyValue(this.affichageInGame.translateYProperty(), 0),
-                            new KeyValue(this.affichageInGame.scaleXProperty(), 1.0),
-                            new KeyValue(this.affichageInGame.scaleYProperty(), 1.0)
-                    ),
-
-                    // 🎬 IMAGE CLÉ 2 (T = 100 ms) : Fin du recul
-                    // À ce moment précis, la carte a reculé de 80px, mais sa taille est toujours à 1.0
-                    new KeyFrame(Duration.millis(50),
-                            new KeyValue(this.affichageInGame.translateYProperty(), distanceRecul, Interpolator.EASE_OUT),
-                            new KeyValue(this.affichageInGame.scaleXProperty(), 1.0),
-                            new KeyValue(this.affichageInGame.scaleYProperty(), 1.0)
-                    ),
-
-                    // 🎬 IMAGE CLÉ 3 (T = 200 ms) : La surélévation ("Pop" vers l'avant)
-                    // De 100ms à 200ms, la carte reste au fond (Y=80) mais s'agrandit à 1.2
-                    new KeyFrame(Duration.millis(100),
-                            new KeyValue(this.affichageInGame.translateYProperty(), distanceRecul),
-                            new KeyValue(this.affichageInGame.scaleXProperty(), elevationMax, Interpolator.EASE_OUT),
-                            new KeyValue(this.affichageInGame.scaleYProperty(), elevationMax, Interpolator.EASE_OUT)
-                    ),
-
-                    // 🎬 IMAGE CLÉ 4 (T = 450 ms) : Atterrissage et retour à la case départ
-                    // De 200ms à 450ms, la carte glisse vers l'avant tout en reprenant sa taille normale
-                    new KeyFrame(Duration.millis(225),
-                            new KeyValue(this.affichageInGame.translateYProperty(), 0, Interpolator.EASE_BOTH),
-                            new KeyValue(this.affichageInGame.scaleXProperty(), 1.0, Interpolator.EASE_BOTH),
-                            new KeyValue(this.affichageInGame.scaleYProperty(), 1.0, Interpolator.EASE_BOTH)
-                    )
-            );
-
-            // Que faire à la fin du film ?
-            hitAnimation.setOnFinished(new fr.cordonnier.tcg.controller.CharacterFinishedController(actionDeFin));
-
-            // Moteur... Action !
-            hitAnimation.play();
-
-        } else {
-            if (actionDeFin != null) actionDeFin.run();
-        }
-    }
-
-    public void animationDgt(int dmg, DgtType dgtType, Player p, Jeu jeu)
+    public void animationDgt(int dmg, DgtType dgtType, Player p, GameEngine engine)
     {
         // Image de l'icon
         ImageView icon = new ImageView(ImageCache.getImage("/images/damage_icon.png"));
@@ -519,14 +468,14 @@ public abstract class Character {
         Pane root = new Pane();
         root.setPrefSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         StackPane indicateur = new StackPane(icon, damage);
-        jeu.gameWindow.getChildren().add(root);
-        Point2D pos = jeu.gameWindow.sceneToLocal(getPos()[0], getPos()[1]);
+        engine.window().getChildren().add(root);
+        Point2D pos = engine.window().sceneToLocal(getPos()[0], getPos()[1]);
         indicateur.setLayoutX(pos.getX()-icon.getLayoutBounds().getWidth()/2);
         indicateur.setLayoutY(pos.getY()-icon.getLayoutBounds().getHeight()/2);
         indicateur.setViewOrder(-1);
         indicateur.setMaxSize(icon.getLayoutBounds().getHeight(), icon.getLayoutBounds().getWidth());
 
-        if (jeu instanceof JeuLocal && !jeu.plt.isPlayer1(p)){
+        if (false){
             indicateur.setRotate(180);
         }
 
@@ -568,7 +517,7 @@ public abstract class Character {
                         new KeyValue(damage.scaleYProperty(), 0)
                 )
         );
-        animation.setOnFinished(new fr.cordonnier.tcg.controller.CharacterFinished2Controller(jeu, root));
+        animation.setOnFinished(new fr.cordonnier.tcg.controller.CharacterFinished2Controller(engine, root));
         animation.play();
 
     }
@@ -578,11 +527,11 @@ public abstract class Character {
     //----------------------------------------------
 
     /** Remplace declencherEffetsApresAction — dispatch vers onAtk/onSkill/onUlt. */
-    public void declencherEffetsApresAction(Player p, Jeu jeu, String skillId)
+    public void declencherEffetsApresAction(Player p, GameEngine engine, String skillId)
     {
-        if (skillId.contains("atk"))        onAtk(skillId, p, jeu, () -> {});
-        else if (skillId.contains("skill")) onSkill(skillId, p, jeu, () -> {});
-        else if (skillId.contains("ult"))   onUlt(skillId, p, jeu, () -> {});
+        if (skillId.contains("atk"))        onAtk(skillId, p, engine, () -> {});
+        else if (skillId.contains("skill")) onSkill(skillId, p, engine, () -> {});
+        else if (skillId.contains("ult"))   onUlt(skillId, p, engine, () -> {});
     }
 
     //----------------------------------------------
@@ -652,6 +601,7 @@ public abstract class Character {
             case NOELLE ->    res = new Noelle();
             case SUCROSE ->     res = new Sucrose();
             case XINGQIU ->     res = new Xingqiu();
+            case KEQING ->      res = new Keqing();
         }
         return res;
     }

@@ -1,8 +1,9 @@
 package fr.cordonnier.tcg.views;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Card;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -14,7 +15,7 @@ import javafx.scene.layout.VBox;
 import fr.cordonnier.tcg.utils.*;
 
 public class CardView extends StackPane {
-    public CardView(Card card, Player p, Jeu jeu) {
+    public CardView(Card card, Player p, GameEngine engine) {
 
         ImageView iv = new ImageView(ImageCache.getImage("/images/cards/cards/" + card.getId() + "_Card.jpg"));
         iv.setFitWidth(133);
@@ -35,7 +36,7 @@ public class CardView extends StackPane {
         // Décalage négatif pour l'effet "débordement" sur le coin
         StackPane.setMargin(costDisplay, new Insets(-5, 0, 0, -15));
 
-        cardLayout.setOnMouseClicked(new fr.cordonnier.tcg.controller.CardViewController(p, cardLayout, jeu, card));        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
+        cardLayout.setOnMouseClicked(new fr.cordonnier.tcg.controller.CardViewController(p, cardLayout, engine, card));        // Effet visuel au survol (facultatif mais recommandé pour le feedback)
         card.affichageInGame = this;
     }
 }

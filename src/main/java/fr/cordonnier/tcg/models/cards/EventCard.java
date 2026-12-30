@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.cards;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.views.*;
 
 import fr.cordonnier.tcg.modelsBis.CommandCodec;
@@ -10,7 +12,6 @@ import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ActionManager;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
@@ -48,49 +49,49 @@ public class EventCard extends Card{
     }
 
     @Override
-    public void executerCarte(Player p, Jeu jeu, Card card, Character charac)
+    public void executerCarte(Player p, GameEngine engine, Card card, Character charac)
     {
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
-        jeu.plt.cardClicked = false;
+        engine.board().cardClicked = false;
 
         // ✅ Même correction ici
         List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().costReductions);
 
         Runnable action = () -> {
-            jeu.sendToNet(CommandCodec.encode(CommandCodec.useCard(getId(), card, charac, jeu)));
-            afterExec(p, jeu, card, charac).run();
+            engine.sendToNet((CommandCodec.useCard(getId(), card, charac, engine)));
+            afterExec(p, engine, card, charac).run();
         };
 
         if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
         } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
                 || coutEffectif.getFirst().getElement() == Element.MATCHING) {
-            jeu.displayDiceSelector(p, coutEffectif, true, action, new CardDescriptionView(this));
+            engine.displayDiceSelector(p, coutEffectif, true, action, new CardDescriptionView(this));
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }
     }
 
     @Override
-    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac)
+    public Runnable afterExec(Player p, GameEngine engine, Card card, Character charac)
     {
         return () -> {
-            jeu.plt.displayPlayingCard(this, p, jeu, () -> {
-                p.useCard(this, jeu, null);
-                jeu.plt.updateMainP(jeu, p);
-                jeu.plt.updateCharac(jeu, () -> {
+            engine.board().displayPlayingCard(this, p, engine, () -> {
+                p.useCard(this, engine, null);
+                engine.board().updateMainP(engine, p);
+                engine.board().updateCharac(engine, () -> {
                 });
-                onPlay(p, jeu, card, charac);
+                onPlay(p, engine, card, charac);
             });
         };
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card ca, Character charac)
+    public void onPlay(Player p, GameEngine engine, Card ca, Character charac)
     {}
 
-    public void onStartEndPhase(Player p, Jeu jeu)
+    public void onStartEndPhase(Player p, GameEngine engine)
     {}
 }

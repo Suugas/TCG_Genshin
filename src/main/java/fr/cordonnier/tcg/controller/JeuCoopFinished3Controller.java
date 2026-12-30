@@ -22,9 +22,9 @@ public class JeuCoopFinished3Controller implements EventHandler<javafx.event.Act
     public final javafx.scene.text.Text title;
     public final javafx.scene.text.Text texte;
     public final javafx.scene.layout.VBox description;
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopFinished3Controller(fr.cordonnier.tcg.models.cards.Card c, fr.cordonnier.tcg.models.Player p, javafx.scene.image.ImageView fausseCarte, java.util.List<fr.cordonnier.tcg.models.cards.Card> cartesADefausser, javafx.scene.text.Text title, javafx.scene.text.Text texte, javafx.scene.layout.VBox description, fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopFinished3Controller(fr.cordonnier.tcg.models.cards.Card c, fr.cordonnier.tcg.models.Player p, javafx.scene.image.ImageView fausseCarte, java.util.List<fr.cordonnier.tcg.models.cards.Card> cartesADefausser, javafx.scene.text.Text title, javafx.scene.text.Text texte, javafx.scene.layout.VBox description, fr.cordonnier.tcg.views.CoopGameView owner) {
         this.c = c;
         this.p = p;
         this.fausseCarte = fausseCarte;
@@ -37,7 +37,7 @@ public class JeuCoopFinished3Controller implements EventHandler<javafx.event.Act
 
     @Override
     public void handle(javafx.event.ActionEvent ev) {
-                        StackPane vueCarte = new CardView(c.copier(), p, owner);
+                        StackPane vueCarte = new CardView(c.copier(), p, owner.engine);
 
                         // 🌟 SCÈNE FANTÔME TRANSPARENTE 🌟
                         javafx.scene.Scene dummyScene = new javafx.scene.Scene(vueCarte);

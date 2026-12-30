@@ -4,7 +4,6 @@ import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.character.CharacterList;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.modelsBis.commands.*;
 
 import java.util.ArrayList;
@@ -58,12 +57,12 @@ public final class CommandCodec {
     }
 
     /** Construit la commande d'une carte jouée localement, avec les cibles vues par l'adversaire. */
-    public static UseCard useCard(int cardId, Card target, Character character, Jeu jeu) {
+    public static UseCard useCard(int cardId, Card target, Character character, GameEngine engine) {
         CardTarget cardTarget = null;
         CharacterTarget characterTarget = null;
-        for (Player p : jeu.getApp().getPlayers()) {
+        for (Player p : engine.getPlayers()) {
             // Chez l'adversaire, les deux joueurs sont inversés.
-            int mirrored = p == jeu.p1 ? 1 : 0;
+            int mirrored = p == engine.p1 ? 1 : 0;
             for (Card c : p.getMain()) if (c == target) cardTarget = new CardTarget(mirrored, "main", c.getId());
             for (Card c : p.getSup()) if (c == target) cardTarget = new CardTarget(mirrored, "supp", c.getId());
             for (Card c : p.getSum()) if (c == target) cardTarget = new CardTarget(mirrored, "summ", c.getId());

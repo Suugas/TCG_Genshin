@@ -11,16 +11,16 @@ import javafx.event.EventHandler;
 
 public class JeuCoopFinished7Controller implements EventHandler<javafx.event.ActionEvent> {
     private final java.lang.Runnable fin;
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopFinished7Controller(java.lang.Runnable fin, fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopFinished7Controller(java.lang.Runnable fin, fr.cordonnier.tcg.views.CoopGameView owner) {
         this.fin = fin;
         this.owner = owner;
     }
 
     @Override
     public void handle(javafx.event.ActionEvent end) {
-                owner.gameState = 2;
+                owner.engine.gameState = 2;
                 fin.run();
     }
 }

@@ -1,11 +1,12 @@
 package fr.cordonnier.tcg.models.cards.supports;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.cards.TypeSupport;
 import fr.cordonnier.tcg.models.character.Character;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,21 +26,21 @@ public class _4003 extends SupportCard {
 
     // ✅ FIN DE MANCHE — décrémente le compteur
     @Override
-    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin) {
+    public void nouveauTour(Player p, GameEngine engine, Runnable actionFin) {
         if (status > 0) status--;
-        jeu.plt.updateSupp(jeu, p);
+        engine.board().updateSupp(engine, p);
         actionFin.run();
     }
 
     // ✅ DÉBUT DE PHASE D'ACTION — si status == 0, affiche le sélecteur
     @Override
-    public void onActionPhaseBegin(Player p, Jeu jeu, Runnable actionFin) {
+    public void onActionPhaseBegin(Player p, GameEngine engine, Runnable actionFin) {
         if (status == 0) {
             p.getSup().remove(this);
-            jeu.plt.updateSupp(jeu, p);
+            engine.board().updateSupp(engine, p);
 
             List<Card> aPioche = new ArrayList<>();
-            for (Card c : jeu.getApp().listCards[3]) {
+            for (Card c : engine.getApp().listCards[3]) {
                 if (Cost.calculerQte(c.getCost()) == 2) aPioche.add(c);
             }
             List<Card> res = new ArrayList<>();
@@ -48,14 +49,14 @@ public class _4003 extends SupportCard {
                 res.add(aPioche.get((int)(rand.nextDouble() * aPioche.size())));
             }
             // ✅ Sélecteur non-bloquant — actionFin appelé immédiatement
-            jeu.displayCardSelector(p, res, 1, "Choose a card");
+            engine.displayCardSelector(p, res, 1, "Choose a card");
         }
         actionFin.run(); // ✅ toujours continuer la chaîne
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card card, Character c) {
+    public void onPlay(Player p, GameEngine engine, Card card, Character c) {
         this.status = 4;
-        jeu.plt.updateSupp(jeu, p);
+        engine.board().updateSupp(engine, p);
     }
 }

@@ -1,11 +1,12 @@
 package fr.cordonnier.tcg.models.effect.effects;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.DgtType;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 public class Shield_Crystallize extends Effect {
 
@@ -19,7 +20,7 @@ public class Shield_Crystallize extends Effect {
 
     // ✅ Réduit les dégâts entrants, consomme l'usage correspondant
     @Override
-    public int onDamageReceived(int currentDmg, DgtType dgtType, Player p, Jeu jeu, Character owner) {
+    public int onDamageReceived(int currentDmg, DgtType dgtType, Player p, GameEngine engine, Character owner) {
         int shield = getValue();
         if (shield <= 0) { consume(); return currentDmg; }
 

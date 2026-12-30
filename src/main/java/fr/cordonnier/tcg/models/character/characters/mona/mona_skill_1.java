@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.character.characters.mona;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.modelsBis.CommandCodec;
 import fr.cordonnier.tcg.modelsBis.commands.*;
 
@@ -11,8 +13,6 @@ import fr.cordonnier.tcg.models.character.Skill;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
-import fr.cordonnier.tcg.models.jeu.JeuCoop;
 
 import java.util.List;
 
@@ -31,8 +31,7 @@ public class mona_skill_1 extends Skill {
     }
 
     @Override
-    public void lancerSkill(fr.cordonnier.tcg.models.character.Character charac, Player p, Jeu jeu) {
-        if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send(CommandCodec.encode(new UseSkill(getId())));
+    public void lancerSkill(Character charac, Player p, GameEngine engine) {
         Character playingCharacter = p.getFront();
 
         DgtType typeEffectif = this.dgtType;
@@ -46,29 +45,20 @@ public class mona_skill_1 extends Skill {
                     .removeIf(e -> e.getType() == EffectType.Illusory_Bubble_Buff);
         }
 
-        charac.apply(typeEffectif);
-        if (giveUltStack)
-            playingCharacter.stackUlt++;
-
-        jeu.skillSelected = null;
-        jeu.plt.grid.applyCss();
-        jeu.plt.grid.layout();
-
-        final DgtType typeEffectifFinal = typeEffectif;
-        this.animation(dmg, typeEffectifFinal, charac, p, jeu,
+        resoudre(dmg, typeEffectif, charac, p, engine,
                 () -> {
-                    Card cardReflection = jeu.getApp().getCardByID(5003);
+                    Card cardReflection = engine.getCardById(5003);
                     if (cardReflection != null) {
                         p.useCard(new fr.cordonnier.tcg.models.cards.Summons(
-                                cardReflection, 1, 1, DgtType.HYDRO), jeu, null);
-                        jeu.plt.updateSumm(jeu, p);
+                                cardReflection, 1, 1, DgtType.HYDRO), engine, null);
+                        engine.board().updateSumm(engine, p);
                     } else System.err.println("Carte 5003 (Reflection) introuvable !");
 
                     // Sacrificial Sword — 1 dé élémentaire après skill_1 (Once per Round)
                     Effect sacrificial = playingCharacter.getEffect(EffectType.Sacrificial_Sword);
                     if (sacrificial != null && sacrificial.status == 0) {
                         p.getPool().getPool().add(new Dice(playingCharacter.element));
-                        jeu.plt.updatePool(p, jeu);
+                        engine.board().updatePool(p, engine);
                         sacrificial.status = 1;
                     }
 
@@ -76,10 +66,9 @@ public class mona_skill_1 extends Skill {
                     if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false)) {
                         p.conditions.put(Condition.CRANE_EFFECT, false);
                         Character next = p.getNextCharacter();
-                        if (next != null) p.switchFront(next, jeu);
+                        if (next != null) p.switchFront(next, engine);
                     }
-                },
-                () -> jeu.plt.finTour(jeu)
+                }
         );
     }
 }

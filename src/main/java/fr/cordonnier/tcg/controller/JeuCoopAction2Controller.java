@@ -29,9 +29,9 @@ public class JeuCoopAction2Controller implements EventHandler<javafx.event.Actio
     private final javafx.scene.layout.GridPane layerUIBackground;
     private final javafx.scene.layout.GridPane layerDescriptions;
     private final java.lang.Runnable fin;
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopAction2Controller(javafx.scene.control.Button valid, javafx.scene.control.Label labelTitre, javafx.scene.layout.VBox description, fr.cordonnier.tcg.models.Player p, java.util.List<fr.cordonnier.tcg.models.cards.Card> cartesADefausser, java.util.List<fr.cordonnier.tcg.models.cards.Card> mainDeDepart, int[] cartesARepiocher, int indexJoueur, java.util.List<javafx.scene.image.ImageView> imagesCartes, javafx.scene.layout.Pane layerCartes, boolean[] joueursPrets, javafx.scene.layout.GridPane layerUIBackground, javafx.scene.layout.GridPane layerDescriptions, java.lang.Runnable fin, fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopAction2Controller(javafx.scene.control.Button valid, javafx.scene.control.Label labelTitre, javafx.scene.layout.VBox description, fr.cordonnier.tcg.models.Player p, java.util.List<fr.cordonnier.tcg.models.cards.Card> cartesADefausser, java.util.List<fr.cordonnier.tcg.models.cards.Card> mainDeDepart, int[] cartesARepiocher, int indexJoueur, java.util.List<javafx.scene.image.ImageView> imagesCartes, javafx.scene.layout.Pane layerCartes, boolean[] joueursPrets, javafx.scene.layout.GridPane layerUIBackground, javafx.scene.layout.GridPane layerDescriptions, java.lang.Runnable fin, fr.cordonnier.tcg.views.CoopGameView owner) {
         this.valid = valid;
         this.labelTitre = labelTitre;
         this.description = description;
@@ -76,7 +76,7 @@ public class JeuCoopAction2Controller implements EventHandler<javafx.event.Actio
                         owner.fog.setVisible(false);
 
                         // On met à jour sans provoquer le crash de DicePool
-                        owner.plt.updateMain(owner);
+                        owner.plt.updateMain(owner.engine);
 
                         int[] valideFinPioche = {0};
                         Runnable testFinPioche = () -> {
@@ -86,10 +86,10 @@ public class JeuCoopAction2Controller implements EventHandler<javafx.event.Actio
 
                         // 🌟 REPIOCHE DYNAMIQUE AVEC ANIMATION 🌟
                         if (cartesARepiocher[0] > 0) {
-                            owner.plt.listPlayers[0].piocherCard(cartesARepiocher[0], owner, testFinPioche);
+                            owner.plt.listPlayers[0].piocherCard(cartesARepiocher[0], owner.engine, testFinPioche);
                         }else testFinPioche.run();
                         if (cartesARepiocher[1] > 0) {
-                            owner.plt.listPlayers[1].piocherCard(cartesARepiocher[1], owner, testFinPioche);
+                            owner.plt.listPlayers[1].piocherCard(cartesARepiocher[1], owner.engine, testFinPioche);
                         }else testFinPioche.run();
                     }
     }

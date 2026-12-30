@@ -105,4 +105,10 @@ public enum Element {
         iv.setEffect(new Bloom(0.725));
         return iv;
     }
+
+    public String toString(){
+        String nom = this.name().toLowerCase();
+        String formatee = nom.substring(0, 1).toUpperCase() + nom.substring(1);
+        return formatee;
+    }
 }

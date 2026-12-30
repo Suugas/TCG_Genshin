@@ -6,7 +6,6 @@ import fr.cordonnier.tcg.models.Element;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Summons;
 import fr.cordonnier.tcg.models.character.Character;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import javafx.scene.paint.Color;
 
 import java.util.List;

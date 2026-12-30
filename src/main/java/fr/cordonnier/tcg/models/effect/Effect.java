@@ -1,9 +1,10 @@
 package fr.cordonnier.tcg.models.effect;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.DgtType;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Character;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -35,7 +36,7 @@ public class Effect {
         this.duration = duration;
         this.status = status;
         this.tag = tag;
-        this.icon = "/images/effect/Icon_Buff.png";
+        this.icon = "/images/effect/UI_Gcg_Buff_Common_Buff.png";
     }
 
     // -------------------------------------------------------
@@ -46,7 +47,7 @@ public class Effect {
      * Modifie les dégâts infligés par le personnage porteur.
      * Reçoit les dégâts courants (après les autres effets) et retourne les dégâts modifiés.
      */
-    public int onDamageDealt(int currentDmg, DgtType dgtType, String skillId, Player p, Jeu jeu, Character owner) {
+    public int onDamageDealt(int currentDmg, DgtType dgtType, String skillId, Player p, GameEngine engine, Character owner) {
         return currentDmg;
     }
 
@@ -54,7 +55,7 @@ public class Effect {
      * Modifie le type de dégâts (ex : infusion élémentaire).
      * Appelé avant le calcul des dégâts.
      */
-    public DgtType onModifyDgtType(DgtType dgtType, String skillId, Player p, Jeu jeu, Character owner) {
+    public DgtType onModifyDgtType(DgtType dgtType, String skillId, Player p, GameEngine engine, Character owner) {
         return dgtType;
     }
 
@@ -62,24 +63,24 @@ public class Effect {
      * Modifie les dégâts reçus par le personnage porteur.
      * Reçoit les dégâts courants et retourne les dégâts après réduction.
      */
-    public int onDamageReceived(int currentDmg, DgtType dgtType, Player p, Jeu jeu, Character owner) {
+    public int onDamageReceived(int currentDmg, DgtType dgtType, Player p, GameEngine engine, Character owner) {
         return currentDmg;
     }
 
     /**
      * Appelé après que le personnage porteur a utilisé une compétence (atk/skill/ult).
      */
-    public void onAfterSkill(String skillId, Player p, Jeu jeu, Character owner) {}
+    public void onAfterSkill(String skillId, Player p, GameEngine engine, Character owner) {}
 
     /**
      * Appelé en fin de tour du joueur porteur.
      */
-    public void onEndTurn(Player p, Jeu jeu, Character owner) {}
+    public void onEndTurn(Player p, GameEngine engine, Character owner) {}
 
     /**
      * Appelé en fin de manche (phase de fin).
      */
-    public void onEndRound(Player p, Jeu jeu, Character owner) {}
+    public void onEndRound(Player p, GameEngine engine, Character owner) {}
 
     // -------------------------------------------------------
     //              Gestion du cycle de vie

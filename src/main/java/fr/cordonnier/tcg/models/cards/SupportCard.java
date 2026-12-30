@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.cards;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.effect.effects.Flower_Feather;
 
 import fr.cordonnier.tcg.models.GameEvent;
@@ -10,7 +12,6 @@ import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -81,7 +82,7 @@ public class SupportCard extends Card{
 
 
 
-    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin)
+    public void nouveauTour(Player p, GameEngine engine, Runnable actionFin)
     {
         if (duration > 0){
             duration -= 1;
@@ -96,7 +97,7 @@ public class SupportCard extends Card{
                     p.getSup().remove(this);
                     List<Card> aPioche = new ArrayList<>();
                     List<Card> res = new ArrayList<>();
-                    for (Card c : jeu.getApp().listCards[3]){
+                    for (Card c : engine.getApp().listCards[3]){
                         if (Cost.calculerQte(c.getCost()) == 2) aPioche.add(c);
                     }
                     for (int i=1; i<=3; i++) {
@@ -104,7 +105,7 @@ public class SupportCard extends Card{
                         int random = (int)(rand.nextDouble()*aPioche.size());
                         res.add(aPioche.get(random));
                     }
-                    jeu.displayCardSelector(p, res, 1, "Choose a card");
+                    engine.displayCardSelector(p, res, 1, "Choose a card");
                 }
                 actionFin.run();
             }
@@ -148,10 +149,10 @@ public class SupportCard extends Card{
             case 4009 -> {
                 if (status > 0) {
                     status--;
-                    p.piocherCard(2, jeu, () -> {
+                    p.piocherCard(2, engine, () -> {
                         if (status == 0) {
                             p.removeSupportCard(this);
-                            jeu.plt.updateSupp(jeu, p);
+                            engine.board().updateSupp(engine, p);
                         }
                         actionFin.run();
                     });
@@ -166,11 +167,11 @@ public class SupportCard extends Card{
         }
     }
 
-    public void onPlay(Player p, Jeu jeu, Card card, Character c)
+    public void onPlay(Player p, GameEngine engine, Card card, Character c)
     {
         Runnable reset =  () -> {
-            jeu.plt.updateSupp(jeu, p);
-            jeu.plt.updateCharac(jeu, () -> {});
+            engine.board().updateSupp(engine, p);
+            engine.board().updateCharac(engine, () -> {});
         };
         switch (super.getId()) {
             case 4002 -> {
@@ -193,13 +194,13 @@ public class SupportCard extends Card{
             }
             case 4006 -> {
                 this.status = 2;
-                jeu.plt.updateSupp(jeu, p);
+                engine.board().updateSupp(engine, p);
             }
             case 4007 -> {
             }
             case 4009 -> {
                 this.status = 2;
-                jeu.plt.updateSupp(jeu, p);
+                engine.board().updateSupp(engine, p);
             }
             case 4010 -> {
                 // 2 utilisations par manche, recharge chaque manche
@@ -220,27 +221,27 @@ public class SupportCard extends Card{
     @Override
     public void onEvent(GameEvent event) {
         switch (event) {
-            case GameEvent.ActionPhaseStart e -> onActionPhaseBegin(e.player(), e.jeu(), e.done());
-            case GameEvent.CardDiscarded e -> onCardDiscarded(e.player(), e.jeu());
+            case GameEvent.ActionPhaseStart e -> onActionPhaseBegin(e.player(), e.engine(), e.done());
+            case GameEvent.CardDiscarded e -> onCardDiscarded(e.player(), e.engine());
             default -> super.onEvent(event);
         }
     }
 
-    public void onStartEndPhase(Player p, Jeu jeu)
+    public void onStartEndPhase(Player p, GameEngine engine)
     {}
 
     /**
      * Appelé au début de la phase d'action (après rollPhase).
      * Déclenche les effets de type "When Action Phase begins".
      */
-    public void onActionPhaseBegin(Player p, Jeu jeu, Runnable actionFin) {
+    public void onActionPhaseBegin(Player p, GameEngine engine, Runnable actionFin) {
         actionFin.run(); // Par défaut : rien à faire
     }
 
     /**
      * Appelé quand le joueur défausse une carte depuis sa main (bouton poubelle).
      */
-    public void onCardDiscarded(Player p, Jeu jeu) {}
+    public void onCardDiscarded(Player p, GameEngine engine) {}
 
     //*****************************
     //          Get/Set

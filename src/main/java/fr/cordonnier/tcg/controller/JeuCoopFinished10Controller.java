@@ -10,14 +10,14 @@ import fr.cordonnier.tcg.models.jeu.*;
 import javafx.event.EventHandler;
 
 public class JeuCoopFinished10Controller implements EventHandler<javafx.event.ActionEvent> {
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopFinished10Controller(fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopFinished10Controller(fr.cordonnier.tcg.views.CoopGameView owner) {
         this.owner = owner;
     }
 
     @Override
     public void handle(javafx.event.ActionEvent e) {
-            owner.getApp().showMenu();
+            owner.engine.getApp().showMenu();
     }
 }

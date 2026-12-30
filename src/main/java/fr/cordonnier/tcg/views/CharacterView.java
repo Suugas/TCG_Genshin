@@ -1,12 +1,12 @@
 package fr.cordonnier.tcg.views;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.modelsBis.commands.*;
 
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
-import fr.cordonnier.tcg.models.jeu.JeuLocal;
 import fr.cordonnier.tcg.utils.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -20,7 +20,7 @@ import javafx.scene.layout.VBox;
 import fr.cordonnier.tcg.utils.*;
 
 public class CharacterView extends StackPane {
-    public CharacterView(Character c, Player p, Jeu jeu, Runnable actionSuivante) {
+    public CharacterView(Character c, Player p, GameEngine engine, Runnable actionSuivante) {
 
         if (c.pv <= 0){
             getChildren().add(new CharacterPortraitView(c));
@@ -68,10 +68,10 @@ public class CharacterView extends StackPane {
         StackPane.setMargin(hpBox, new Insets(-10, 0, 0, -20));
 
         // --- RENDRE LA CARTE CLIQUABLE ---
-        cardLayout.setOnMouseClicked(new fr.cordonnier.tcg.controller.CharacterViewMouseClickedController(jeu, p, c, actionSuivante, cardLayout));
+        cardLayout.setOnMouseClicked(new fr.cordonnier.tcg.controller.CharacterViewMouseClickedController(engine, p, c, actionSuivante, cardLayout));
 
         cardLayout.setCursor(Cursor.HAND);
-        if (p.getFront() == null && jeu.plt != null && (!jeu.plt.isPlayer1(p) || jeu instanceof JeuLocal)) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
+        if (p.getFront() == null && engine.board() != null && !engine.board().isPlayer1(p)) cardLayout.setStyle("-fx-effect: dropshadow(three-pass-box, rgba(255, 255, 205, 1), 10, 0.8, 0, 0);");
         c.affichageInGame = this;
     }
 }

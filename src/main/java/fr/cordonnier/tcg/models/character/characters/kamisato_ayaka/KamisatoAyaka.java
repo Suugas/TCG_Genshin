@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.character.characters.kamisato_ayaka;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.Element;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Character;
@@ -7,7 +9,6 @@ import fr.cordonnier.tcg.models.character.CharacterList;
 import fr.cordonnier.tcg.models.effect.Infusion;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.effect.effects.Kamisato_Art_Senho;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -26,19 +27,19 @@ public class KamisatoAyaka extends Character {
     }
 
     @Override
-    public void onSwitchIn(Player p, Jeu jeu, Runnable actionFin) {
+    public void onSwitchIn(Player p, GameEngine engine, Runnable actionFin) {
         // ✅ Passif Ayaka — Kamisato Art: Senho
         if (getEffect(EffectType.Kamisato_Art_Senho) == null) {
             listEffect.add(new Kamisato_Art_Senho());
-            listEffect.add(new Infusion(Element.CRYO));
+            listEffect.add(new Infusion(Element.CRYO, -1));
         }
-        super.onSwitchIn(p, jeu, actionFin); // ✅ appelle les hooks cartes
+        super.onSwitchIn(p, engine, actionFin); // ✅ appelle les hooks cartes
     }
 
     @Override
-    public void onEndRound(Player p, Jeu jeu, Runnable actionFin) {
+    public void onEndRound(Player p, GameEngine engine, Runnable actionFin) {
         listEffect.removeIf(e -> e.getType() == EffectType.Kamisato_Art_Senho);
         listEffect.removeIf(e -> e.getType() == EffectType.INFUSION);
-        super.onEndRound(p, jeu, actionFin);
+        super.onEndRound(p, engine, actionFin);
     }
 }

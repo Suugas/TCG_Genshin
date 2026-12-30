@@ -4,7 +4,6 @@ import fr.cordonnier.tcg.views.*;
 import fr.cordonnier.tcg.models.cards.*;
 import javafx.animation.*;
 import javafx.scene.layout.*;
-import fr.cordonnier.tcg.models.plateau.*;
 import javafx.event.EventHandler;
 
 public class PlateauFinished2Controller implements EventHandler<javafx.event.ActionEvent> {

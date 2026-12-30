@@ -1,11 +1,12 @@
 package fr.cordonnier.tcg.models.cards.supports;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.cards.TypeSupport;
 import fr.cordonnier.tcg.models.character.Character;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
 
@@ -22,19 +23,19 @@ public class _4005 extends SupportCard {
     }
 
     @Override
-    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin) {
+    public void nouveauTour(Player p, GameEngine engine, Runnable actionFin) {
         actionFin.run(); // Aucun effet en fin de manche
     }
 
     // ✅ "When Action Phase begins" → donne 2 OMNI
     @Override
-    public void onActionPhaseBegin(Player p, Jeu jeu, Runnable actionFin) {
+    public void onActionPhaseBegin(Player p, GameEngine engine, Runnable actionFin) {
         if (status > 0) {
             status--;
             p.getPool().getPool().add(new Dice(Element.OMNI));
             p.getPool().getPool().add(new Dice(Element.OMNI));
-            jeu.plt.updatePool(p, jeu);
-            jeu.plt.updateSupp(jeu, p);
+            engine.board().updatePool(p, engine);
+            engine.board().updateSupp(engine, p);
         }
         if (status == 0) p.getSup().remove(this);
 
@@ -45,7 +46,7 @@ public class _4005 extends SupportCard {
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card card, Character c) {
-        jeu.plt.updateSupp(jeu, p);
+    public void onPlay(Player p, GameEngine engine, Card card, Character c) {
+        engine.board().updateSupp(engine, p);
     }
 }

@@ -1,11 +1,12 @@
 package fr.cordonnier.tcg.models.effect.effects;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.DgtType;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 public class Workout extends Effect {
 
@@ -32,7 +33,7 @@ public class Workout extends Effect {
 
     // ✅ +1 DMG si stacks >= 5
     @Override
-    public int onDamageDealt(int currentDmg, DgtType dgtType, String skillId, Player p, Jeu jeu, Character owner) {
+    public int onDamageDealt(int currentDmg, DgtType dgtType, String skillId, Player p, GameEngine engine, Character owner) {
         if (getValue() >= 5 && status != 2) {
             status = 2;
             return currentDmg + 1;

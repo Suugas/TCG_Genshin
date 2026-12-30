@@ -29,9 +29,9 @@ public class JeuCoopActionController implements EventHandler<javafx.event.Action
     private final javafx.scene.layout.GridPane layerUIBackground;
     private final javafx.scene.layout.GridPane layerDescriptions;
     private final java.lang.Runnable fin;
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopActionController(javafx.scene.control.Button valid, javafx.scene.control.Label labelTitre, javafx.scene.layout.VBox description, fr.cordonnier.tcg.models.Player p, java.util.List<fr.cordonnier.tcg.models.cards.Card> cartesADefausser, java.util.List<fr.cordonnier.tcg.models.cards.Card> mainDeDepart, int[] cartesARepiocher, javafx.scene.layout.Pane layerCartes, javafx.scene.layout.HBox cardsHBox, boolean[] joueursPrets, javafx.animation.Timeline pollRemote, javafx.scene.layout.GridPane layerUIBackground, javafx.scene.layout.GridPane layerDescriptions, java.lang.Runnable fin, fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopActionController(javafx.scene.control.Button valid, javafx.scene.control.Label labelTitre, javafx.scene.layout.VBox description, fr.cordonnier.tcg.models.Player p, java.util.List<fr.cordonnier.tcg.models.cards.Card> cartesADefausser, java.util.List<fr.cordonnier.tcg.models.cards.Card> mainDeDepart, int[] cartesARepiocher, javafx.scene.layout.Pane layerCartes, javafx.scene.layout.HBox cardsHBox, boolean[] joueursPrets, javafx.animation.Timeline pollRemote, javafx.scene.layout.GridPane layerUIBackground, javafx.scene.layout.GridPane layerDescriptions, java.lang.Runnable fin, fr.cordonnier.tcg.views.CoopGameView owner) {
         this.valid = valid;
         this.labelTitre = labelTitre;
         this.description = description;
@@ -51,7 +51,7 @@ public class JeuCoopActionController implements EventHandler<javafx.event.Action
 
     @Override
     public void handle(javafx.event.ActionEvent ev) {
-                owner.sendToNet(CommandCodec.encode(new PhaseOver()));
+                owner.engine.sendToNet((new PhaseOver()));
                 valid.setDisable(true);
                 valid.setText("En attente de l'adversaire...");
                 labelTitre.setOpacity(0.3);

@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.cards.equipements;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.effect.effects.Illusory_Bubble_Buff;
 
 import fr.cordonnier.tcg.models.Cost;
@@ -14,7 +16,6 @@ import fr.cordonnier.tcg.models.character.Skill;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -34,9 +35,9 @@ public class _2008 extends EquipementCard {
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card card, Character charac)
+    public void onPlay(Player p, GameEngine engine, Card card, Character charac)
     {
-        Player adversaire = jeu.plt.getOtherPlayer(p);
+        Player adversaire = engine.board().getOtherPlayer(p);
         if (adversaire.getFront() != null) {
             for (Skill s : charac.skills) {
                 if (s.getId().equals("ult_1")) {
@@ -49,17 +50,16 @@ public class _2008 extends EquipementCard {
                                 .removeIf(e -> e.getType() == EffectType.Illusory_Bubble_Buff);
                     }
 
-                    adversaire.getFront().apply(DgtType.HYDRO);
 
                     // ✅ Animation sans finTour via la surcharge
-                    s.animation(dmg, DgtType.HYDRO, adversaire.getFront(), p, jeu,
+                    s.resoudre(dmg, DgtType.HYDRO, adversaire.getFront(), p, engine,
                             () -> {
                                 // Illusory Bubble créé après l'animation
                                 charac.listEffect.add(
                                         new Illusory_Bubble_Buff().configure(1, -1, EffectTag.BUFF));
-                                jeu.plt.updateCharac(jeu, () -> {});
+                                engine.board().updateCharac(engine, () -> {});
                             },
-                            () -> {} // ✅ pas de finTour
+                            () -> {} // pas de fin de tour
                     );
                     break;
                 }

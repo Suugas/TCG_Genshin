@@ -1,11 +1,12 @@
 package fr.cordonnier.tcg.models.effect.effects;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.DgtType;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 public class Illusory_Bubble_Buff extends Effect {
 
@@ -13,13 +14,13 @@ public class Illusory_Bubble_Buff extends Effect {
         super(
                 EffectType.Illusory_Bubble_Buff,
                 -1,
-                "/images/effect/Icon_" + EffectType.Illusory_Bubble_Buff.name() + ".png"
+                "/images/effect/UI_Gcg_Buff_Mona_E.png"
         );
     }
 
     // ✅ Double les dégâts du prochain skill, se consume ensuite
     @Override
-    public int onDamageDealt(int currentDmg, DgtType dgtType, String skillId, Player p, Jeu jeu, Character owner) {
+    public int onDamageDealt(int currentDmg, DgtType dgtType, String skillId, Player p, GameEngine engine, Character owner) {
         if (skillId.contains("skill")) {
             consume();
             return currentDmg * 2;

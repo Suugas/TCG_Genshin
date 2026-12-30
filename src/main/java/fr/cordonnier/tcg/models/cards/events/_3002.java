@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.cards.events;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.Cost;
 import fr.cordonnier.tcg.models.Element;
 import fr.cordonnier.tcg.models.Player;
@@ -10,7 +12,6 @@ import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.effect.effects.Called_In_For_Cleanup;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -27,7 +28,7 @@ public class _3002 extends EventCard {
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card ca, Character charac) {
+    public void onPlay(Player p, GameEngine engine, Card ca, Character charac) {
         Called_In_For_Cleanup effet = (Called_In_For_Cleanup) p.getFront().getEffect(EffectType.Called_In_For_Cleanup);
         if (effet == null) {
             effet = new Called_In_For_Cleanup();
@@ -35,7 +36,7 @@ public class _3002 extends EventCard {
         } else {
             effet.setValue(Math.min(2, effet.getValue() + 1)); // max +2
         }
-        jeu.plt.updateCharacPlayer(p, jeu, () -> {});
+        engine.board().updateCharacPlayer(p, engine, () -> {});
     }
 
 }

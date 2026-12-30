@@ -1,11 +1,12 @@
 package fr.cordonnier.tcg.models.cards.supports;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.cards.TypeSupport;
 import fr.cordonnier.tcg.models.character.Character;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -22,28 +23,28 @@ public class _4008 extends SupportCard {
 
     // ✅ FIN DE MANCHE — gagne 1 pigeon par manche
     @Override
-    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin) {
+    public void nouveauTour(Player p, GameEngine engine, Runnable actionFin) {
         status++;
-        jeu.plt.updateSupp(jeu, p);
+        engine.board().updateSupp(engine, p);
         actionFin.run();
     }
 
     // ✅ DÉBUT DE PHASE D'ACTION — récompense si 3 pigeons
     @Override
-    public void onActionPhaseBegin(Player p, Jeu jeu, Runnable actionFin) {
+    public void onActionPhaseBegin(Player p, GameEngine engine, Runnable actionFin) {
         if (status >= 3) {
             p.getPool().getPool().add(new Dice(Element.OMNI));
-            jeu.plt.updatePool(p, jeu);
+            engine.board().updatePool(p, engine);
             p.removeSupportCard(this);
-            jeu.plt.updateSupp(jeu, p);
-            p.piocherCard(1, jeu, actionFin); // ✅ actionFin après pioche
+            engine.board().updateSupp(engine, p);
+            p.piocherCard(1, engine, actionFin); // ✅ actionFin après pioche
         } else {
             actionFin.run();
         }
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card card, Character c) {
-        jeu.plt.updateSupp(jeu, p);
+    public void onPlay(Player p, GameEngine engine, Card card, Character c) {
+        engine.board().updateSupp(engine, p);
     }
 }

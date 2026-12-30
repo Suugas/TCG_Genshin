@@ -20,6 +20,6 @@ public class JeuCoopAction3FinishedController implements EventHandler<javafx.eve
 
     @Override
     public void handle(javafx.event.ActionEvent event) {
-                                        owner.owner.sendToNet(CommandCodec.encode(new PhaseOver()));
+                                        owner.owner.engine.sendToNet((new PhaseOver()));
     }
 }

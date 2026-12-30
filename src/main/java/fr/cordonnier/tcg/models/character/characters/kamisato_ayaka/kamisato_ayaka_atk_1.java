@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.character.characters.kamisato_ayaka;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.modelsBis.CommandCodec;
 import fr.cordonnier.tcg.modelsBis.commands.*;
 
@@ -10,8 +12,6 @@ import fr.cordonnier.tcg.models.character.Skill;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
-import fr.cordonnier.tcg.models.jeu.JeuCoop;
 
 import java.util.List;
 
@@ -31,8 +31,7 @@ public class kamisato_ayaka_atk_1 extends Skill {
         );
     }
 
-    public void lancerSkill(Character charac, Player p, Jeu jeu) {
-        if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send(CommandCodec.encode(new UseSkill(getId())));
+    public void lancerSkill(Character charac, Player p, GameEngine engine) {
         Character playingCharacter = p.getFront();
 
         // Passif Ayaka — conversion PHYSICAL → CRYO si effet actif
@@ -45,18 +44,8 @@ public class kamisato_ayaka_atk_1 extends Skill {
 
         int dmg = this.dmg + playingCharacter.calculDmgBuff(typeEffectif, p);
 
-        charac.apply(typeEffectif);
-        if (giveUltStack)
-            playingCharacter.stackUlt++;
-
-        jeu.skillSelected = null;
-        jeu.plt.grid.applyCss();
-        jeu.plt.grid.layout();
-
-        final DgtType typeEffectifFinal = typeEffectif;
-        this.animation(dmg, typeEffectifFinal, charac, p, jeu,
-                () -> {},
-                () -> jeu.plt.finTour(jeu)
+        resoudre(dmg, typeEffectif, charac, p, engine,
+                () -> {}
         );
     }
 }

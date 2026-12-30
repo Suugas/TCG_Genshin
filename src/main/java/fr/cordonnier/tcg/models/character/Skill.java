@@ -1,5 +1,11 @@
 package fr.cordonnier.tcg.models.character;
 
+import fr.cordonnier.tcg.animations.Animation;
+import fr.cordonnier.tcg.animations.MeleeAnimation;
+import fr.cordonnier.tcg.models.Element;
+
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.modelsBis.CommandCodec;
 import fr.cordonnier.tcg.modelsBis.commands.*;
 
@@ -8,11 +14,8 @@ import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
-import fr.cordonnier.tcg.models.jeu.JeuCoop;
 import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.animation.*;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
@@ -20,7 +23,6 @@ import javafx.scene.Node;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.text.Text;
-import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +54,7 @@ public class Skill {
         this.dgtType = dgtType;
         this.dmg = dmg;
         this.heal = heal;
+        this.giveUltStack = giveUltStack;
     }
 
     public static Skill copier(Skill skill)
@@ -63,98 +66,73 @@ public class Skill {
 
 
 
-    public void lancerSkill(Character charac, Player p, Jeu jeu)
+    public void lancerSkill(Character charac, Player p, GameEngine engine)
     {
-        if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send(CommandCodec.encode(new UseSkill(getId())));
-        Character playingCharacter = p.getFront();
-
+        Character attaquant = p.getFront();
         // ✅ 1. Modification du type de dégâts (infusions)
-        DgtType typeEffectif = playingCharacter.modifyDgtType(this.dgtType, this.id, p, jeu);
-
+        DgtType typeEffectif = attaquant.modifyDgtType(this.dgtType, this.id, p, engine);
         // ✅ 2. Calcul des dégâts via les effets (additive + multiplicative)
-        int dmg = playingCharacter.applyDamageEffects(this.dmg, typeEffectif, this.id, p, jeu);
-
-        charac.apply(typeEffectif);
-        if (giveUltStack) playingCharacter.stackUlt++;
-
-        jeu.skillSelected = null;
-        jeu.plt.grid.applyCss();
-        jeu.plt.grid.layout();
-
-        final DgtType typeEffectifFinal = typeEffectif;
-        this.animation(dmg, typeEffectifFinal, charac, p, jeu,
-                () -> {
-                    // When the Crane Returned
-                    if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false) && id.contains("skill")) {
-                        p.conditions.put(Condition.CRANE_EFFECT, false);
-                        Character next = p.getNextCharacter();
-                        if (next != null) p.switchFront(next, jeu);
-                    }
-                },
-                () -> jeu.plt.finTour(jeu)
-        );
+        int degats = attaquant.applyDamageEffects(this.dmg, typeEffectif, this.id, p, engine);
+        resoudre(degats, typeEffectif, charac, p, engine, () -> apresImpact(charac, p, engine));
     }
 
-    public void animation(int dmg, DgtType typeEffectif, Character c, Player p, Jeu jeu, Runnable actionFin, Runnable apresAttaque)
+    /** Effets propres à la compétence, appliqués après le coup. */
+    protected void apresImpact(Character cible, Player p, GameEngine engine)
     {
-        Character playingCharacter = p.getFront();
-        final double[] posEnd = c.getPos();
-        double dX = posEnd[0] - playingCharacter.getPos()[0];
-        double dY = posEnd[1] - playingCharacter.getPos()[1];
-
-        playingCharacter.affichageInGame.setViewOrder(-1);
-        playingCharacter.affichageInGame.getParent().setViewOrder(-1);
-        PauseTransition pause = new PauseTransition(Duration.millis(500));
-
-        ScaleTransition scale1     = new ScaleTransition(Duration.millis(500), playingCharacter.affichageInGame);
-        TranslateTransition translate1 = new TranslateTransition(Duration.millis(500), playingCharacter.affichageInGame);
-        RotateTransition rotate1   = new RotateTransition(Duration.millis(300), playingCharacter.affichageInGame);
-        ParallelTransition parallel1 = new ParallelTransition(scale1, rotate1, translate1, pause);
-
-        ScaleTransition scale2     = new ScaleTransition(Duration.millis(200), playingCharacter.affichageInGame);
-        TranslateTransition translate2 = new TranslateTransition(Duration.millis(200), playingCharacter.affichageInGame);
-        ParallelTransition parallel2 = new ParallelTransition(scale2, translate2);
-
-        RotateTransition rotate3   = new RotateTransition(Duration.millis(100), playingCharacter.affichageInGame);
-        TranslateTransition translate3 = new TranslateTransition(Duration.millis(100), playingCharacter.affichageInGame);
-        ParallelTransition parallel3 = new ParallelTransition(translate3, rotate3);
-
-        scale1.setToX(1.5);
-        scale1.setToY(1.5);
-
-        if (jeu.plt.isPlayer1(p)) {
-            translate1.setToY(dY / 4);
-            translate1.setToX(dX / 4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) - 90);
-        } else {
-            translate1.setToY(-dY / 4);
-            translate1.setToX(-dX / 4);
-            rotate1.setByAngle(Math.toDegrees(Math.atan2(dY, dX)) + 90);
+        // When the Crane Returned
+        if (p.conditions.getOrDefault(Condition.CRANE_EFFECT, false) && id.contains("skill")) {
+            p.conditions.put(Condition.CRANE_EFFECT, false);
+            Character next = p.getNextCharacter();
+            if (next != null) p.switchFront(next, engine);
         }
-
-        scale2.setToY(1);
-        scale2.setToX(1);
-        if (jeu.plt.isPlayer1(p)) {
-            translate2.setToY(-dY * (5.0 / 4));
-            translate2.setToX(-dX * (5.0 / 4));
-        } else {
-            translate2.setToY(dY * (5.0 / 4));
-            translate2.setToX(dX * (5.0 / 4));
-        }
-
-        translate3.setToX(0);
-        translate3.setToY(-15);
-        rotate3.setByAngle(0);
-
-        parallel1.setOnFinished(actionEvent -> parallel2.play());
-
-        parallel2.setOnFinished(new fr.cordonnier.tcg.controller.SkillFinishedController(parallel3, jeu, c, typeEffectif, dmg, p, playingCharacter, actionFin, apresAttaque, this));
-
-        // ✅ parallel3 ne déclenche plus rien — actionFin déplacé dans subirAttaqueAnimation
-        parallel3.setOnFinished(actionEvent -> {});
-
-        parallel1.play();
     }
+
+    /** Animation jouée par la compétence : à redéfinir pour en changer. */
+    protected Animation creerAnimation(Character attaquant, Character cible, Player p, GameEngine engine, DgtType type)
+    {
+        return new MeleeAnimation(engine, p, attaquant, cible, type);
+    }
+
+    /** Résout une compétence qui termine le tour. */
+    protected void resoudre(int degats, DgtType type, Character cible, Player p, GameEngine engine, Runnable effets)
+    {
+        resoudre(degats, type, cible, p, engine, effets, engine::endTurn);
+    }
+
+    public void resoudre(int degats, DgtType type, Character cible, Player p, GameEngine engine,
+                         Runnable effets, Runnable ensuite)
+    {
+        Character attaquant = p.getFront();
+        cible.apply(type);
+        majEnergie(attaquant);
+        engine.skillSelected = null;
+        engine.board().grid.applyCss();
+        engine.board().grid.layout();
+
+        creerAnimation(attaquant, cible, p, engine, type).jouer(
+                () -> {
+                    cible.pv -= cible.calculDmgReceived(degats, type, p, engine);
+                    attaquant.declencherEffetsApresAction(p, engine, id);
+                },
+                () -> {
+                    effets.run();
+                    engine.board().updateCharacPlayer(engine.board().getOtherPlayer(p), engine, () -> {});
+                    engine.board().updateCharacPlayer(p, engine, () -> {});
+                    ensuite.run();
+                });
+    }
+
+    /** Une compétence normale charge le déchaînement, un déchaînement le vide. */
+    private void majEnergie(Character attaquant)
+    {
+        if (giveUltStack) {
+            attaquant.stackUlt = Math.min(attaquant.getMaxEnergy(), attaquant.stackUlt + 1);
+        } else if (costs.stream().anyMatch(c -> c.getElement() == Element.ENERGY)) {
+            attaquant.stackUlt = 0;
+        }
+    }
+
+
 
     //----------------------------------------------
     //             GETTER / SETTER

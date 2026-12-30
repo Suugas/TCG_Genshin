@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.cards.equipements;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.effect.effects.Sacrificial_Sword;
 
 import fr.cordonnier.tcg.models.Cost;
@@ -12,7 +14,6 @@ import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -30,7 +31,7 @@ public class _2010 extends EquipementCard {
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card card, Character charac)
+    public void onPlay(Player p, GameEngine engine, Card card, Character charac)
     {
         // +1 DMG géré dans calculDmgBuff via l'effet
         charac.listEffect.add(

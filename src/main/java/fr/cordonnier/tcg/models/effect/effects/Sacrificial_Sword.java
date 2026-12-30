@@ -1,12 +1,13 @@
 package fr.cordonnier.tcg.models.effect.effects;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.Dice;
 import fr.cordonnier.tcg.models.DgtType;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 public class Sacrificial_Sword extends Effect {
 
@@ -20,23 +21,23 @@ public class Sacrificial_Sword extends Effect {
 
     // ✅ +1 DMG en permanence
     @Override
-    public int onDamageDealt(int currentDmg, DgtType dgtType, String skillId, Player p, Jeu jeu, Character owner) {
+    public int onDamageDealt(int currentDmg, DgtType dgtType, String skillId, Player p, GameEngine engine, Character owner) {
         return currentDmg + 1;
     }
 
     // ✅ Génère 1 dé élémentaire après skill_1 (once per round)
     @Override
-    public void onAfterSkill(String skillId, Player p, Jeu jeu, Character owner) {
+    public void onAfterSkill(String skillId, Player p, GameEngine engine, Character owner) {
         if (skillId.contains("skill") && status == 0) {
             p.getPool().getPool().add(new Dice(owner.element));
-            jeu.plt.updatePool(p, jeu);
+            engine.board().updatePool(p, engine);
             status = 1;
         }
     }
 
     // ✅ Recharge en fin de manche
     @Override
-    public void onEndRound(Player p, Jeu jeu, Character owner) {
+    public void onEndRound(Player p, GameEngine engine, Character owner) {
         status = 0;
     }
 }

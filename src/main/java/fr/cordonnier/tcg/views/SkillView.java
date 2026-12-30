@@ -1,9 +1,10 @@
 package fr.cordonnier.tcg.views;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.Cost;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.character.Skill;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.utils.ImageCache;
 import java.util.List;
 import javafx.geometry.Pos;
@@ -16,7 +17,7 @@ import javafx.scene.layout.VBox;
 import fr.cordonnier.tcg.utils.*;
 
 public class SkillView extends VBox {
-    public SkillView(Skill skill, Jeu jeu, Player p) {
+    public SkillView(Skill skill, GameEngine engine, Player p) {
 
         // Affichage des costs
         HBox costDisplay = new HBox(1);
@@ -45,8 +46,8 @@ public class SkillView extends VBox {
         res.setAlignment(Pos.BOTTOM_CENTER);
 
         res.setCursor(Cursor.HAND);
-        Player adversaire = jeu.plt.getOtherPlayer(p);
-        res.setOnMouseClicked(new fr.cordonnier.tcg.controller.SkillViewMouseClickedController(p, adversaire, coutEffectif, jeu, skill));
+        Player adversaire = engine.board().getOtherPlayer(p);
+        res.setOnMouseClicked(new fr.cordonnier.tcg.controller.SkillViewMouseClickedController(p, adversaire, coutEffectif, engine, skill));
         skill.skillView = this;
     }
 }

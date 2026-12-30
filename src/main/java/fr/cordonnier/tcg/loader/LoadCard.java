@@ -38,7 +38,7 @@ public class LoadCard {
     // ------------------- Equipement CARD -----------------------------
     public List<EquipementCard> loadEquipement() {
         List<EquipementCard> mesEquipements = new ArrayList<>();
-        int[] ids = {2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010};
+        int[] ids = {2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011};
 
         for (int id : ids) {
             try {

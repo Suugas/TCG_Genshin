@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.cards.supports;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.Cost;
 import fr.cordonnier.tcg.models.Element;
 import fr.cordonnier.tcg.models.Player;
@@ -7,7 +9,6 @@ import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.SupportCard;
 import fr.cordonnier.tcg.models.cards.TypeSupport;
 import fr.cordonnier.tcg.models.character.Character;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -27,7 +28,7 @@ public class _4004 extends SupportCard {
     }
 
     @Override
-    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin) {
+    public void nouveauTour(Player p, GameEngine engine, Runnable actionFin) {
         if (duration > 0) {
             duration -= 1;
         }
@@ -38,10 +39,10 @@ public class _4004 extends SupportCard {
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card card, Character c) {
+    public void onPlay(Player p, GameEngine engine, Card card, Character c) {
         Runnable reset = () -> {
-            jeu.plt.updateSupp(jeu, p);
-            jeu.plt.updateCharac(jeu, () -> {
+            engine.board().updateSupp(engine, p);
+            engine.board().updateCharac(engine, () -> {
             });
         };
         this.status = 3;

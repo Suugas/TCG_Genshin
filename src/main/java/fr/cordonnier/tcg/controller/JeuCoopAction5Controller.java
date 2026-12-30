@@ -15,9 +15,9 @@ public class JeuCoopAction5Controller implements EventHandler<javafx.event.Actio
     private final fr.cordonnier.tcg.models.Player p;
     private final java.util.List<fr.cordonnier.tcg.models.cards.Card> cardclicked;
     private final javafx.scene.layout.StackPane res;
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopAction5Controller(fr.cordonnier.tcg.models.Player p, java.util.List<fr.cordonnier.tcg.models.cards.Card> cardclicked, javafx.scene.layout.StackPane res, fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopAction5Controller(fr.cordonnier.tcg.models.Player p, java.util.List<fr.cordonnier.tcg.models.cards.Card> cardclicked, javafx.scene.layout.StackPane res, fr.cordonnier.tcg.views.CoopGameView owner) {
         this.p = p;
         this.cardclicked = cardclicked;
         this.res = res;
@@ -30,7 +30,7 @@ public class JeuCoopAction5Controller implements EventHandler<javafx.event.Actio
             owner.gameWindow.getChildren().remove(res);
             owner.fog.setVisible(false);
 
-            owner.plt.updatePlat(owner);
-            owner.plt.updateCharac(owner, () -> {});
+            owner.plt.updatePlat(owner.engine);
+            owner.plt.updateCharac(owner.engine, () -> {});
     }
 }

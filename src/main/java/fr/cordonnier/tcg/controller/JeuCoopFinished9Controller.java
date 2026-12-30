@@ -15,9 +15,9 @@ public class JeuCoopFinished9Controller implements EventHandler<javafx.event.Act
     private final javafx.scene.image.ImageView bordpiece;
     private final javafx.scene.control.Label titre;
     private final java.lang.Runnable fin;
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopFinished9Controller(javafx.scene.image.ImageView bordpiece, javafx.scene.control.Label titre, java.lang.Runnable fin, fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopFinished9Controller(javafx.scene.image.ImageView bordpiece, javafx.scene.control.Label titre, java.lang.Runnable fin, fr.cordonnier.tcg.views.CoopGameView owner) {
         this.bordpiece = bordpiece;
         this.titre = titre;
         this.fin = fin;

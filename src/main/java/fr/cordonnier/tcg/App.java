@@ -1,5 +1,6 @@
 package fr.cordonnier.tcg;
 
+import fr.cordonnier.tcg.controller.AppMouseClicked3Controller;
 import fr.cordonnier.tcg.views.*;
 
 import java.awt.*;
@@ -13,11 +14,7 @@ import fr.cordonnier.tcg.models.cards.*;
 
 import fr.cordonnier.tcg.models.character.CharacterList;
 import fr.cordonnier.tcg.models.character.Skill;
-import fr.cordonnier.tcg.models.jeu.Jeu;
-import fr.cordonnier.tcg.models.jeu.JeuCoop;
-import fr.cordonnier.tcg.models.jeu.JeuLocal;
 import fr.cordonnier.tcg.models.jeu.Network;
-import fr.cordonnier.tcg.models.plateau.Plateau;
 import fr.cordonnier.tcg.utils.*;
 import javafx.animation.*;
 import javafx.application.Application;
@@ -42,7 +39,7 @@ import javafx.util.Duration;
 public class App extends Application{
     public Stage primaryStage;
     private Scene menuScene, gameScene, deckScene, selectDeck;
-    public Plateau plt;
+    public BoardView plt;
     public StackPane gameWindow;
     public Rectangle2D rec = javafx.stage.Screen.getPrimary().getBounds();
 
@@ -256,8 +253,7 @@ public class App extends Application{
     public void showGame(Boolean gameMode)
     {
         if (gameMode) {
-            Jeu jeu = new JeuLocal(this, primaryStage);
-            jeu.launch();
+            System.out.println("Le mode local n'est pas disponible dans la version MVC.");
             return;
         }
 
@@ -546,13 +542,17 @@ public class App extends Application{
         catalogue.setPrefWrapLength(800);
 
         for (Character nouveauPerso : this.listCharacs) {
+            if (nouveauPerso == null || nouveauPerso.id == null) {
+                System.err.println("⚠️ Personnage null ignoré dans listCharacs.");
+                continue;
+            }
             VBox item = new VBox(5);
             item.setAlignment(Pos.CENTER);
             item.setCursor(Cursor.HAND);
             ImageView view = new ImageView((ImageCache.getImage("/images/cards/characters/" + nouveauPerso.id.toString() + "_character_card.png")));
             view.setFitWidth(120);
             view.setPreserveRatio(true);
-            item.setOnMouseClicked(new fr.cordonnier.tcg.controller.AppMouseClicked3Controller(deckActu, nouveauPerso, indexDansDeck, selectionStage, this));
+            item.setOnMouseClicked(new AppMouseClicked3Controller(deckActu, nouveauPerso, indexDansDeck, selectionStage, this));
             item.getChildren().addAll(view, new Label(nouveauPerso.name));
             catalogue.getChildren().add(item);
         }

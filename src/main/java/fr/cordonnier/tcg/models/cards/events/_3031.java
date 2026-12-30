@@ -1,12 +1,13 @@
 package fr.cordonnier.tcg.models.cards.events;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.Cost;
 import fr.cordonnier.tcg.models.Element;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.EventCard;
 import fr.cordonnier.tcg.models.character.Character;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -22,8 +23,8 @@ public class _3031 extends EventCard {
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card ca, Character charac)
+    public void onPlay(Player p, GameEngine engine, Card ca, Character charac)
     {
-        p.piocherCard(2, jeu, () -> {});
+        p.piocherCard(2, engine, () -> {});
     }
 }

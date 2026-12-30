@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.cards;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.views.*;
 
 import fr.cordonnier.tcg.modelsBis.CommandCodec;
@@ -12,7 +14,6 @@ import fr.cordonnier.tcg.models.character.Skill;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import javafx.scene.layout.StackPane;
 
 import java.util.List;
@@ -49,55 +50,71 @@ public class EquipementCard extends Card{
     public EquipementCard copier()
     {
         // Renvoie un vrai objet Summons !
+        // Recréer la bonne sous-classe, sinon son onPlay est perdu (notamment chez l'adversaire).
+        try {
+            if (Card.getCard(getId()) instanceof EquipementCard carte) return carte;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
         EquipementCard c = new EquipementCard(this);
         c.setType(this.type);
         return c;
     }
 
     @Override
-    public void executerCarte(Player p, Jeu jeu, Card card, Character c)
+    public void executerCarte(Player p, GameEngine engine, Card card, Character c)
     {
         if (this.affichageInGame != null) {
             this.affichageInGame.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
         }
-        jeu.plt.cardClicked = false;
+        engine.board().cardClicked = false;
 
         // ✅ Même correction
         List<Cost> coutEffectif = Cost.appliquerReduction(this.getCost(), p.getFront().costReductions);
 
         Runnable action = () -> {
-            jeu.sendToNet(CommandCodec.encode(CommandCodec.useCard(getId(), card, c, jeu)));
-            afterExec(p, jeu, card, c).run();
+            engine.sendToNet((CommandCodec.useCard(getId(), card, c, engine)));
+            afterExec(p, engine, card, c).run();
         };
 
         if (Cost.calculerQte(coutEffectif) == 0) {
             action.run();
         } else if (DicePool.rechercherDices(coutEffectif, p.getPool().getPool(), p) != null
                 || coutEffectif.getFirst().getElement() == Element.MATCHING) {
-            jeu.displayDiceSelector(p, coutEffectif, true, action, new CardDescriptionView(this));
+            engine.displayDiceSelector(p, coutEffectif, true, action, new CardDescriptionView(this));
         } else {
             System.out.println("Vous n'avez pas assez de dés pour jouer la carte " + this.getName());
         }
     }
 
     @Override
-    public Runnable afterExec(Player p, Jeu jeu, Card card, Character charac)
+    public Runnable afterExec(Player p, GameEngine engine, Card card, Character charac)
     {
         return () -> {
-            jeu.plt.displayPlayingCard(this, p, jeu, () -> {
-                p.useCard(this, jeu, charac);
-                jeu.plt.updateMainP(jeu, p);
-                jeu.plt.updateCharac(jeu, () -> {
+            engine.board().displayPlayingCard(this, p, engine, () -> {
+                p.useCard(this, engine, charac);
+                engine.board().updateMainP(engine, p);
+                engine.board().updateCharac(engine, () -> {
                 });
             });
         };
     }
 
-    public void onPlay(Player p, Jeu jeu, Card card, Character c)
+    public void onPlay(Player p, GameEngine engine, Card card, Character c)
     {}
 
-    public void onStartEndPhase(Player p, Jeu jeu)
+    public void onStartEndPhase(Player p, GameEngine engine)
     {}
+
+    /** Personnages sur lesquels la carte peut être jouée. */
+    public boolean peutCibler(Character c) {
+        return true;
+    }
+
+    /** Faux pour une carte à usage unique qui ne reste pas sur le personnage. */
+    public boolean seFixe() {
+        return true;
+    }
 
     public TypeEquipement getType() {
         return type;

@@ -11,9 +11,9 @@ import javafx.event.EventHandler;
 
 public class JeuCoopMouseClicked2Controller implements EventHandler<javafx.scene.input.MouseEvent> {
     private final fr.cordonnier.tcg.models.Player p;
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopMouseClicked2Controller(fr.cordonnier.tcg.models.Player p, fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopMouseClicked2Controller(fr.cordonnier.tcg.models.Player p, fr.cordonnier.tcg.views.CoopGameView owner) {
         this.p = p;
         this.owner = owner;
     }
@@ -23,6 +23,6 @@ public class JeuCoopMouseClicked2Controller implements EventHandler<javafx.scene
             p.skillState = 1;
             owner.gameWindow.getChildren().removeIf(node -> "selectDice".equals(node.getId()));
             owner.fog.setVisible(false);
-            owner.plt.updatePlat(owner); // Pour réafficher les skills si besoin
+            owner.plt.updatePlat(owner.engine); // Pour réafficher les skills si besoin
     }
 }

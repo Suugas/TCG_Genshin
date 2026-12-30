@@ -1,12 +1,13 @@
 package fr.cordonnier.tcg.controller;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.EquipementCard;
 import fr.cordonnier.tcg.models.cards.EventCard;
 import fr.cordonnier.tcg.models.cards.Summons;
 import fr.cordonnier.tcg.models.cards.SupportCard;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import javafx.event.EventHandler;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
@@ -16,13 +17,13 @@ import fr.cordonnier.tcg.views.*;
 public class CardViewController implements EventHandler<javafx.scene.input.MouseEvent> {
     private final fr.cordonnier.tcg.models.Player p;
     private final javafx.scene.layout.StackPane cardLayout;
-    private final fr.cordonnier.tcg.models.jeu.Jeu jeu;
+    private final fr.cordonnier.tcg.modelsBis.GameEngine engine;
     private final fr.cordonnier.tcg.models.cards.Card card;
 
-    public CardViewController(fr.cordonnier.tcg.models.Player p, javafx.scene.layout.StackPane cardLayout, fr.cordonnier.tcg.models.jeu.Jeu jeu, fr.cordonnier.tcg.models.cards.Card card) {
+    public CardViewController(fr.cordonnier.tcg.models.Player p, javafx.scene.layout.StackPane cardLayout, fr.cordonnier.tcg.modelsBis.GameEngine engine, fr.cordonnier.tcg.models.cards.Card card) {
         this.p = p;
         this.cardLayout = cardLayout;
-        this.jeu = jeu;
+        this.engine = engine;
         this.card = card;
     }
 
@@ -37,17 +38,17 @@ public class CardViewController implements EventHandler<javafx.scene.input.Mouse
 
                     // 1. LE GRAND NETTOYAGE D'ABORD !
                     // On efface tout ce qui traînait avant (y compris les anciens indicateurs)
-                    jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
+                    engine.board().resetActionVariables(engine, engine.board().getPlayingPlayer());
 
                     if (card instanceof Summons || card instanceof SupportCard) {
-                        jeu.plt.displayIndicSummSupp(p, jeu, card);
+                        engine.board().displayIndicSummSupp(p, engine, card);
                     }else if(card instanceof EquipementCard){
-                        jeu.plt.displayIndicEquipement(p, jeu, (EquipementCard)card);
+                        engine.board().displayIndicEquipement(p, engine, (EquipementCard)card);
                     }else if(card instanceof EventCard){
                         switch (card.getId()){
-                            case 3000 -> jeu.plt.displayIndic3000(p, jeu, (EventCard)card);
-                            case 3004 -> jeu.plt.displayIndicWoodenSword(p, jeu, (EventCard) card);
-                            case 3033 -> jeu.plt.displayIndicQuickKnit(p, jeu, (EventCard) card);
+                            case 3000 -> engine.board().displayIndic3000(p, engine, (EventCard)card);
+                            case 3004 -> engine.board().displayIndicWoodenSword(p, engine, (EventCard) card);
+                            case 3033 -> engine.board().displayIndicQuickKnit(p, engine, (EventCard) card);
                         }
                     }
                     // (Astuce : tu pourras rajouter "|| card instanceof SupportCard" plus tard si besoin)
@@ -60,20 +61,20 @@ public class CardViewController implements EventHandler<javafx.scene.input.Mouse
                     }
 
                     // 4. METTRE À JOUR LE PLATEAU (APRÈS LE RESET !)
-                    jeu.plt.cardClicked = true;
+                    engine.board().cardClicked = true;
                     // plt.cardSelected = this; // Si tu as ajouté cet attribut dans PlateauLocal
 
                     // 5. AFFICHER LE MENU SUR CETTE CARTE
-                    cardLayout.getChildren().add(new CardActionMenuView(cardLayout, card, p, jeu));
+                    cardLayout.getChildren().add(new CardActionMenuView(cardLayout, card, p, engine));
 
                 } else {
                     // 6. FERMER LE MENU SI ON RECLIQUE DESSUS
                     cardLayout.getChildren().removeIf(n -> "MENU_ACTION".equals(n.getId()));
-                    jeu.plt.resetActionVariables(jeu, jeu.plt.getPlayingPlayer());
-                    jeu.plt.cardClicked = false;
+                    engine.board().resetActionVariables(engine, engine.board().getPlayingPlayer());
+                    engine.board().cardClicked = false;
                     // plt.cardSelected = null;
                 }
             }
-            if (jeu.gameState == 1) jeu.plt.updateDescription(new CardDescriptionView(card), p);
+            if (engine.gameState == 1) engine.board().updateDescription(new CardDescriptionView(card), p);
     }
 }

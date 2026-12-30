@@ -1,5 +1,9 @@
 package fr.cordonnier.tcg.models.jeu;
 
+import fr.cordonnier.tcg.views.CoopGameView;
+
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.modelsBis.*;
 import fr.cordonnier.tcg.modelsBis.commands.*;
 
@@ -33,7 +37,7 @@ public class Network {
     private Socket              socket;
     private PrintWriter         out;
     private BufferedReader      in;
-    public Jeu                 jeu;
+    public GameEngine                 engine;
     private GameController      controller;
     private final App           app;
     private final boolean       gameMode;
@@ -139,10 +143,11 @@ public class Network {
                         "-fx-font-size: 24px;" +
                         "-fx-font-weight: bold;"
         );
-        this.jeu = new JeuCoop(app, primaryStageRef, this);
-        this.controller = new GameController(new GameEngine(jeu));
+        GameEngine engine = new GameEngine(app, this);
+        new CoopGameView(engine, primaryStageRef);
+        this.controller = new GameController(engine);
         PauseTransition pause = new PauseTransition(Duration.millis(1000));
-        pause.setOnFinished(new fr.cordonnier.tcg.controller.NetworkFinishedController(whoStarts, this));
+        pause.setOnFinished(e -> engine.start(whoStarts));
         pause.play();
     }
 

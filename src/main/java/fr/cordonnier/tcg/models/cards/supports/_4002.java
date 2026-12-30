@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.cards.supports;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.models.*;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.cards.SupportCard;
@@ -7,7 +9,6 @@ import fr.cordonnier.tcg.models.cards.TypeSupport;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.effect.EffectType;
 import fr.cordonnier.tcg.models.effect.effects.Flower_Feather;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 
 import java.util.List;
 
@@ -27,13 +28,13 @@ public class _4002 extends SupportCard {
     }
 
     @Override
-    public void nouveauTour(Player p, Jeu jeu, Runnable actionFin) {
+    public void nouveauTour(Player p, GameEngine engine, Runnable actionFin) {
         actionFin.run(); // ✅ BUG FIX — était manquant
     }
 
     // ✅ Quand le joueur défausse une carte → incrémente le compteur
     @Override
-    public void onCardDiscarded(Player p, Jeu jeu) {
+    public void onCardDiscarded(Player p, GameEngine engine) {
         if (status != 1) {
             status++;
         } else {
@@ -51,13 +52,13 @@ public class _4002 extends SupportCard {
                 }
             }
         }
-        jeu.plt.updateSupp(jeu, p);
-        jeu.plt.updateCharac(jeu, () -> {});
+        engine.board().updateSupp(engine, p);
+        engine.board().updateCharac(engine, () -> {});
     }
 
     // ✅ Quand un personnage avec Flower_Feather switch in → donne 1 dé élémentaire
     @Override
-    public void onSwitchIn(Character c, Player p, Jeu jeu) {
+    public void onSwitchIn(Character c, Player p, GameEngine engine) {
         Flower_Feather ff = (Flower_Feather) c.getEffect(EffectType.Flower_Feather);
         if (ff != null) {
             if (ff.getValue() <= 1) {
@@ -66,13 +67,13 @@ public class _4002 extends SupportCard {
                 ff.setValue(ff.getValue() - 1);
             }
             p.getPool().getPool().add(new Dice(c.element));
-            jeu.plt.updatePool(p, jeu);
+            engine.board().updatePool(p, engine);
         }
     }
 
     @Override
-    public void onPlay(Player p, Jeu jeu, Card card, Character c) {
+    public void onPlay(Player p, GameEngine engine, Card card, Character c) {
         // Carte passive — aucune action immédiate à l'activation
-        jeu.plt.updateSupp(jeu, p);
+        engine.board().updateSupp(engine, p);
     }
 }

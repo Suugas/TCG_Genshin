@@ -1,5 +1,7 @@
 package fr.cordonnier.tcg.models.character.characters.ganyu;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import fr.cordonnier.tcg.modelsBis.CommandCodec;
 import fr.cordonnier.tcg.modelsBis.commands.*;
 
@@ -11,8 +13,6 @@ import fr.cordonnier.tcg.models.character.Skill;
 import fr.cordonnier.tcg.models.effect.Effect;
 import fr.cordonnier.tcg.models.effect.EffectTag;
 import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.models.jeu.Jeu;
-import fr.cordonnier.tcg.models.jeu.JeuCoop;
 
 import java.util.List;
 
@@ -32,42 +32,29 @@ public class ganyu_ult_1 extends Skill {
         );
     }
 
-    public void lancerSkill(fr.cordonnier.tcg.models.character.Character charac, Player p, Jeu jeu) {
-        if (jeu instanceof JeuCoop && p.isPlaying()) ((JeuCoop)jeu).getNetwork().send(CommandCodec.encode(new UseSkill(getId())));
+    public void lancerSkill(Character charac, Player p, GameEngine engine) {
         Character playingCharacter = p.getFront();
 
         DgtType typeEffectif = this.dgtType;
 
         int dmg = this.dmg + playingCharacter.calculDmgBuff(typeEffectif, p);
 
-        charac.apply(typeEffectif);
-        if (giveUltStack) {
-            playingCharacter.stackUlt++;
-            System.out.println("[ENERGY] " + playingCharacter.name + " stackUlt = " + playingCharacter.stackUlt);
-        }
-
-        jeu.skillSelected = null;
-        jeu.plt.grid.applyCss();
-        jeu.plt.grid.layout();
-
-        final DgtType typeEffectifFinal = typeEffectif;
-        this.animation(dmg, typeEffectifFinal, charac, p, jeu,
+        resoudre(dmg, typeEffectif, charac, p, engine,
                 () -> {
                     // ✅ Ganyu ult_1 — Celestial Shower : 1 PIERCING banc + Sacred Cryo Pearl
-                    for (fr.cordonnier.tcg.models.character.Character c : jeu.plt.getOtherPlayer(p).getCharac()) {
+                    for (Character c : engine.board().getOtherPlayer(p).getCharac()) {
                         if (c != null && c != charac && c.pv > 0) {
-                            c.pv -= c.calculDmgReceived(1, DgtType.PIERCING, p, jeu);
+                            c.pv -= c.calculDmgReceived(1, DgtType.PIERCING, p, engine);
                         }
                     }
-                    Card pearl = jeu.getApp().getCardByID(5004);
+                    Card pearl = engine.getCardById(5004);
                     if (pearl != null) {
                         p.useCard(new fr.cordonnier.tcg.models.cards.Summons(
-                                pearl, 2, 1, DgtType.CRYO), jeu, null);
-                        jeu.plt.updateSumm(jeu, p);
+                                pearl, 2, 1, DgtType.CRYO), engine, null);
+                        engine.board().updateSumm(engine, p);
                     } else System.err.println("Carte 5004 (Sacred Cryo Pearl) introuvable !");
-                    jeu.plt.updateCharac(jeu, () -> {});
-                },
-                () -> jeu.plt.finTour(jeu)
+                    engine.board().updateCharac(engine, () -> {});
+                }
         );
     }
 }

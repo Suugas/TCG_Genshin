@@ -23,9 +23,9 @@ public class JeuCoopAction3Controller implements EventHandler<javafx.event.Actio
     private final javafx.scene.SubScene vue3D;
     private final javafx.scene.layout.Pane layerUI;
     private final java.lang.Runnable fin;
-    public final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    public final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopAction3Controller(javafx.scene.control.Button btnConfirmer, java.util.List<fr.cordonnier.tcg.models.Dice> desDuJoueur, boolean[] relanceFaite, java.util.List<java.util.List<fr.cordonnier.tcg.models.Dice>> desParJoueur, javafx.scene.SubScene vue3D, javafx.scene.layout.Pane layerUI, java.lang.Runnable fin, fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopAction3Controller(javafx.scene.control.Button btnConfirmer, java.util.List<fr.cordonnier.tcg.models.Dice> desDuJoueur, boolean[] relanceFaite, java.util.List<java.util.List<fr.cordonnier.tcg.models.Dice>> desParJoueur, javafx.scene.SubScene vue3D, javafx.scene.layout.Pane layerUI, java.lang.Runnable fin, fr.cordonnier.tcg.views.CoopGameView owner) {
         this.btnConfirmer = btnConfirmer;
         this.desDuJoueur = desDuJoueur;
         this.relanceFaite = relanceFaite;
@@ -69,7 +69,7 @@ public class JeuCoopAction3Controller implements EventHandler<javafx.event.Actio
                             relanceFaite[1] = true;
                             // ❌ RETIRE pollRemote.stop(); ICI
                             owner.verifierFinPhase(relanceFaite, desParJoueur, vue3D, layerUI, owner.fog, fin);
-                            owner.sendToNet(CommandCodec.encode(new PhaseOver()));
+                            owner.engine.sendToNet((new PhaseOver()));
                         }
     }
 }

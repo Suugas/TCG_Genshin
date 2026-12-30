@@ -10,16 +10,16 @@ import fr.cordonnier.tcg.models.jeu.*;
 import javafx.event.EventHandler;
 
 public class JeuCoopFinished2Controller implements EventHandler<javafx.event.ActionEvent> {
-    private final fr.cordonnier.tcg.models.jeu.JeuCoop owner;
+    private final fr.cordonnier.tcg.views.CoopGameView owner;
 
-    public JeuCoopFinished2Controller(fr.cordonnier.tcg.models.jeu.JeuCoop owner) {
+    public JeuCoopFinished2Controller(fr.cordonnier.tcg.views.CoopGameView owner) {
         this.owner = owner;
     }
 
     @Override
     public void handle(javafx.event.ActionEvent e) {
-                owner.plt.updateCharac(owner, () -> {});
-                owner.gameState = 0;
+                owner.plt.updateCharac(owner.engine, () -> {});
+                owner.engine.gameState = 0;
                 for (Player pl : owner.plt.listPlayers) pl.skillState = 0;
     }
 }

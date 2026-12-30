@@ -27,7 +27,7 @@ public class ParticleSystem {
 
         this.gc = canvas.getGraphicsContext2D();
 
-        // 2. On ajoute la toile au calque transparent de ton jeu
+        // 2. On ajoute la toile au calque transparent de ton engine
         calqueParent.getChildren().add(canvas);
 
         // 3. La boucle d'animation (60 images par seconde)

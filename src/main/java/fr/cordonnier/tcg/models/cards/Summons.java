@@ -1,8 +1,9 @@
 package fr.cordonnier.tcg.models.cards;
 
+import fr.cordonnier.tcg.modelsBis.GameEngine;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import fr.cordonnier.tcg.models.Cost;
-import fr.cordonnier.tcg.models.jeu.Jeu;
 import fr.cordonnier.tcg.models.character.Character;
 import fr.cordonnier.tcg.models.DgtType;
 import fr.cordonnier.tcg.models.Player;
@@ -75,43 +76,43 @@ public class Summons extends Card{
         }
     }
 
-    public void onPlay(Player p, Jeu jeu, Card card, Character c)
+    public void onPlay(Player p, GameEngine engine, Card card, Character c)
     {
         nouveauTour();
         if (p.getSupportCard(4004) != null) {
             this.duration++;
-            p.getSupportCard(4004).nouveauTour(p, jeu, () -> {});
+            p.getSupportCard(4004).nouveauTour(p, engine, () -> {});
         }
 
         PauseTransition pause = new PauseTransition(Duration.millis(100));
 
-        pause.setOnFinished(new fr.cordonnier.tcg.controller.SummonsFinishedController(jeu, p, this));
+        pause.setOnFinished(new fr.cordonnier.tcg.controller.SummonsFinishedController(engine, p, this));
         pause.play();
     }
 
-    public void activation_hit(Jeu jeu, Player p, Character cible, double startX, double startY, double endX, double endY)
+    public void activation_hit(GameEngine engine, Player p, Character cible, double startX, double startY, double endX, double endY)
     {
         switch (getId()) {
-            case 5000 -> jeu.particleSystem.explosion(startX, startY, Color.LIGHTGREEN, 100, 20);
-            case 5001 -> jeu.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
+            case 5000 -> engine.particles().explosion(startX, startY, Color.LIGHTGREEN, 100, 20);
+            case 5001 -> engine.particles().shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
 
             // ✅ Reflection — shot + dégâts + suppression
             case 5003 -> {
-                jeu.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(DgtType.HYDRO), 20);
-                int dmgRecu = cible.calculDmgReceived(damage, DgtType.HYDRO, p, jeu);
+                engine.particles().shot(startX, startY, endX, endY, DgtType.getColor(DgtType.HYDRO), 20);
+                int dmgRecu = cible.calculDmgReceived(damage, DgtType.HYDRO, p, engine);
                 cible.pv -= dmgRecu;
                 cible.apply(DgtType.HYDRO);
                 setDuration(0); // se supprime après l'attaque de fin de phase
-                jeu.plt.updateCharac(jeu, () -> {});
-                jeu.testFin();
+                engine.board().updateCharac(engine, () -> {});
+                engine.testFin();
                 return; // ✅ on sort pour ne pas appliquer le bloc default en dessous
             }
 
-            default -> jeu.particleSystem.shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
+            default -> engine.particles().shot(startX, startY, endX, endY, DgtType.getColor(element), 20);
         }
     }
 
-    public void onStartEndPhase(Player p, Jeu jeu)
+    public void onStartEndPhase(Player p, GameEngine engine)
     {}
 
     //*****************************
