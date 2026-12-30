@@ -12,7 +12,8 @@ public enum CharacterList {
     SUCROSE,
     KAMISATO_AYAKA,
     MONA,
-    GANYU;
+    GANYU,
+    KEQING;
 
     public static CharacterList getCharacterList(String id){
         return switch (id) {
@@ -28,6 +29,7 @@ public enum CharacterList {
             case "KAMISATO_AYAKA" -> KAMISATO_AYAKA;
             case "MONA" -> MONA;
             case "GANYU" -> GANYU;
+            case "KEQING" -> KEQING;
             default -> null;
         };
     }
