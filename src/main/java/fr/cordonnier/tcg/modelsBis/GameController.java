@@ -1,6 +1,7 @@
 package fr.cordonnier.tcg.modelsBis;
 
 import fr.cordonnier.tcg.models.Deck;
+import fr.cordonnier.tcg.models.GameEvent;
 import fr.cordonnier.tcg.models.Player;
 import fr.cordonnier.tcg.models.cards.Card;
 import fr.cordonnier.tcg.models.character.Character;
@@ -9,6 +10,8 @@ import fr.cordonnier.tcg.utils.ActionManager;
 import fr.cordonnier.tcg.utils.Announcer;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
+
+import java.util.Arrays;
 
 /** Traduit les commandes de l'adversaire en appels au moteur. */
 public class GameController {
@@ -66,7 +69,7 @@ public class GameController {
                 pause.setOnFinished(e -> fin.run());
                 pause.play();
             });
-            actionManager.jouerProchaineAction(() -> engine.rollPhase(() -> {}));
+            actionManager.jouerProchaineAction(() -> engine.rollPhase(engine::declencherStartBattle));
         }
     }
 

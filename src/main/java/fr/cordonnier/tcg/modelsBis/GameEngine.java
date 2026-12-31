@@ -166,8 +166,7 @@ public class GameEngine {
                     pauseDemarrage.play();
                 });
                 actionManager.jouerProchaineAction(() -> {
-                    rollPhase(() -> {
-                    });
+                    rollPhase(this::declencherStartBattle);
                 });
             };
             board().updateCharac(this, () -> {});
@@ -494,6 +493,15 @@ public class GameEngine {
         if (p1.teamIsAlive() && p2.teamIsAlive()) return false;
         display.lancerEcranFin();
         return true;
+    }
+
+    public void declencherStartBattle() {
+        for (Character ca : p1.getCharac()) {
+            if (ca != null) ca.onEvent(new GameEvent.StartBattle(p1, this, () -> {}));
+        }
+        for (Character ca : p2.getCharac()) {
+            if (ca != null) ca.onEvent(new GameEvent.StartBattle(p2, this, () -> {}));
+        }
     }
 
     // ---------------------------------------------------------------- réseau et recherches

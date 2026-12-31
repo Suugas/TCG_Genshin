@@ -23,4 +23,5 @@ public sealed interface GameEvent {
     record SkillUsed(String skillId, Character user, Player player, GameEngine engine) implements GameEvent {}
     record EndPhase(Player player, GameEngine engine) implements GameEvent {}
     record CardDiscarded(Player player, GameEngine engine) implements GameEvent {}
+    record StartBattle(Player player, GameEngine engine, Runnable done) implements GameEvent {}
 }

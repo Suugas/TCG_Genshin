@@ -14,8 +14,8 @@ import javafx.scene.layout.StackPane;
 
 public class Effect {
     private EffectType type;
-    private int value;
-    private int duration;
+    protected int value;
+    protected int duration;
     private EffectTag tag;
     public int status;
     private String icon;
@@ -105,6 +105,13 @@ public class Effect {
     protected void consume() { this.consumed = true; }
 
     public boolean isConsumed() { return consumed; }
+
+    public void addValue(int qte){
+        value += qte;
+    }
+    public void subValue(int qte){
+        value -= qte;
+    }
 
     // -------------------------------------------------------
     //                   Affichage

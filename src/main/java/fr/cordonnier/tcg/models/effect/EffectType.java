@@ -15,7 +15,8 @@ public enum EffectType {
     Illusory_Bubble_Buff,
     Prophecy_of_Submersion,
     Sacrificial_Sword,
-    Ice_Lotus; // shield de Ganyu, 2 usages
+    Chakra_Desiderata,      //Chakra de Raiden
+    Ice_Lotus;              // shield de Ganyu, 2 usages
 
     public static String getName(EffectType type) {
         switch(type) {

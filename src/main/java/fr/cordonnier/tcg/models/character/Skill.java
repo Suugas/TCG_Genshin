@@ -3,26 +3,14 @@ package fr.cordonnier.tcg.models.character;
 import fr.cordonnier.tcg.animations.Animation;
 import fr.cordonnier.tcg.animations.MeleeAnimation;
 import fr.cordonnier.tcg.models.Element;
-
 import fr.cordonnier.tcg.modelsBis.GameEngine;
-
-import fr.cordonnier.tcg.modelsBis.CommandCodec;
 import fr.cordonnier.tcg.modelsBis.commands.*;
+import fr.cordonnier.tcg.models.*;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import fr.cordonnier.tcg.models.*;
-import fr.cordonnier.tcg.models.effect.Effect;
-import fr.cordonnier.tcg.models.effect.EffectTag;
-import fr.cordonnier.tcg.models.effect.EffectType;
-import fr.cordonnier.tcg.utils.ActionManager;
-import fr.cordonnier.tcg.utils.ImageCache;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Cursor;
+
 import javafx.scene.Node;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
-import javafx.scene.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,10 +49,6 @@ public class Skill {
     {
         return new Skill(skill.getId(), skill.getName(), skill.getDescription(), skill.getCost(),  skill.dgtType, skill.dmg, skill.heal,  skill.giveUltStack);
     }
-
-
-
-
 
     public void lancerSkill(Character charac, Player p, GameEngine engine)
     {
@@ -119,6 +103,23 @@ public class Skill {
                     engine.board().updateCharacPlayer(engine.board().getOtherPlayer(p), engine, () -> {});
                     engine.board().updateCharacPlayer(p, engine, () -> {});
                     ensuite.run();
+                });
+    }
+
+    protected void resoudreSansDegats(Player p, GameEngine engine, Animation animation, Runnable effets) {
+        Character lanceur = p.getFront();
+        majEnergie(lanceur);
+        engine.skillSelected = null;
+
+        animation.jouer(
+                () -> {
+                    effets.run();
+                    lanceur.declencherEffetsApresAction(p, engine, id);   // passifs
+                },
+                () -> {
+                    apresImpact(null, p, engine);                         // Grue
+                    engine.board().updateCharacPlayer(p, engine, () -> {});
+                    engine.endTurn();
                 });
     }
 

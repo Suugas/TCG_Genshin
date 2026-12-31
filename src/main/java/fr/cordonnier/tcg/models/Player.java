@@ -300,14 +300,14 @@ public class Player {
         engine.board().updateMain(engine);
     }
 
-    public void useSummons(Summons c, GameEngine engine)
+    private void useSummons(Summons c, GameEngine engine)
     {
         this.sum.add(c);
         main.remove(c);
         engine.board().updateSumm(engine, this);
     }
 
-    public void useSupportCard(SupportCard c, GameEngine engine)
+    private void useSupportCard(SupportCard c, GameEngine engine)
     {
         this.sup.add(c);
         main.remove(c);
@@ -361,12 +361,6 @@ public class Player {
             engine.endTurn();
         }
     }
-
-    /**
-     * Appelé quand ce joueur déclare la fin de son tour (clic sur le sablier).
-     * Contient toute la logique qui était dans le setOnMouseClicked du sablier.
-     */
-
 
     /**
      * Appelé quand ce joueur déclare la fin de son tour (clic sur le sablier).

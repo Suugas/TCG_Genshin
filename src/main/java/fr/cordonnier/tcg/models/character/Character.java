@@ -1,6 +1,7 @@
 package fr.cordonnier.tcg.models.character;
 
 import fr.cordonnier.tcg.models.character.characters.keqing.Keqing;
+import fr.cordonnier.tcg.models.character.characters.raiden.Raiden;
 import fr.cordonnier.tcg.modelsBis.GameEngine;
 
 import fr.cordonnier.tcg.models.effect.effects.Catalyzing_Field_Buff;
@@ -86,12 +87,6 @@ public abstract class Character {
         this.arme = other.arme;
     }
 
-
-
-
-
-
-
     public void displaySkillCharac(Player p, GameEngine engine)
     {
         if (p == engine.board().listPlayers[0]) engine.board().viderCase(3, 0);
@@ -127,7 +122,8 @@ public abstract class Character {
         }
     }
 
-    public void disableDisplaySkillCharac(Player p, GameEngine engine){
+    public void disableDisplaySkillCharac(Player p, GameEngine engine)
+    {
         if(p == engine.board().listPlayers[0]) engine.board().viderCase(3, 0);
         else engine.board().viderCase(3, 3);
     }
@@ -136,20 +132,13 @@ public abstract class Character {
         listEffect.add(e);
     }
 
-
-
-
-
-
-
-
-
     // ------------------------------------------------------------
     //   HOOKS — signatures mises à jour avec GameEngine + appels effets
     // ------------------------------------------------------------
 
     /** Point d'entrée des passifs : redéfinir onEvent, ou l'une des méthodes ci-dessous. */
-    public void onEvent(GameEvent event) {
+    public void onEvent(GameEvent event)
+    {
         switch (event) {
             case GameEvent.SwitchIn e -> onSwitchIn(e.player(), e.engine(), e.done());
             case GameEvent.SwitchOut e -> onSwitchOut(e.player(), e.engine(), e.done());
@@ -159,24 +148,28 @@ public abstract class Character {
             case GameEvent.EndTurn e -> onEndTurn(e.player(), e.engine(), e.done());
             case GameEvent.EndRound e -> onEndRound(e.player(), e.engine(), e.done());
             case GameEvent.ActionPhaseStart e -> onStartActionPhase(e.player(), e.engine(), e.done());
+            case GameEvent.StartBattle e -> onStartBattle(e.player(), e.engine(), e.done());
             default -> {}
         }
     }
 
-    public void onSwitchIn(Player p, GameEngine engine, Runnable actionFin) {
+    protected void onSwitchIn(Player p, GameEngine engine, Runnable actionFin)
+    {
         // ✅ Notifie les cartes de soutien
         for (SupportCard card : new ArrayList<>(p.getSup()))
             card.onEvent(new GameEvent.SwitchIn(this, p, engine, () -> {}));
         actionFin.run();
     }
 
-    public void onSwitchOut(Player p, GameEngine engine, Runnable actionFin) {
+    protected void onSwitchOut(Player p, GameEngine engine, Runnable actionFin)
+    {
         for (SupportCard card : new ArrayList<>(p.getSup()))
             card.onEvent(new GameEvent.SwitchOut(this, p, engine, () -> {}));
         actionFin.run();
     }
 
-    public void onAtk(String skillId, Player p, GameEngine engine, Runnable actionFin) {
+    protected void onAtk(String skillId, Player p, GameEngine engine, Runnable actionFin)
+    {
         // ✅ Déclenche les effets du personnage
         for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
@@ -185,33 +178,44 @@ public abstract class Character {
         actionFin.run();
     }
 
-    public void onSkill(String skillId, Player p, GameEngine engine, Runnable actionFin) {
+    protected void onSkill(String skillId, Player p, GameEngine engine, Runnable actionFin)
+    {
         for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
         for (SupportCard card : new ArrayList<>(p.getSup())) card.onEvent(new GameEvent.SkillUsed(skillId, this, p, engine));
         actionFin.run();
     }
 
-    public void onUlt(String skillId, Player p, GameEngine engine, Runnable actionFin) {
+    protected void onUlt(String skillId, Player p, GameEngine engine, Runnable actionFin)
+    {
         for (Effect e : new ArrayList<>(listEffect)) e.onAfterSkill(skillId, p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
         for (SupportCard card : new ArrayList<>(p.getSup())) card.onEvent(new GameEvent.SkillUsed(skillId, this, p, engine));
+
+        // On donne du Chakra a Raiden Shogun
+        if (Arrays.stream(p.getCharac()).toList().contains(new Raiden())) {
+            Raiden raiden = (Raiden) p.getCharacterById(CharacterList.RAIDEN);
+            raiden.giveChakra();
+        }
         actionFin.run();
     }
 
-    public void onEndTurn(Player p, GameEngine engine, Runnable actionFin) {
+    protected void onEndTurn(Player p, GameEngine engine, Runnable actionFin)
+    {
         for (Effect e : new ArrayList<>(listEffect)) e.onEndTurn(p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
         actionFin.run();
     }
 
-    public void onEndRound(Player p, GameEngine engine, Runnable actionFin) {
+    protected void onEndRound(Player p, GameEngine engine, Runnable actionFin)
+    {
         for (Effect e : new ArrayList<>(listEffect)) e.onEndRound(p, engine, this);
         listEffect.removeIf(Effect::isConsumed);
         actionFin.run();
     }
 
-    public void onStartActionPhase(Player p, GameEngine engine, Runnable actionFin) {
+    protected void onStartActionPhase(Player p, GameEngine engine, Runnable actionFin)
+    {
         for (CostReduction cr : costReductions) cr.nouveauRound();
         if (arte != null && arte.getId() == 2006) {
             p.guaranteedDices.add(new Dice(Element.CRYO));
@@ -221,6 +225,10 @@ public abstract class Character {
             p.guaranteedDices.add(new Dice(Element.HYDRO));
             p.guaranteedDices.add(new Dice(Element.HYDRO));
         }
+        actionFin.run();
+    }
+
+    protected void onStartBattle(Player p, GameEngine engine, Runnable actionFin){
         actionFin.run();
     }
 
@@ -392,7 +400,8 @@ public abstract class Character {
     }
 
     /** Modifie le type de dégâts via les effets (infusions). */
-    public DgtType modifyDgtType(DgtType base, String skillId, Player p, GameEngine engine) {
+    public DgtType modifyDgtType(DgtType base, String skillId, Player p, GameEngine engine)
+    {
         DgtType result = base;
         for (Effect e : listEffect) {
             result = e.onModifyDgtType(result, skillId, p, engine, this);
@@ -445,8 +454,6 @@ public abstract class Character {
     //----------------------------------------------
     //                  ANIMATION
     //----------------------------------------------
-
-
 
     public void animationDgt(int dmg, DgtType dgtType, Player p, GameEngine engine)
     {
@@ -534,6 +541,16 @@ public abstract class Character {
         else if (skillId.contains("ult"))   onUlt(skillId, p, engine, () -> {});
     }
 
+    public void giveEnergy(int qte){
+        int max = 0;
+        for (Skill s: skills)
+            if (s.id.contains("ult"))
+                for (Cost c: s.costs)
+                    if (c.getElement() == Element.ENERGY)
+                        max = c.getQte();
+        stackUlt = Math.min(max, stackUlt + qte);
+    }
+
     //----------------------------------------------
     //                   GETTER
     //----------------------------------------------
@@ -589,22 +606,29 @@ public abstract class Character {
     {
         Character res = null;
         switch (id){
-            case GANYU -> res = new Ganyu();
-            case ALHAITHAM ->  res = new Alhaitham();
-            case BENNETT ->  res = new Bennett();
-            case CYNO ->   res = new Cyno();
-            case DILUC ->   res = new Diluc();
-            case EXEMPLE ->   res = new Exemple();
-            case KAEYA ->    res = new Kaeya();
-            case KAMISATO_AYAKA ->   res = new KamisatoAyaka();
-            case MONA ->     res = new Mona();
-            case NOELLE ->    res = new Noelle();
-            case SUCROSE ->     res = new Sucrose();
-            case XINGQIU ->     res = new Xingqiu();
-            case KEQING ->      res = new Keqing();
+            case GANYU ->           res = new Ganyu();
+            case ALHAITHAM ->       res = new Alhaitham();
+            case BENNETT ->         res = new Bennett();
+            case CYNO ->            res = new Cyno();
+            case DILUC ->           res = new Diluc();
+            case EXEMPLE ->         res = new Exemple();
+            case KAEYA ->           res = new Kaeya();
+            case KAMISATO_AYAKA ->  res = new KamisatoAyaka();
+            case MONA ->            res = new Mona();
+            case NOELLE ->          res = new Noelle();
+            case SUCROSE ->         res = new Sucrose();
+            case XINGQIU ->         res = new Xingqiu();
+            case KEQING ->          res = new Keqing();
+            case RAIDEN ->          res = new Raiden();
         }
         return res;
     }
     public Set<Element> getElementApplied() { return elementApplied; }
     public List<Effect> getListEffect() { return listEffect; }
+
+    @Override
+    public boolean equals(Object object){
+        if (this.id == ((Character)object).id) return true;
+        return false;
+    }
 }
